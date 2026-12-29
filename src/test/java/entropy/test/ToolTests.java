@@ -1,7 +1,9 @@
 package entropy.test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.mojang.authlib.GameProfile;
 
@@ -38,7 +40,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -172,6 +176,54 @@ public class ToolTests {
         helper.assertTrue(amountOf(remnant, Items.BEDROCK) == 1, "bedrock: " + amountOf(remnant, Items.BEDROCK));
         helper.assertTrue(amountOf(remnant, Items.CHEST) == 1, "chests: " + amountOf(remnant, Items.CHEST));
         helper.assertTrue(amountOf(remnant, Items.DIAMOND) == 40, "diamonds: " + amountOf(remnant, Items.DIAMOND));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "protected")
+    public static void lastWordRespectsProtectionMods(GameTestHelper helper) {
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, CENTER);
+        Consumer<LivingAttackEvent> protection = event -> {
+            if (event.getEntity() == zombie) {
+                event.setCanceled(true);
+            }
+        };
+        MinecraftForge.EVENT_BUS.addListener(protection);
+        playerHolding(helper, Entropy.LAST_WORD.get()).attack(zombie);
+        MinecraftForge.EVENT_BUS.unregister(protection);
+        helper.assertFalse(zombie.isDeadOrDying(), "protected zombie died");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void remnantLeavesContainersLooseAndSplitsBigContents(GameTestHelper helper) {
+        List<ItemStack> drops = new ArrayList<>(List.of(new ItemStack(Items.SHULKER_BOX), new ItemStack(Entropy.REMNANT.get())));
+        for (int index = 0; index < 4; index++) {
+            ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+            book.getOrCreateTag().putString("title", index + "x".repeat(20_000));
+            drops.add(book);
+        }
+        List<ItemStack> bundled = RemnantItem.bundle(drops);
+        helper.assertTrue(bundled.get(0).is(Items.SHULKER_BOX), "shulker box was packed");
+        helper.assertTrue(RemnantItem.read(bundled.get(1)).isEmpty(), "remnant was packed");
+        List<ItemStack> remnants = bundled.subList(2, bundled.size());
+        helper.assertTrue(remnants.size() > 1, "big contents were not split");
+        helper.assertTrue(remnants.stream().mapToInt(remnant -> amountOf(remnant, Items.WRITTEN_BOOK)).sum() == 4, "books were lost");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void remnantLosesNothingInCreative(GameTestHelper helper) {
+        ItemStack remnant = RemnantItem.bundle(List.of(new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 64))).get(0);
+        ServerPlayer player = playerHolding(helper, Items.AIR);
+        player.setGameMode(GameType.CREATIVE);
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().items.set(slot, new ItemStack(Items.STONE, 64));
+        }
+        player.getInventory().items.set(20, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, remnant);
+        remnant.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.getInventory().countItem(Items.DIRT) == 64, "inventory has " + player.getInventory().countItem(Items.DIRT));
+        helper.assertTrue(amountOf(remnant, Items.DIRT) == 64, "remnant has " + amountOf(remnant, Items.DIRT));
         helper.succeed();
     }
 

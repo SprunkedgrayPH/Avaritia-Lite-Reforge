@@ -12,6 +12,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +25,7 @@ public class RemnantItem extends Item {
     private static final String STACK = "Stack";
     private static final String AMOUNT = "Amount";
     private static final int MAX_KINDS = 64;
+    private static final int MAX_BYTES = 64 * 1024;
     private static final int TOOLTIP_LINES = 8;
 
     /** Amounts are kept apart from the stack because a saved stack's count only goes up to 127. */
@@ -34,20 +36,50 @@ public class RemnantItem extends Item {
         super(properties);
     }
 
+    /**
+     * Packs drops into as few Remnants as the size limits allow. Items that hold other items (shulker boxes,
+     * Remnants) are returned loose, because nesting them could grow one item past what the game can send.
+     */
     public static List<ItemStack> bundle(List<ItemStack> drops) {
+        List<ItemStack> result = new ArrayList<>();
         List<Entry> merged = new ArrayList<>();
         for (ItemStack drop : drops) {
-            if (!drop.isEmpty()) {
+            if (drop.isEmpty()) {
+                continue;
+            }
+            if (drop.getItem().canFitInsideContainerItems()) {
                 merge(merged, drop);
+            } else {
+                result.add(drop);
             }
         }
-        List<ItemStack> remnants = new ArrayList<>();
-        for (int start = 0; start < merged.size(); start += MAX_KINDS) {
-            ItemStack remnant = new ItemStack(Entropy.REMNANT.get());
-            write(remnant, merged.subList(start, Math.min(start + MAX_KINDS, merged.size())));
-            remnants.add(remnant);
+        List<Entry> current = new ArrayList<>();
+        int currentBytes = 0;
+        for (Entry entry : merged) {
+            int entryBytes = entry.stack().save(new CompoundTag()).sizeInBytes();
+            if (!current.isEmpty() && (current.size() == MAX_KINDS || currentBytes + entryBytes > MAX_BYTES)) {
+                result.add(remnantOf(current));
+                current.clear();
+                currentBytes = 0;
+            }
+            current.add(entry);
+            currentBytes += entryBytes;
         }
-        return remnants;
+        if (!current.isEmpty()) {
+            result.add(remnantOf(current));
+        }
+        return result;
+    }
+
+    private static ItemStack remnantOf(List<Entry> entries) {
+        ItemStack remnant = new ItemStack(Entropy.REMNANT.get());
+        write(remnant, entries);
+        return remnant;
+    }
+
+    @Override
+    public boolean canFitInsideContainerItems() {
+        return false;
     }
 
     private static void merge(List<Entry> merged, ItemStack drop) {
@@ -92,15 +124,12 @@ public class RemnantItem extends Item {
         List<Entry> leftover = new ArrayList<>();
         for (Entry entry : read(remnant)) {
             int remaining = entry.amount();
-            while (remaining > 0) {
+            // Checking for room first matters in creative, where adding to a full inventory deletes the item.
+            while (remaining > 0 && hasRoomFor(player.getInventory(), entry.stack())) {
                 int batch = Math.min(remaining, entry.stack().getMaxStackSize());
                 ItemStack moving = entry.stack().copyWithCount(batch);
                 player.getInventory().add(moving);
-                int moved = batch - moving.getCount();
-                remaining -= moved;
-                if (moved < batch) {
-                    break;
-                }
+                remaining -= batch - moving.getCount();
             }
             if (remaining > 0) {
                 leftover.add(new Entry(entry.stack(), remaining));
@@ -112,6 +141,10 @@ public class RemnantItem extends Item {
         write(remnant, leftover);
         player.displayClientMessage(Component.translatable("item.entropy.remnant.full"), true);
         return InteractionResultHolder.consume(remnant);
+    }
+
+    private static boolean hasRoomFor(Inventory inventory, ItemStack stack) {
+        return inventory.getFreeSlot() != -1 || inventory.getSlotWithRemainingSpace(stack) != -1;
     }
 
     @Override

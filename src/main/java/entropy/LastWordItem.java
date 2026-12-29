@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.entity.PartEntity;
 
 public class LastWordItem extends SwordItem {
@@ -48,6 +49,13 @@ public class LastWordItem extends SwordItem {
         }
         DamageSource source = new DamageSource(
                 player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE), player);
+        // The fallback below would override mods that protect players or areas by refusing damage, so ask them first.
+        boolean allowed = victim instanceof Player
+                ? ForgeHooks.onPlayerAttack(victim, source, Float.MAX_VALUE)
+                : ForgeHooks.onLivingAttack(victim, source, Float.MAX_VALUE);
+        if (!allowed) {
+            return;
+        }
         victim.invulnerableTime = 0;
         victim.hurt(source, Float.MAX_VALUE);
 
