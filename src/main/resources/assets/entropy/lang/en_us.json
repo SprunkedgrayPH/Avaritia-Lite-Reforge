@@ -1,0 +1,20 @@
+{
+  "itemGroup.entropy": "Entropy",
+  "entity.entropy.redshift_arrow": "Redshift Arrow",
+  "item.entropy.last_word": "Last Word",
+  "item.entropy.last_word.tooltip": "Ends the conversation. And everything else.",
+  "item.entropy.unmaker": "Unmaker",
+  "item.entropy.unmaker.tooltip": "Breaks any block. Sneak + right-click to switch mode.",
+  "item.entropy.unmaker.mode.single": "Mode: single block",
+  "item.entropy.unmaker.mode.area": "Mode: 9x9x9",
+  "item.entropy.redshift": "Redshift",
+  "item.entropy.redshift.tooltip": "Hits harder the farther it flies.",
+  "item.entropy.stillness": "Stillness",
+  "item.entropy.stillness.tooltip": "Right-click to stop time nearby. Sneak to till.",
+  "item.entropy.remnant": "Remnant",
+  "item.entropy.remnant.tooltip": "Right-click to unpack.",
+  "item.entropy.remnant.more": "...and %s more",
+  "item.entropy.remnant.full": "Inventory full. The rest stays in the Remnant.",
+  "death.attack.entropy.last_word": "%1$s was given the Last Word by %2$s",
+  "death.attack.entropy.last_word.item": "%1$s was given the Last Word by %2$s"
+}
