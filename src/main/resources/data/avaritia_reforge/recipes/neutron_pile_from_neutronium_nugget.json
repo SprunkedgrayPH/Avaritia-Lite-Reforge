@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "avaritia_reforge:neutronium_nugget"
+    }
+  ],
+  "result": {
+    "item": "avaritia_reforge:neutron_pile",
+    "count": 9
+  }
+}

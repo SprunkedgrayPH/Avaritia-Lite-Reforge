@@ -1,0 +1,44 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "   NNN   ",
+    " NNCDCNN ",
+    " NCGEGCN ",
+    "NCGSLSGCN",
+    "NDELBLEDN",
+    "NCGSLSGCN",
+    " NCGEGCN ",
+    " NNCDCNN ",
+    "   NNN   "
+  ],
+  "key": {
+    "N": {
+      "item": "avaritia_reforge:neutronium_ingot"
+    },
+    "C": {
+      "item": "avaritia_reforge:crystal_matrix_ingot"
+    },
+    "D": {
+      "item": "avaritia_reforge:crystal_matrix"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "E": {
+      "item": "minecraft:emerald_block"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "L": {
+      "item": "avaritia_reforge:record_fragment"
+    },
+    "B": {
+      "item": "minecraft:beacon"
+    }
+  },
+  "result": {
+    "item": "avaritia_reforge:infinity_catalyst",
+    "count": 1
+  }
+}

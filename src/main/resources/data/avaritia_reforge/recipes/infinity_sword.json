@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "       II",
+    "      III",
+    "     III ",
+    " D  III  ",
+    " DDIII   ",
+    "  DII    ",
+    " NNDD    ",
+    "NNN DD   ",
+    "XN       "
+  ],
+  "key": {
+    "I": {
+      "item": "avaritia_reforge:infinity_ingot"
+    },
+    "D": {
+      "item": "avaritia_reforge:crystal_matrix_ingot"
+    },
+    "N": {
+      "item": "avaritia_reforge:neutronium_ingot"
+    },
+    "X": {
+      "item": "avaritia_reforge:infinity_catalyst"
+    }
+  },
+  "result": {
+    "item": "avaritia_reforge:infinity_sword",
+    "count": 1
+  }
+}

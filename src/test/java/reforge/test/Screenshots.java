@@ -1,0 +1,99 @@
+package reforge.test;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.RegistryObject;
+import reforge.ExtremeTableBlockEntity;
+import reforge.Reforge;
+
+/** With SCREENSHOTS=1, runTestClient makes a flat world, saves pictures to run/screenshots and quits. */
+@Mod.EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
+public class Screenshots {
+    private static boolean started;
+    private static int ticks;
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (System.getenv("SCREENSHOTS") == null || event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        if (!started && minecraft.screen instanceof TitleScreen) {
+            started = true;
+            minecraft.options.pauseOnLostFocus = false;
+            LevelSettings settings = new LevelSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+            minecraft.createWorldOpenFlows().createFreshLevel("screenshots-" + System.currentTimeMillis(), settings, new WorldOptions(1L, false, false),
+                    registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+        }
+        if (minecraft.player == null || minecraft.getSingleplayerServer() == null) {
+            return;
+        }
+        switch (ticks++) {
+            case 40 -> onServer(player -> {
+                List<RegistryObject<Item>> items = List.copyOf(Reforge.ITEMS.getEntries());
+                for (int slot = 0; slot < items.size(); slot++) {
+                    player.getInventory().items.set((slot + 9) % 36, new ItemStack(items.get(slot).get()));
+                }
+                player.getInventory().items.set(0, new ItemStack(Reforge.INFINITY_SWORD.get()));
+                // The mouse rests on this slot, so the inventory picture shows the rainbow name.
+                player.getInventory().items.set(13, new ItemStack(Reforge.INFINITY_SWORD.get()));
+                player.getInventory().selected = 0;
+                BlockPos pos = player.blockPosition().south(3);
+                player.level().setBlockAndUpdate(pos, Reforge.EXTREME_CRAFTING_TABLE.get().defaultBlockState());
+                player.level().setBlockAndUpdate(pos.east(), Reforge.CRYSTAL_MATRIX.get().defaultBlockState());
+                player.level().setBlockAndUpdate(pos.west(), Reforge.NEUTRONIUM_BLOCK.get().defaultBlockState());
+                player.level().setBlockAndUpdate(pos.west(2), Reforge.INFINITY_BLOCK.get().defaultBlockState());
+                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 25.0F);
+            });
+            case 100 -> save(minecraft, "1-hand.png");
+            case 105 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 115 -> save(minecraft, "2-third-person.png");
+            case 120 -> {
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                minecraft.setScreen(new InventoryScreen(minecraft.player));
+            }
+            case 130 -> save(minecraft, "3-inventory.png");
+            case 135 -> onServer(player -> {
+                ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) player.level().getBlockEntity(player.blockPosition().south(3));
+                player.openMenu(table);
+                for (int slot = 0; slot < 9; slot++) {
+                    player.containerMenu.getSlot(slot + 1).set(new ItemStack(slot % 2 == 0 ? Reforge.INFINITY_INGOT.get() : Reforge.NEUTRONIUM_INGOT.get()));
+                }
+            });
+            case 150 -> save(minecraft, "4-table.png");
+            case 160 -> minecraft.stop();
+            default -> { }
+        }
+    }
+
+    private static void onServer(Consumer<ServerPlayer> action) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> action.accept(server.getPlayerList().getPlayers().get(0)));
+    }
+
+    private static void save(Minecraft minecraft, String name) {
+        Screenshot.grab(minecraft.gameDirectory, name, minecraft.getMainRenderTarget(), message -> { });
+    }
+}

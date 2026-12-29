@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "avaritia_reforge:neutronium_nugget"
+    }
+  },
+  "result": {
+    "item": "avaritia_reforge:neutronium_ingot",
+    "count": 1
+  }
+}

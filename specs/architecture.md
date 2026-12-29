@@ -1,9 +1,12 @@
-# Entropy: technical design
+# Avaritia Lite Reforge: technical design
 
-- **Last Word** deals a custom damage type, `entropy:last_word`, tagged to bypass every defence. Going through normal damage keeps loot, XP and advancements working. If something still survives, health is set to 0 directly. The ender dragon is the exception: it keeps 1 health during its death flight, so it is left to finish.
-- **Unmaker and unbreakable blocks:** the game reports zero mining progress for bedrock, so a survival player can never finish breaking it. `LeftClickBlock` is handled on the server instead. That event fires before the game's reach check, so the handler checks reach itself.
-- **Unmaker 9x9x9** runs from `onBlockStartBreak` and fires the normal break event per block, so land-claim mods can refuse. Items that appear in the area in the same tick (chest contents, popped-off torches) are swept into the Remnant.
-- **Remnant** stores amounts as integers beside each stack, because a saved stack count is a single byte.
-- **Redshift** arrows divide speed out of the vanilla damage formula so only distance counts. They disappear on hitting a block or after 10 seconds.
-- **Stillness** uses Forge's `Entity.canUpdate(false)`, which stops the server ticking an entity. That flag is saved with the world, so `Freezer` also thaws on load, on death (a corpse must tick to disappear) and on timeout. Motion is zeroed while frozen because the client keeps simulating.
-- **Tests** are Forge game tests in `src/test`, so they are not in the released jar.
+- **Borrowed work:** only the starfield shader is third-party ([THIRD_PARTY.md](../THIRD_PARTY.md), also shipped in the jar). Avaritia Lite has no license and Re:Avaritia's textures are all rights reserved, so neither's art is used. Textures here are our own.
+- **Starfield:** cosmic items use a `builtin/entity` model, so `CosmicRenderer` draws them: the normal picture (`<name>_base`), then the shader wherever `<name>_mask` is white. A new cosmic item needs both textures, both models, the `initializeClient` hook and an entry in `COSMIC_ITEMS`. The stars come from one strip texture, `textures/misc/stars.png`.
+- **9x9 recipes** are ordinary `minecraft:crafting_shaped` files. `ShapedRecipe.setCraftingSize(9, 9)` lifts the 3x3 limit, and the table reuses the vanilla result logic.
+- **Extreme table** contents live in the block entity. Two open screens could each take a result for the same ingredients, so it allows one user. The screen is exactly 240 pixels high because that is all Minecraft guarantees.
+- **Sword of the Cosmos** deals a custom damage type, `avaritia_reforge:infinity`, tagged to bypass every defence. Going through normal damage keeps loot, XP and advancements working. If something still survives, health is set to 0 directly. The ender dragon is the exception: it keeps 1 health during its death flight, so it is left to finish.
+- **World Breaker and unbreakable blocks:** the game reports zero mining progress for bedrock, so a survival player can never finish breaking it. `LeftClickBlock` is handled on the server instead. That event fires before the game's reach check, so the handler checks reach itself.
+- **`AreaMining`** serves the pickaxe, shovel and axe. It runs from `onBlockStartBreak` and fires the normal break event per block, so land-claim mods can refuse. Items that appear in the area in the same tick (chest contents, popped-off torches) are swept into the Matter Cluster. Trees are capped at 2048 blocks.
+- **Matter Cluster** stores amounts as integers beside each stack, because a saved stack count is a single byte.
+- **Heaven Arrows** divide speed out of the vanilla damage formula so only distance counts. They disappear on hitting a block or after 10 seconds.
+- **Tests** are Forge game tests in `src/test`, so they are not in the released jar. One of them crafts every shaped recipe on a real Extreme Crafting Table.

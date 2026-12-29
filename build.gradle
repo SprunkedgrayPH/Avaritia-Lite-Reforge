@@ -171,3 +171,8 @@ idea.module { downloadJavadoc = downloadSources = true }
 
 // The tests in src/test run inside the game (runTestGameTestServer), so there are no unit tests to find.
 tasks.named('test', Test) { failOnNoDiscoveredTests = false }
+
+// The shader's license has to travel with it.
+tasks.named('jar', Jar) {
+    from('THIRD_PARTY.md')
+}

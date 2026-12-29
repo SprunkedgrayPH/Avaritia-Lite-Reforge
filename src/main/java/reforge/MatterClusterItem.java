@@ -1,0 +1,161 @@
+package reforge;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+/** Holds everything a tool's area mode dug up. Right-click moves it into the inventory. */
+public class MatterClusterItem extends Item {
+    private static final String CONTENTS = "Contents";
+    private static final String STACK = "Stack";
+    private static final String AMOUNT = "Amount";
+    private static final int MAX_KINDS = 64;
+    private static final int MAX_BYTES = 64 * 1024;
+    private static final int TOOLTIP_LINES = 8;
+
+    /** Amounts are kept apart from the stack because a saved stack's count only goes up to 127. */
+    public record Entry(ItemStack stack, int amount) {
+    }
+
+    public MatterClusterItem(Properties properties) {
+        super(properties);
+    }
+
+    /**
+     * Packs drops into as few Matter Clusters as the size limits allow. Items that hold other items (shulker boxes,
+     * Matter Clusters) are returned loose, because nesting them could grow one item past what the game can send.
+     */
+    public static List<ItemStack> bundle(List<ItemStack> drops) {
+        List<ItemStack> result = new ArrayList<>();
+        List<Entry> merged = new ArrayList<>();
+        for (ItemStack drop : drops) {
+            if (drop.isEmpty()) {
+                continue;
+            }
+            if (drop.getItem().canFitInsideContainerItems()) {
+                merge(merged, drop);
+            } else {
+                result.add(drop);
+            }
+        }
+        List<Entry> current = new ArrayList<>();
+        int currentBytes = 0;
+        for (Entry entry : merged) {
+            int entryBytes = entry.stack().save(new CompoundTag()).sizeInBytes();
+            if (!current.isEmpty() && (current.size() == MAX_KINDS || currentBytes + entryBytes > MAX_BYTES)) {
+                result.add(clusterOf(current));
+                current.clear();
+                currentBytes = 0;
+            }
+            current.add(entry);
+            currentBytes += entryBytes;
+        }
+        if (!current.isEmpty()) {
+            result.add(clusterOf(current));
+        }
+        return result;
+    }
+
+    private static ItemStack clusterOf(List<Entry> entries) {
+        ItemStack cluster = new ItemStack(Reforge.MATTER_CLUSTER.get());
+        write(cluster, entries);
+        return cluster;
+    }
+
+    @Override
+    public boolean canFitInsideContainerItems() {
+        return false;
+    }
+
+    private static void merge(List<Entry> merged, ItemStack drop) {
+        for (int index = 0; index < merged.size(); index++) {
+            Entry entry = merged.get(index);
+            if (ItemStack.isSameItemSameTags(entry.stack(), drop)) {
+                merged.set(index, new Entry(entry.stack(), entry.amount() + drop.getCount()));
+                return;
+            }
+        }
+        merged.add(new Entry(drop.copyWithCount(1), drop.getCount()));
+    }
+
+    public static List<Entry> read(ItemStack cluster) {
+        List<Entry> entries = new ArrayList<>();
+        if (cluster.hasTag()) {
+            for (Tag tag : cluster.getTag().getList(CONTENTS, Tag.TAG_COMPOUND)) {
+                CompoundTag entryTag = (CompoundTag) tag;
+                entries.add(new Entry(ItemStack.of(entryTag.getCompound(STACK)), entryTag.getInt(AMOUNT)));
+            }
+        }
+        return entries;
+    }
+
+    private static void write(ItemStack cluster, List<Entry> entries) {
+        ListTag contents = new ListTag();
+        for (Entry entry : entries) {
+            CompoundTag entryTag = new CompoundTag();
+            entryTag.put(STACK, entry.stack().save(new CompoundTag()));
+            entryTag.putInt(AMOUNT, entry.amount());
+            contents.add(entryTag);
+        }
+        cluster.getOrCreateTag().put(CONTENTS, contents);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack cluster = player.getItemInHand(hand);
+        if (level.isClientSide) {
+            return InteractionResultHolder.success(cluster);
+        }
+        List<Entry> leftover = new ArrayList<>();
+        for (Entry entry : read(cluster)) {
+            int remaining = entry.amount();
+            // Checking for room first matters in creative, where adding to a full inventory deletes the item.
+            while (remaining > 0 && hasRoomFor(player.getInventory(), entry.stack())) {
+                int batch = Math.min(remaining, entry.stack().getMaxStackSize());
+                ItemStack moving = entry.stack().copyWithCount(batch);
+                player.getInventory().add(moving);
+                remaining -= batch - moving.getCount();
+            }
+            if (remaining > 0) {
+                leftover.add(new Entry(entry.stack(), remaining));
+            }
+        }
+        if (leftover.isEmpty()) {
+            return InteractionResultHolder.consume(ItemStack.EMPTY);
+        }
+        write(cluster, leftover);
+        player.displayClientMessage(Component.translatable("item.avaritia_reforge.matter_cluster.full"), true);
+        return InteractionResultHolder.consume(cluster);
+    }
+
+    private static boolean hasRoomFor(Inventory inventory, ItemStack stack) {
+        return inventory.getFreeSlot() != -1 || inventory.getSlotWithRemainingSpace(stack) != -1;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.avaritia_reforge.matter_cluster.tooltip").withStyle(ChatFormatting.GRAY));
+        List<Entry> entries = read(stack);
+        for (Entry entry : entries.subList(0, Math.min(TOOLTIP_LINES, entries.size()))) {
+            tooltip.add(Component.literal(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (entries.size() > TOOLTIP_LINES) {
+            tooltip.add(Component.translatable("item.avaritia_reforge.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+}
