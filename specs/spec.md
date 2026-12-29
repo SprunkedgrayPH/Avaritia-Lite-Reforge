@@ -4,7 +4,7 @@ An absurd-endgame mod. The starting point is deliberately close to Avaritia Lite
 
 ## The look
 
-Infinity items show a moving starfield, and their names cycle through the rainbow. The Infinity Catalyst and Ingot also have a dark halo in the inventory.
+Infinity items show a moving starfield, and their names cycle through the rainbow. The Infinity Catalyst, Infinity Ingot and singularities have a dark halo in the inventory.
 
 ## Crafting
 
@@ -12,7 +12,21 @@ Nine crafting tables make a Compressed Crafting Table, and nine of those a Doubl
 
 Materials: Diamond Lattice, Crystal Matrix, Neutronium (pile, nugget, ingot, block), Record Fragment, Infinity Catalyst, Infinity (ingot, block).
 
-Piles of Neutrons have no survival source yet, so Neutronium and Infinity items are creative-only until the Neutron Collector exists.
+Everything can be made in survival. The path is: Neutron Collector, Neutronium, Neutronium Compressor, singularities, Infinity Catalyst (one of each singularity), Infinity Ingot, tools.
+
+## Machines
+
+Hoppers can fill and empty both. Breaking one drops everything inside.
+
+- **Neutron Collector:** makes a Pile of Neutrons every 5 seconds from nothing, and stops at a full stack. 81 piles make a Neutronium Ingot.
+- **Neutronium Compressor:** swallows one block a tick until it has enough for a singularity. It sticks to one material until that singularity is done.
+
+| Singularity | Blocks needed |
+|---|---|
+| Iron, Copper, Redstone, Nether Quartz, Amethyst | 64 |
+| Golden, Lapis | 48 |
+| Diamond, Emerald | 16 |
+| Netherite | 2 |
 
 ## Tools
 
@@ -32,6 +46,5 @@ Infinity tools never break and don't burn in lava.
 
 ## Next
 
-1. Singularities, Neutronium Compressor, Neutron Collector
-2. Infinity armor, Ultimate Stew, Cosmic Meatballs, Endest Pearl
-3. **Pet black hole** (our own idea): it follows you, and you feed it junk. It grows from marble-sized to huge, eating dropped items and then mobs. Well fed, it spits out singularities. Overfed, it collapses and swallows everything nearby unless calmed in time.
+1. Infinity armor, Ultimate Stew, Cosmic Meatballs, Endest Pearl
+2. **Pet black hole** (our own idea): it follows you, and you feed it junk. It grows from marble-sized to huge, eating dropped items and then mobs. Well fed, it spits out singularities. Overfed, it collapses and swallows everything nearby unless calmed in time.

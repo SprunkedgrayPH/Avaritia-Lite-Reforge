@@ -1,0 +1,10 @@
+{
+  "type": "avaritia_reforge:compressing",
+  "ingredient": {
+    "item": "minecraft:redstone_block"
+  },
+  "count": 64,
+  "result": {
+    "item": "avaritia_reforge:redstone_singularity"
+  }
+}

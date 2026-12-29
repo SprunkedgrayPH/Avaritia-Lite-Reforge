@@ -1,0 +1,85 @@
+package reforge;
+
+import java.util.Optional;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Swallows one kind of block until it has enough to make a singularity. */
+public class CompressorBlockEntity extends MachineBlockEntity {
+    /** What has been swallowed so far. Until that becomes a singularity, nothing else is accepted. */
+    private ItemStack material = ItemStack.EMPTY;
+    private int amount;
+
+    public CompressorBlockEntity(BlockPos pos, BlockState state) {
+        super(Reforge.COMPRESSOR_ENTITY.get(), pos, state, 2);
+    }
+
+    static Optional<CompressorRecipe> findRecipe(Level level, ItemStack stack) {
+        return level.getRecipeManager().getRecipeFor(Reforge.COMPRESSING.get(), new SimpleContainer(stack), level);
+    }
+
+    @Override
+    protected void tick() {
+        ItemStack input = items.getStackInSlot(INPUT);
+        ItemStack wanted = material.isEmpty() ? input : material;
+        if (wanted.isEmpty()) {
+            return;
+        }
+        findRecipe(level, wanted).ifPresent(recipe -> {
+            if (amount < recipe.count() && ItemStack.isSameItemSameTags(input, wanted)) {
+                material = items.extractItem(INPUT, 1, false);
+                amount++;
+            }
+            if (amount >= recipe.count() && output(recipe.result())) {
+                amount -= recipe.count();
+                if (amount == 0) {
+                    material = ItemStack.EMPTY;
+                }
+            }
+        });
+    }
+
+    @Override
+    protected boolean accepts(ItemStack stack) {
+        return material.isEmpty() ? findRecipe(level, stack).isPresent() : ItemStack.isSameItemSameTags(stack, material);
+    }
+
+    @Override
+    protected ContainerData progress() {
+        return new MachineMenu.Progress(() -> amount, () -> material.isEmpty() ? 0 : findRecipe(level, material).map(CompressorRecipe::count).orElse(0));
+    }
+
+    @Override
+    protected void dropContents() {
+        super.dropContents();
+        drop(material.copyWithCount(amount));
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new MachineMenu(Reforge.COMPRESSOR_MENU.get(), id, inventory, this);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put("Material", material.save(new CompoundTag()));
+        tag.putInt("Amount", amount);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        material = ItemStack.of(tag.getCompound("Material"));
+        amount = material.isEmpty() ? 0 : tag.getInt("Amount");
+    }
+}

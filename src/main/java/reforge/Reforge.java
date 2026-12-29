@@ -1,10 +1,13 @@
 package reforge;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
@@ -12,6 +15,8 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -34,6 +39,8 @@ public class Reforge {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MOD_ID);
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, MOD_ID);
+    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES = DeferredRegister.create(ForgeRegistries.RECIPE_TYPES, MOD_ID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
     // Crafting tables
@@ -41,6 +48,12 @@ public class Reforge {
     public static final RegistryObject<Block> DOUBLE_COMPRESSED_CRAFTING_TABLE = block("double_compressed_crafting_table", 8.0F, SoundType.WOOD);
     public static final RegistryObject<Block> EXTREME_CRAFTING_TABLE = blockWithItem("extreme_crafting_table",
             () -> new ExtremeTableBlock(BlockBehaviour.Properties.of().strength(20.0F, 1200.0F).sound(SoundType.GLASS)));
+
+    // Machines
+    public static final RegistryObject<Block> NEUTRON_COLLECTOR = blockWithItem("neutron_collector",
+            () -> new MachineBlock(BlockBehaviour.Properties.of().strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.NEUTRON_COLLECTOR_ENTITY.get()));
+    public static final RegistryObject<Block> COMPRESSOR = blockWithItem("neutronium_compressor",
+            () -> new MachineBlock(BlockBehaviour.Properties.of().strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.COMPRESSOR_ENTITY.get()));
 
     // Material blocks
     public static final RegistryObject<Block> CRYSTAL_MATRIX = block("crystal_matrix", 20.0F, SoundType.GLASS);
@@ -56,6 +69,9 @@ public class Reforge {
     public static final RegistryObject<Item> RECORD_FRAGMENT = material("record_fragment", Rarity.COMMON);
     public static final RegistryObject<Item> INFINITY_CATALYST = ITEMS.register("infinity_catalyst", () -> new CosmicItem(infinity()));
     public static final RegistryObject<Item> INFINITY_INGOT = ITEMS.register("infinity_ingot", () -> new CosmicItem(infinity()));
+
+    public static final Map<String, RegistryObject<Item>> SINGULARITIES = singularities("iron", "copper", "golden", "lapis", "redstone",
+            "nether_quartz", "amethyst", "diamond", "emerald", "netherite");
 
     // Tools
     public static final RegistryObject<Item> SKULLFIRE_SWORD = ITEMS.register("skullfire_sword", () -> new SkullfireSwordItem(new Item.Properties().rarity(Rarity.EPIC)));
@@ -76,6 +92,19 @@ public class Reforge {
     public static final RegistryObject<MenuType<ExtremeTableMenu>> EXTREME_TABLE_MENU = MENUS.register("extreme_crafting_table",
             () -> IForgeMenuType.create((id, inventory, data) -> new ExtremeTableMenu(id, inventory)));
 
+    public static final RegistryObject<BlockEntityType<NeutronCollectorBlockEntity>> NEUTRON_COLLECTOR_ENTITY = BLOCK_ENTITIES.register("neutron_collector",
+            () -> BlockEntityType.Builder.of(NeutronCollectorBlockEntity::new, NEUTRON_COLLECTOR.get()).build(null));
+    public static final RegistryObject<BlockEntityType<CompressorBlockEntity>> COMPRESSOR_ENTITY = BLOCK_ENTITIES.register("neutronium_compressor",
+            () -> BlockEntityType.Builder.of(CompressorBlockEntity::new, COMPRESSOR.get()).build(null));
+    public static final RegistryObject<MenuType<MachineMenu>> NEUTRON_COLLECTOR_MENU = MENUS.register("neutron_collector",
+            () -> IForgeMenuType.create((id, inventory, data) -> MachineMenu.onClient(Reforge.NEUTRON_COLLECTOR_MENU.get(), id, inventory, 1)));
+    public static final RegistryObject<MenuType<MachineMenu>> COMPRESSOR_MENU = MENUS.register("neutronium_compressor",
+            () -> IForgeMenuType.create((id, inventory, data) -> MachineMenu.onClient(Reforge.COMPRESSOR_MENU.get(), id, inventory, 2)));
+
+    public static final RegistryObject<RecipeType<CompressorRecipe>> COMPRESSING = RECIPE_TYPES.register("compressing",
+            () -> RecipeType.simple(new ResourceLocation(MOD_ID, "compressing")));
+    public static final RegistryObject<RecipeSerializer<CompressorRecipe>> COMPRESSING_SERIALIZER = RECIPE_SERIALIZERS.register("compressing", CompressorRecipe.Serializer::new);
+
     public static final RegistryObject<CreativeModeTab> TAB = CREATIVE_TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.avaritia_reforge"))
             .icon(() -> INFINITY_CATALYST.get().getDefaultInstance())
@@ -88,7 +117,7 @@ public class Reforge {
         // Lets ordinary shaped recipes be up to 9x9. The big ones only fit in the Extreme Crafting Table.
         ShapedRecipe.setCraftingSize(ExtremeTableMenu.GRID_SIZE, ExtremeTableMenu.GRID_SIZE);
         IEventBus modEventBus = context.getModEventBus();
-        List.of(BLOCKS, ITEMS, ENTITY_TYPES, BLOCK_ENTITIES, MENUS, CREATIVE_TABS).forEach(register -> register.register(modEventBus));
+        List.of(BLOCKS, ITEMS, ENTITY_TYPES, BLOCK_ENTITIES, MENUS, RECIPE_TYPES, RECIPE_SERIALIZERS, CREATIVE_TABS).forEach(register -> register.register(modEventBus));
     }
 
     private static Item.Properties infinity() {
@@ -97,6 +126,14 @@ public class Reforge {
 
     private static RegistryObject<Item> material(String name, Rarity rarity) {
         return ITEMS.register(name, () -> new Item(new Item.Properties().rarity(rarity)));
+    }
+
+    private static Map<String, RegistryObject<Item>> singularities(String... materials) {
+        Map<String, RegistryObject<Item>> singularities = new LinkedHashMap<>();
+        for (String material : materials) {
+            singularities.put(material, ITEMS.register(material + "_singularity", () -> new CosmicItem(new Item.Properties().rarity(Rarity.UNCOMMON))));
+        }
+        return singularities;
     }
 
     private static RegistryObject<Block> block(String name, float hardness, SoundType sound) {

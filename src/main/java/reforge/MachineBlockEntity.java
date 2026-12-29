@@ -1,0 +1,106 @@
+package reforge;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.Containers;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.wrapper.CombinedInvWrapper;
+
+/** A machine with an output slot and maybe an input slot. Hoppers fill the input and empty the output. */
+public abstract class MachineBlockEntity extends BlockEntity implements MenuProvider {
+    public static final int OUTPUT = 0;
+    public static final int INPUT = 1;
+
+    final ItemStackHandler items;
+    private final LazyOptional<IItemHandler> automation;
+
+    protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int slots) {
+        super(type, pos, state);
+        items = new ItemStackHandler(slots) {
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return slot == INPUT && accepts(stack);
+            }
+
+            @Override
+            protected void onContentsChanged(int slot) {
+                setChanged();
+            }
+        };
+        automation = LazyOptional.of(() -> new CombinedInvWrapper(items) {
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return slot == OUTPUT ? super.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+            }
+        });
+    }
+
+    protected abstract void tick();
+
+    protected abstract boolean accepts(ItemStack stack);
+
+    /** How far along the machine is, then how far it has to go. */
+    protected abstract ContainerData progress();
+
+    /** Adds to the output slot, or changes nothing if it doesn't fit. */
+    protected boolean output(ItemStack result) {
+        ItemStack current = items.getStackInSlot(OUTPUT);
+        if (!current.isEmpty() && (!ItemStack.isSameItemSameTags(current, result) || current.getCount() + result.getCount() > current.getMaxStackSize())) {
+            return false;
+        }
+        items.setStackInSlot(OUTPUT, result.copyWithCount(current.getCount() + result.getCount()));
+        return true;
+    }
+
+    protected void dropContents() {
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            drop(items.getStackInSlot(slot));
+        }
+    }
+
+    protected void drop(ItemStack stack) {
+        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
+        return !isRemoved() && capability == ForgeCapabilities.ITEM_HANDLER ? automation.cast() : super.getCapability(capability, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        automation.invalidate();
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put("Items", items.serializeNBT());
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        items.deserializeNBT(tag.getCompound("Items"));
+    }
+}

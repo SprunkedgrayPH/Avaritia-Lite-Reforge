@@ -20,8 +20,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 import reforge.Reforge;
 
 /**
- * Draws an item in two passes: its normal picture ("name_base"), then the starfield wherever its mask ("name_mask")
- * is white.
+ * Draws an item in layers: a dark halo for some, then its normal picture ("name_base"), then for Infinity items the
+ * starfield wherever the mask ("name_mask") is white.
  */
 public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     public static final IClientItemExtensions EXTENSIONS = new IClientItemExtensions() {
@@ -62,7 +62,7 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
         String name = ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
         boolean inGui = context == ItemDisplayContext.GUI;
 
-        if (inGui && HALO_ITEMS.contains(name)) {
+        if (inGui && (HALO_ITEMS.contains(name) || name.endsWith("_singularity"))) {
             pose.pushPose();
             pose.translate(-0.3F, -0.3F, -0.6F);
             pose.scale(1.6F, 1.6F, 1.0F);
@@ -70,6 +70,9 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
             pose.popPose();
         }
         draw(model(name + "_base"), Sheets.cutoutBlockSheet(), stack, pose, buffers, light, overlay);
+        if (!COSMIC_ITEMS.contains(name)) {
+            return;
+        }
 
         // In the world the stars stay put while the player turns, as if the item were a window into space.
         boolean inWorld = !inGui && minecraft.player != null;

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "avaritia_reforge:block/neutronium_compressor_top",
+    "side": "avaritia_reforge:block/neutronium_compressor"
+  }
+}

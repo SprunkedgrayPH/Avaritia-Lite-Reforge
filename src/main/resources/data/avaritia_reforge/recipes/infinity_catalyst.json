@@ -1,40 +1,54 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "   NNN   ",
-    " NNCDCNN ",
-    " NCGEGCN ",
-    "NCGSLSGCN",
-    "NDELBLEDN",
-    "NCGSLSGCN",
-    " NCGEGCN ",
-    " NNCDCNN ",
-    "   NNN   "
+    "NabcN",
+    "dLRLe",
+    "RLCLR",
+    "fLRLg",
+    "NhijN"
   ],
   "key": {
     "N": {
       "item": "avaritia_reforge:neutronium_ingot"
     },
+    "L": {
+      "item": "avaritia_reforge:diamond_lattice"
+    },
+    "R": {
+      "item": "avaritia_reforge:record_fragment"
+    },
     "C": {
       "item": "avaritia_reforge:crystal_matrix_ingot"
     },
-    "D": {
-      "item": "avaritia_reforge:crystal_matrix"
+    "a": {
+      "item": "avaritia_reforge:iron_singularity"
     },
-    "G": {
-      "item": "minecraft:gold_block"
+    "b": {
+      "item": "avaritia_reforge:copper_singularity"
     },
-    "E": {
-      "item": "minecraft:emerald_block"
+    "c": {
+      "item": "avaritia_reforge:golden_singularity"
     },
-    "S": {
-      "item": "minecraft:nether_star"
+    "d": {
+      "item": "avaritia_reforge:lapis_singularity"
     },
-    "L": {
-      "item": "avaritia_reforge:record_fragment"
+    "e": {
+      "item": "avaritia_reforge:redstone_singularity"
     },
-    "B": {
-      "item": "minecraft:beacon"
+    "f": {
+      "item": "avaritia_reforge:nether_quartz_singularity"
+    },
+    "g": {
+      "item": "avaritia_reforge:amethyst_singularity"
+    },
+    "h": {
+      "item": "avaritia_reforge:diamond_singularity"
+    },
+    "i": {
+      "item": "avaritia_reforge:emerald_singularity"
+    },
+    "j": {
+      "item": "avaritia_reforge:netherite_singularity"
     }
   },
   "result": {

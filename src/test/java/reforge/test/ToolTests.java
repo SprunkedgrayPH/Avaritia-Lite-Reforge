@@ -359,7 +359,7 @@ public class ToolTests {
             }
             crafted++;
         }
-        helper.assertTrue(crafted >= 19, "only " + crafted + " recipes loaded");
+        helper.assertTrue(crafted >= 21, "only " + crafted + " recipes loaded");
         helper.succeed();
     }
 

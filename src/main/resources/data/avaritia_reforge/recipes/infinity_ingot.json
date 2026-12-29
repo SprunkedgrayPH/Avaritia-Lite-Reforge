@@ -1,11 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "NNNNNNNNN",
-    "NCXXCXXCN",
-    "NXCCXCCXN",
-    "NCXXCXXCN",
-    "NNNNNNNNN"
+    "NNNNNNN",
+    "NCXXXCN",
+    "NNNNNNN"
   ],
   "key": {
     "N": {

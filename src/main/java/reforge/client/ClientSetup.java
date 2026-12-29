@@ -24,7 +24,11 @@ import reforge.Reforge;
 public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new));
+        event.enqueueWork(() -> {
+            MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
+            MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
+            MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
+        });
     }
 
     @SubscribeEvent
@@ -38,6 +42,9 @@ public class ClientSetup {
         for (String name : CosmicRenderer.COSMIC_ITEMS) {
             event.register(CosmicRenderer.model(name + "_base"));
             event.register(CosmicRenderer.model(name + "_mask"));
+        }
+        for (String material : Reforge.SINGULARITIES.keySet()) {
+            event.register(CosmicRenderer.model(material + "_singularity_base"));
         }
     }
 

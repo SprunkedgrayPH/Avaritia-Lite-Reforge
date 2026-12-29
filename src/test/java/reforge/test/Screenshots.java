@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -26,6 +27,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.RegistryObject;
 import reforge.ExtremeTableBlockEntity;
+import reforge.MachineBlockEntity;
 import reforge.Reforge;
 
 /** With SCREENSHOTS=1, runTestClient makes a flat world, saves pictures to run/screenshots and quits. */
@@ -65,6 +67,8 @@ public class Screenshots {
                 player.level().setBlockAndUpdate(pos.east(), Reforge.CRYSTAL_MATRIX.get().defaultBlockState());
                 player.level().setBlockAndUpdate(pos.west(), Reforge.NEUTRONIUM_BLOCK.get().defaultBlockState());
                 player.level().setBlockAndUpdate(pos.west(2), Reforge.INFINITY_BLOCK.get().defaultBlockState());
+                player.level().setBlockAndUpdate(pos.above(), Reforge.COMPRESSOR.get().defaultBlockState());
+                player.level().setBlockAndUpdate(pos.east().above(), Reforge.NEUTRON_COLLECTOR.get().defaultBlockState());
                 player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 25.0F);
             });
             case 100 -> save(minecraft, "1-hand.png");
@@ -83,7 +87,14 @@ public class Screenshots {
                 }
             });
             case 150 -> save(minecraft, "4-table.png");
-            case 160 -> minecraft.stop();
+            case 155 -> onServer(player -> {
+                player.openMenu((MachineBlockEntity) player.level().getBlockEntity(player.blockPosition().south(3).above()));
+                player.containerMenu.getSlot(1).set(new ItemStack(Items.GOLD_BLOCK, 33));
+            });
+            case 200 -> save(minecraft, "5-compressor.png");
+            case 205 -> onServer(player -> player.openMenu((MachineBlockEntity) player.level().getBlockEntity(player.blockPosition().south(3).east().above())));
+            case 220 -> save(minecraft, "6-collector.png");
+            case 230 -> minecraft.stop();
             default -> { }
         }
     }
