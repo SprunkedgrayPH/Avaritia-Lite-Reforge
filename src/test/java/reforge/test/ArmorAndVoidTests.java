@@ -2,11 +2,19 @@ package reforge.test;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import com.mojang.authlib.GameProfile;
+
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -25,8 +33,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.RegistryObject;
@@ -50,6 +61,101 @@ public class ArmorAndVoidTests {
         Vec3 position = helper.absoluteVec(new Vec3(8.5, 9.0, 8.5));
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         return player;
+    }
+
+    private static void runWholeVoid(GameTestHelper helper, GapingVoid gapingVoid) {
+        gapingVoid.setPos(helper.absoluteVec(new Vec3(8.5, 8.5, 8.5)));
+        for (int tick = 0; tick <= GapingVoid.LIFETIME; tick++) {
+            gapingVoid.tick();
+        }
+        helper.assertTrue(gapingVoid.isRemoved(), "void never closed");
+        for (BlockPos pos : BlockPos.betweenClosed(7, 7, 7, 9, 7, 9)) {
+            helper.assertBlockPresent(Blocks.DIRT, pos);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "voidProtection")
+    public static void voidRespectsProtectionEvenAfterReload(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(7, 7, 7, 9, 7, 9)) {
+            helper.setBlock(pos, Blocks.DIRT);
+        }
+        UUID owner = UUID.randomUUID();
+        CompoundTag saved = new CompoundTag();
+        saved.putUUID("Owner", owner);
+        GapingVoid owned = new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel());
+        owned.load(saved);
+        helper.assertTrue(owned.saveWithoutId(new CompoundTag()).getUUID("Owner").equals(owner), "owner was forgotten");
+        AtomicInteger refusals = new AtomicInteger();
+        Consumer<BlockEvent.BreakEvent> landClaim = event -> {
+            if (event.getPlayer().getUUID().equals(owner)) {
+                refusals.incrementAndGet();
+                event.setCanceled(true);
+            }
+        };
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BlockEvent.BreakEvent.class, landClaim);
+        try {
+            runWholeVoid(helper, owned);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(landClaim);
+        }
+        helper.assertTrue(refusals.get() > 0, "nobody was asked");
+        runWholeVoid(helper, new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel()));
+        helper.succeed();
+    }
+
+    private static ServerPlayer joinedPlayer(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"));
+        // Minecraft's own mock player has no channel, which Forge needs.
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player);
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 position = helper.absoluteVec(new Vec3(8.5, 9.0, 8.5));
+        player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
+        return player;
+    }
+
+    private static float healthLostTo(GameTestHelper helper, UUID owner, ServerPlayer victim) {
+        GapingVoid gapingVoid = new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel());
+        CompoundTag saved = new CompoundTag();
+        saved.putUUID("Owner", owner);
+        saved.putInt("Age", 100);
+        gapingVoid.load(saved);
+        gapingVoid.setPos(victim.position());
+        float before = victim.getHealth();
+        gapingVoid.tick();
+        return before - victim.getHealth();
+    }
+
+    @GameTest(template = "empty", batch = "voidPvp", timeoutTicks = 200)
+    public static void voidFollowsPvpSetting(GameTestHelper helper) {
+        // Fake players can never fight, so this needs two that really joined.
+        ServerPlayer owner = joinedPlayer(helper);
+        ServerPlayer other = joinedPlayer(helper);
+        // Players can't be hurt for their first 60 ticks.
+        helper.runAfterDelay(80, () -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            boolean pvp = server.isPvpAllowed();
+            float withPvpOff;
+            float fromOffline;
+            float withPvpOn;
+            try {
+                server.setPvpAllowed(false);
+                withPvpOff = healthLostTo(helper, owner.getUUID(), other);
+                server.setPvpAllowed(true);
+                fromOffline = healthLostTo(helper, UUID.randomUUID(), other);
+                withPvpOn = healthLostTo(helper, owner.getUUID(), other);
+            } finally {
+                server.setPvpAllowed(pvp);
+                server.getPlayerList().remove(owner);
+                server.getPlayerList().remove(other);
+            }
+            helper.assertTrue(withPvpOff == 0.0F, "hurt another player with PvP off");
+            helper.assertTrue(fromOffline == 0.0F, "hurt a player for an offline owner");
+            helper.assertTrue(withPvpOn > 0.0F, "did not hurt another player with PvP on");
+            helper.succeed();
+        });
     }
 
     private static PetBlackHole letOut(GameTestHelper helper, ServerPlayer owner) {
