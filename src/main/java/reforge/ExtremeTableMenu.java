@@ -3,6 +3,7 @@ package reforge;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.NonNullList;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -15,6 +16,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 
 public class ExtremeTableMenu extends AbstractContainerMenu {
     public static final int GRID_SIZE = 9;
@@ -63,12 +65,13 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 55));
         }
         // Not slotsChanged: the client doesn't know this screen yet, so the result can't be sent on its own.
-        if (table != null) {
-            player.level().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, player.level())
-                    .ifPresent(recipe -> {
-                        result.setRecipeUsed(recipe);
-                        result.setItem(0, recipe.assemble(grid, player.level().registryAccess()));
-                    });
+        if (table != null && player instanceof ServerPlayer serverPlayer) {
+            Level level = player.level();
+            level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level)
+                    .filter(recipe -> result.setRecipeUsed(level, serverPlayer, recipe))
+                    .map(recipe -> recipe.assemble(grid, level.registryAccess()))
+                    .filter(stack -> stack.isItemEnabled(level.enabledFeatures()))
+                    .ifPresent(stack -> result.setItem(0, stack));
         }
     }
 

@@ -32,6 +32,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -42,6 +43,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.player.BonemealEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import reforge.ExtremeTableBlockEntity;
@@ -371,6 +375,53 @@ public class ToolTests {
         helper.assertTrue(reopened.getSlot(81).getItem().getCount() == 7, "items were lost on save");
         helper.setBlock(CENTER, Blocks.AIR);
         helper.assertItemEntityPresent(Items.DIAMOND, CENTER, 2.0);
+        helper.succeed();
+    }
+
+    /** A land-claim mod protects one block of the field and one plant. */
+    @GameTest(template = "empty")
+    public static void hoeRespectsProtectedBlocks(GameTestHelper helper) {
+        BlockPos claimed = CENTER.east(2);
+        BlockPos claimedPlant = CENTER.west(2).above();
+        for (BlockPos pos : List.of(CENTER, claimed, claimedPlant.below())) {
+            helper.setBlock(pos, Blocks.DIRT);
+        }
+        Consumer<PlayerInteractEvent.RightClickBlock> denyClick = event -> event.setCanceled(event.getPos().equals(helper.absolutePos(claimed)));
+        Consumer<BonemealEvent> denyGrowth = event -> event.setCanceled(event.getPos().equals(helper.absolutePos(claimedPlant)));
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerInteractEvent.RightClickBlock.class, denyClick);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BonemealEvent.class, denyGrowth);
+        try {
+            ServerPlayer player = playerHolding(helper, Reforge.INFINITY_HOE.get());
+            useOn(helper, player, CENTER);
+            helper.assertBlockPresent(Blocks.FARMLAND, CENTER);
+            helper.assertBlockPresent(Blocks.DIRT, claimed);
+            helper.setBlock(CENTER.above(), Blocks.WHEAT);
+            helper.setBlock(claimedPlant, Blocks.WHEAT);
+            player.setShiftKeyDown(true);
+            useOn(helper, player, CENTER);
+            helper.assertTrue(helper.getBlockState(CENTER.above()).getValue(CropBlock.AGE) > 0, "wheat did not grow");
+            helper.assertTrue(helper.getBlockState(claimedPlant).getValue(CropBlock.AGE) == 0, "protected wheat grew");
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(denyClick);
+            MinecraftForge.EVENT_BUS.unregister(denyGrowth);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void reopenedTableRespectsLimitedCrafting(GameTestHelper helper) {
+        helper.setBlock(CENTER, Reforge.EXTREME_CRAFTING_TABLE.get());
+        ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) helper.getBlockEntity(CENTER);
+        ServerPlayer player = playerHolding(helper, Items.AIR);
+        ((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(1).set(new ItemStack(Reforge.NEUTRONIUM_BLOCK.get()));
+        helper.assertTrue(((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(0).hasItem(), "result missing after reopening");
+        GameRules.BooleanValue limited = helper.getLevel().getGameRules().getRule(GameRules.RULE_LIMITED_CRAFTING);
+        limited.set(true, helper.getLevel().getServer());
+        try {
+            helper.assertFalse(((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(0).hasItem(), "gave a locked recipe");
+        } finally {
+            limited.set(false, helper.getLevel().getServer());
+        }
         helper.succeed();
     }
 }
