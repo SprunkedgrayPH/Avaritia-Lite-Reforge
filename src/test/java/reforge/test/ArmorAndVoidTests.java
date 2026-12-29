@@ -63,6 +63,15 @@ public class ArmorAndVoidTests {
         return player;
     }
 
+    /** As if loaded from a saved world. */
+    private static GapingVoid voidOf(GameTestHelper helper, UUID owner) {
+        GapingVoid gapingVoid = new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel());
+        CompoundTag saved = new CompoundTag();
+        saved.putUUID("Owner", owner);
+        gapingVoid.load(saved);
+        return gapingVoid;
+    }
+
     private static void runWholeVoid(GameTestHelper helper, GapingVoid gapingVoid) {
         gapingVoid.setPos(helper.absoluteVec(new Vec3(8.5, 8.5, 8.5)));
         for (int tick = 0; tick <= GapingVoid.LIFETIME; tick++) {
@@ -75,16 +84,14 @@ public class ArmorAndVoidTests {
     }
 
     @GameTest(template = "empty", batch = "voidProtection")
-    public static void voidRespectsProtectionEvenAfterReload(GameTestHelper helper) {
+    public static void voidBreaksOnlyWhatItsOwnerMay(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(7, 7, 7, 9, 7, 9)) {
             helper.setBlock(pos, Blocks.DIRT);
         }
-        UUID owner = UUID.randomUUID();
-        CompoundTag saved = new CompoundTag();
-        saved.putUUID("Owner", owner);
-        GapingVoid owned = new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel());
-        owned.load(saved);
-        helper.assertTrue(owned.saveWithoutId(new CompoundTag()).getUUID("Owner").equals(owner), "owner was forgotten");
+        ServerPlayer player = joinedPlayer(helper);
+        wearEverything(player);
+        UUID owner = player.getUUID();
+        helper.assertTrue(voidOf(helper, owner).saveWithoutId(new CompoundTag()).getUUID("Owner").equals(owner), "owner was forgotten");
         AtomicInteger refusals = new AtomicInteger();
         Consumer<BlockEvent.BreakEvent> landClaim = event -> {
             if (event.getPlayer().getUUID().equals(owner)) {
@@ -94,11 +101,16 @@ public class ArmorAndVoidTests {
         };
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BlockEvent.BreakEvent.class, landClaim);
         try {
-            runWholeVoid(helper, owned);
+            runWholeVoid(helper, voidOf(helper, owner));
         } finally {
             MinecraftForge.EVENT_BUS.unregister(landClaim);
         }
         helper.assertTrue(refusals.get() > 0, "nobody was asked");
+        player.setGameMode(GameType.ADVENTURE);
+        runWholeVoid(helper, voidOf(helper, owner));
+        player.setGameMode(GameType.SURVIVAL);
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        runWholeVoid(helper, voidOf(helper, owner));
         runWholeVoid(helper, new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel()));
         helper.succeed();
     }
@@ -288,7 +300,7 @@ public class ArmorAndVoidTests {
         }
         helper.setBlock(8, 7, 7, Blocks.OBSIDIAN);
         Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(9, 8, 8));
-        ServerPlayer player = survivor(helper);
+        ServerPlayer player = joinedPlayer(helper);
         wearEverything(player);
         player.setXRot(90.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.ENDEST_PEARL.get(), 2));
@@ -302,6 +314,7 @@ public class ArmorAndVoidTests {
             helper.assertTrue(pig.isDeadOrDying(), "pig survived");
         });
         helper.runAfterDelay(230, () -> {
+            helper.getLevel().getServer().getPlayerList().remove(player);
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(GapingVoid.class, area).isEmpty(), "void never closed");
             helper.succeed();
         });

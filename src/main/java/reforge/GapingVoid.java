@@ -4,8 +4,6 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
-import com.mojang.authlib.GameProfile;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +25,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -44,7 +41,7 @@ public class GapingVoid extends Entity implements BlackHole {
     private static final float TOUGHEST_BLOCK = 10.0F;
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(GapingVoid.class, EntityDataSerializers.INT);
 
-    /** Whoever caused it. It may only break and hurt what they may; without anyone to answer for it, it breaks nothing. */
+    /** Whoever caused it. It may only break and hurt what they may; while they are offline, it breaks nothing. */
     @Nullable private UUID owner;
 
     public GapingVoid(EntityType<? extends GapingVoid> type, Level level) {
@@ -104,14 +101,10 @@ public class GapingVoid extends Entity implements BlackHole {
         }
     }
 
-    /** The owner, or a stand-in with their identity while they are offline. */
+    /** The owner, or nobody while they are offline. */
     @Nullable
     private ServerPlayer ownerPlayer(ServerLevel level) {
-        if (owner == null) {
-            return null;
-        }
-        ServerPlayer online = level.getServer().getPlayerList().getPlayer(owner);
-        return online != null && online.level() == level ? online : FakePlayerFactory.get(level, new GameProfile(owner, "[Gaping Void]"));
+        return owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
     }
 
     /** Asks land-claim mods too. */
