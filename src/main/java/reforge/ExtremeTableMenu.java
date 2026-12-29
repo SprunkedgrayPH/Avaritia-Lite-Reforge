@@ -20,15 +20,14 @@ import net.minecraft.world.level.Level;
 
 public class ExtremeTableMenu extends AbstractContainerMenu {
     public static final int GRID_SIZE = 9;
-    /** Minecraft only promises 240 pixels of height, so the slots are packed to fit exactly. */
-    public static final int HEIGHT = 240;
+    // Minecraft only promises 240 pixels of height. The 256 pixel window then loses its frame, but no slots.
     public static final int SLOT = 18;
     public static final int GRID_X = 12;
-    public static final int GRID_Y = 3;
+    public static final int GRID_Y = 8;
     public static final int RESULT_X = 210;
-    public static final int RESULT_Y = 75;
+    public static final int RESULT_Y = 80;
     public static final int INVENTORY_X = 39;
-    public static final int INVENTORY_Y = 166;
+    public static final int INVENTORY_Y = 174;
 
     private static final int GRID_END = 1 + GRID_SIZE * GRID_SIZE;
     private static final int INVENTORY_END = GRID_END + 36;
@@ -62,7 +61,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 55));
+            addSlot(new Slot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 58));
         }
         // Not slotsChanged: the client doesn't know this screen yet, so the result can't be sent on its own.
         if (table != null && player instanceof ServerPlayer serverPlayer) {

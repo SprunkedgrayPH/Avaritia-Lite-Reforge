@@ -1,13 +1,6 @@
 package reforge;
 
-import java.util.List;
-import java.util.function.Consumer;
-
-import javax.annotation.Nullable;
-
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -15,20 +8,15 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import reforge.client.CosmicRenderer;
 
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 public class InfinityPickaxeItem extends PickaxeItem {
-    private static final String AREA_MODE = "AreaMode";
-
     public InfinityPickaxeItem(Properties properties) {
         super(InfinityTier.INSTANCE, 1, -2.8F, properties);
     }
@@ -43,22 +31,9 @@ public class InfinityPickaxeItem extends PickaxeItem {
         return true;
     }
 
-    public static boolean isAreaMode(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().getBoolean(AREA_MODE);
-    }
-
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!player.isShiftKeyDown()) {
-            return InteractionResultHolder.pass(stack);
-        }
-        if (!level.isClientSide) {
-            boolean areaMode = !isAreaMode(stack);
-            stack.getOrCreateTag().putBoolean(AREA_MODE, areaMode);
-            player.displayClientMessage(modeName(areaMode), true);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return AreaMode.use(level, player, hand);
     }
 
     /** The game never lets a survival player break bedrock and similar blocks, so those are handled here. */
@@ -84,27 +59,12 @@ public class InfinityPickaxeItem extends PickaxeItem {
 
     @Override
     public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
-        if (!isAreaMode(stack)) {
+        if (!AreaMode.isOn(stack)) {
             return false;
         }
         if (player instanceof ServerPlayer serverPlayer) {
             AreaMining.mineCube(stack, pos, serverPlayer);
         }
         return true;
-    }
-
-    private static Component modeName(boolean areaMode) {
-        return Component.translatable(areaMode ? "item.avaritia_reforge.infinity_pickaxe.mode.area" : "item.avaritia_reforge.infinity_pickaxe.mode.single");
-    }
-
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(CosmicRenderer.EXTENSIONS);
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.avaritia_reforge.infinity_pickaxe.tooltip").withStyle(ChatFormatting.GRAY));
-        tooltip.add(modeName(isAreaMode(stack)).copy().withStyle(ChatFormatting.DARK_PURPLE));
     }
 }

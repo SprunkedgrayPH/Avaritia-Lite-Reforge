@@ -1,7 +1,5 @@
 package reforge;
 
-import java.util.function.Consumer;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -16,13 +14,11 @@ import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.ToolActions;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.Event;
-import reforge.client.CosmicRenderer;
 
 /** Tills a 9x9 field. Sneaking makes everything in that field grow instead. */
 public class InfinityHoeItem extends HoeItem {
@@ -76,10 +72,5 @@ public class InfinityHoeItem extends HoeItem {
     private static boolean isAllowed(Player player, InteractionHand hand, BlockHitResult hit) {
         PlayerInteractEvent.RightClickBlock event = ForgeHooks.onRightClickBlock(player, hand, hit.getBlockPos(), hit);
         return !event.isCanceled() && event.getUseItem() != Event.Result.DENY;
-    }
-
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(CosmicRenderer.EXTENSIONS);
     }
 }

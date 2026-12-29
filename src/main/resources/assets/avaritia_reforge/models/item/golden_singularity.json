@@ -2,30 +2,6 @@
   "parent": "builtin/entity",
   "gui_light": "front",
   "display": {
-    "thirdperson_righthand": {
-      "translation": [
-        0,
-        3,
-        1
-      ],
-      "scale": [
-        0.55,
-        0.55,
-        0.55
-      ]
-    },
-    "thirdperson_lefthand": {
-      "translation": [
-        0,
-        3,
-        1
-      ],
-      "scale": [
-        0.55,
-        0.55,
-        0.55
-      ]
-    },
     "firstperson_righthand": {
       "rotation": [
         0,
@@ -46,8 +22,8 @@
     "firstperson_lefthand": {
       "rotation": [
         0,
-        -90,
-        25
+        90,
+        -25
       ],
       "translation": [
         1.13,
@@ -89,6 +65,30 @@
         0,
         180,
         0
+      ]
+    },
+    "thirdperson_righthand": {
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "thirdperson_lefthand": {
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
       ]
     }
   }

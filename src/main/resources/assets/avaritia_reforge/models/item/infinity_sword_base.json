@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "avaritia_reforge:item/infinity_sword_base"
+    "layer0": "avaritia_reforge:item/infinity_sword",
+    "layer1": "avaritia_reforge:item/infinity_sword_pommel"
   }
 }

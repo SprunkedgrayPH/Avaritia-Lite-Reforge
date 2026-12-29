@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,7 +28,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.RegistryObject;
 import reforge.ExtremeTableBlockEntity;
+import reforge.GapingVoid;
 import reforge.MachineBlockEntity;
+import reforge.PetBlackHole;
 import reforge.Reforge;
 
 /** With SCREENSHOTS=1, runTestClient makes a flat world, saves pictures to run/screenshots and quits. */
@@ -94,7 +97,50 @@ public class Screenshots {
             case 200 -> save(minecraft, "5-compressor.png");
             case 205 -> onServer(player -> player.openMenu((MachineBlockEntity) player.level().getBlockEntity(player.blockPosition().south(3).east().above())));
             case 220 -> save(minecraft, "6-collector.png");
-            case 230 -> minecraft.stop();
+            case 225 -> {
+                minecraft.setScreen(null);
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                onServer(player -> {
+                    player.closeContainer();
+                    player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
+                    player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
+                    player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
+                    player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
+                    player.serverLevel().setDayTime(14000L);
+                    player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
+                });
+            }
+            case 250 -> save(minecraft, "7-armor.png");
+            case 252 -> {
+                onServer(player -> player.teleportTo(player.serverLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, 180.0F, 0.0F));
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case 256 -> {
+                minecraft.player.getAbilities().flying = true;
+                minecraft.player.onUpdateAbilities();
+            }
+            case 270 -> save(minecraft, "8-wings.png");
+            case 272 -> {
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(player -> {
+                    player.getInventory().items.set(0, new ItemStack(Reforge.INFINITY_BOW.get()));
+                    player.serverLevel().setDayTime(6000L);
+                    GapingVoid.open(player.level(), player.position().add(0.0, 1.0, -14.0), null);
+                });
+            }
+            case 280 -> minecraft.options.keyUse.setDown(true);
+            case 313 -> save(minecraft, "9-bow-and-void.png");
+            case 316 -> minecraft.options.keyUse.setDown(false);
+            case 320 -> onServer(player -> {
+                player.serverLevel().getEntitiesOfClass(GapingVoid.class, player.getBoundingBox().inflate(40.0)).forEach(GapingVoid::discard);
+                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ() - 40.0, 180.0F, 5.0F);
+                PetBlackHole pet = new PetBlackHole(player);
+                pet.feed(300);
+                player.level().addFreshEntity(pet);
+            });
+            case 322 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 350 -> save(minecraft, "10-pet.png");
+            case 355 -> minecraft.stop();
             default -> { }
         }
     }

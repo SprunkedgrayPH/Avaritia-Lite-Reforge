@@ -1,6 +1,7 @@
 package reforge;
 
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
 
@@ -11,13 +12,12 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 
 public class MachineMenu extends AbstractContainerMenu {
-    public static final int SLOT_Y = 35;
-
     private final int machineSlots;
     private final ContainerData progress;
     @Nullable private final MachineBlockEntity machine;
@@ -32,9 +32,9 @@ public class MachineMenu extends AbstractContainerMenu {
         this.machineSlots = items.getSlots();
         this.progress = progress;
 
-        addSlot(new SlotItemHandler(items, MachineBlockEntity.OUTPUT, hasInput() ? 116 : 80, SLOT_Y));
+        addSlot(new SlotItemHandler(items, MachineBlockEntity.OUTPUT, hasInput() ? 116 : 80, hasInput() ? 27 : 35));
         if (hasInput()) {
-            addSlot(new SlotItemHandler(items, MachineBlockEntity.INPUT, 44, SLOT_Y));
+            addSlot(new SlotItemHandler(items, MachineBlockEntity.INPUT, 56, 27));
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
@@ -54,7 +54,7 @@ public class MachineMenu extends AbstractContainerMenu {
             public boolean isItemValid(int slot, ItemStack stack) {
                 return slot == MachineBlockEntity.INPUT && CompressorBlockEntity.findRecipe(inventory.player.level(), stack).isPresent();
             }
-        }, new SimpleContainerData(2));
+        }, new SimpleContainerData(3));
     }
 
     public boolean hasInput() {
@@ -67,6 +67,11 @@ public class MachineMenu extends AbstractContainerMenu {
 
     public int needed() {
         return progress.get(1);
+    }
+
+    /** What the machine is working on. */
+    public Item material() {
+        return Item.byId(progress.get(2) & 0xFFFF);
     }
 
     @Override
@@ -94,10 +99,14 @@ public class MachineMenu extends AbstractContainerMenu {
     }
 
     /** Reads straight from the machine. The client never writes to it. */
-    record Progress(IntSupplier done, IntSupplier needed) implements ContainerData {
+    record Progress(IntSupplier done, IntSupplier needed, Supplier<Item> material) implements ContainerData {
         @Override
         public int get(int index) {
-            return index == 0 ? done.getAsInt() : needed.getAsInt();
+            return switch (index) {
+                case 0 -> done.getAsInt();
+                case 1 -> needed.getAsInt();
+                default -> Item.getId(material.get());
+            };
         }
 
         @Override
@@ -106,7 +115,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
         @Override
         public int getCount() {
-            return 2;
+            return 3;
         }
     }
 }

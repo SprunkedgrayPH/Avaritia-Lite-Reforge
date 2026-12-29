@@ -3,15 +3,25 @@ package reforge.client;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import reforge.MachineMenu;
+import reforge.Reforge;
 
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
-    private static final int BAR_WIDTH = 40;
+    private static final ResourceLocation COMPRESSOR = new ResourceLocation(Reforge.MOD_ID, "textures/gui/neutronium_compressor.png");
+    private static final ResourceLocation COLLECTOR = new ResourceLocation(Reforge.MOD_ID, "textures/gui/neutron_collector.png");
+    private static final int TEXT_COLOR = 0x404040;
+    private static final int ARROW_WIDTH = 24;
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        titleLabelX = (imageWidth - font.width(title)) / 2;
     }
 
     @Override
@@ -23,24 +33,25 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        Panel.draw(graphics, leftPos, topPos, imageWidth, imageHeight);
-        for (Slot slot : menu.slots) {
-            Panel.drawSlot(graphics, leftPos + slot.x, topPos + slot.y, slot.index == 0);
-        }
-        int barX = leftPos + (imageWidth - BAR_WIDTH) / 2;
-        int barY = topPos + (menu.hasInput() ? MachineMenu.SLOT_Y + 6 : MachineMenu.SLOT_Y + 22);
-        graphics.fill(barX, barY, barX + BAR_WIDTH, barY + 4, Panel.SLOT_EDGE);
-        if (menu.needed() > 0) {
-            graphics.fill(barX, barY, barX + BAR_WIDTH * menu.done() / menu.needed(), barY + 4, Panel.BORDER);
+        ResourceLocation background = menu.hasInput() ? COMPRESSOR : COLLECTOR;
+        graphics.blit(background, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        if (menu.hasInput() && menu.needed() > 0) {
+            graphics.blit(background, leftPos + 79, topPos + 26, 176, 14, menu.done() * ARROW_WIDTH / menu.needed() + 1, 16);
         }
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, titleLabelX, titleLabelY, Panel.BORDER, false);
-        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, Panel.BORDER, false);
-        if (menu.hasInput() && menu.needed() > 0) {
-            graphics.drawCenteredString(font, menu.done() + " / " + menu.needed(), imageWidth / 2, MachineMenu.SLOT_Y + 22, Panel.BORDER);
+        super.renderLabels(graphics, mouseX, mouseY);
+        if (menu.needed() == 0) {
+            return;
+        }
+        if (menu.hasInput()) {
+            graphics.drawString(font, menu.done() + " / " + menu.needed(), 41, 49, TEXT_COLOR, false);
+            graphics.drawString(font, menu.material().getDescription(), 41, 60, TEXT_COLOR, false);
+        } else {
+            String percent = menu.done() * 100 / menu.needed() + "%";
+            graphics.drawString(font, percent, (imageWidth - font.width(percent)) / 2, 60, TEXT_COLOR, false);
         }
     }
 }

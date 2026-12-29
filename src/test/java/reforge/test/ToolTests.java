@@ -50,8 +50,9 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import reforge.ExtremeTableBlockEntity;
 import reforge.ExtremeTableMenu;
+import reforge.AreaMode;
 import reforge.HeavenArrow;
-import reforge.InfinityPickaxeItem;
+import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
 import reforge.Reforge;
 
@@ -169,7 +170,7 @@ public class ToolTests {
         ServerPlayer player = playerHolding(helper, Reforge.INFINITY_PICKAXE.get());
         player.setShiftKeyDown(true);
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(InfinityPickaxeItem.isAreaMode(player.getMainHandItem()), "area mode did not turn on");
+        helper.assertTrue(AreaMode.isOn(player.getMainHandItem()), "area mode did not turn on");
         startMining(helper, player, CENTER);
 
         for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-4, -4, -4), CENTER.offset(4, 4, 4))) {
@@ -253,32 +254,51 @@ public class ToolTests {
         helper.succeed();
     }
 
-    private static float infinityBowDamage(GameTestHelper helper, int distance, int row) {
-        IronGolem target = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(row, 8, 1 + distance));
+    @GameTest(template = "empty", batch = "infinityBow")
+    public static void infinityBowFiresOnceDrawnAndRainsArrows(GameTestHelper helper) {
+        ServerPlayer player = playerHolding(helper, Reforge.INFINITY_BOW.get(), new Vec3(8.5, 8.0, 1.5));
+        ItemStack bow = player.getMainHandItem();
+        bow.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem() && player.getUseItemRemainingTicks() == InfinityBowItem.DRAW_TICKS, "bow is not being drawn");
+        AABB area = new AABB(helper.absolutePos(CENTER)).inflate(40.0);
+
+        IronGolem target = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(8, 8, 6));
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);
         target.setHealth(1000.0F);
-        ServerPlayer player = playerHolding(helper, Reforge.INFINITY_BOW.get(), new Vec3(row + 0.5, 8.0, 1.5));
-        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        List<HeavenArrow> arrows = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, player.getBoundingBox().inflate(2));
-        helper.assertTrue(arrows.size() == 1, "expected one arrow, found " + arrows.size());
-        HeavenArrow arrow = arrows.get(0);
-        double launchSpeed = arrow.getDeltaMovement().length();
-        arrow.tick();
-        helper.assertTrue(arrow.getDeltaMovement().length() > launchSpeed, "arrow did not speed up");
-        for (int tick = 0; tick < 40 && !arrow.isRemoved(); tick++) {
+        bow.finishUsingItem(helper.getLevel(), player);
+        HeavenArrow arrow = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).get(0);
+        for (int tick = 0; tick < 10 && !arrow.isRemoved(); tick++) {
             arrow.tick();
         }
-        float damage = 1000.0F - target.getHealth();
+        helper.assertTrue(target.getHealth() <= 850.0F, "golem still has " + target.getHealth());
         target.discard();
-        return damage;
+
+        helper.setBlock(8, 7, 4, Blocks.STONE);
+        player.setXRot(60.0F);
+        bow.finishUsingItem(helper.getLevel(), player);
+        HeavenArrow second = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).get(0);
+        for (int tick = 0; tick < 30 && helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).size() == 1; tick++) {
+            second.tick();
+        }
+        List<HeavenArrow> barrage = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area, HeavenArrow::isPartOfBarrage);
+        helper.assertTrue(barrage.size() == HeavenArrow.BARRAGE_SIZE, "barrage had " + barrage.size());
+        helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).forEach(HeavenArrow::discard);
+        helper.succeed();
     }
 
-    @GameTest(template = "empty", batch = "infinityBow")
-    public static void infinityBowDamageGrowsWithDistance(GameTestHelper helper) {
-        float near = infinityBowDamage(helper, 5, 3);
-        float far = infinityBowDamage(helper, 14, 13);
-        helper.assertTrue(near >= 20.0F, "near damage was " + near);
-        helper.assertTrue(far >= near + 30.0F, "near " + near + ", far " + far);
+    @GameTest(template = "empty")
+    public static void shovelDigsAreaOnlyInItsSecondMode(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(6, 6, 6, 10, 8, 10)) {
+            helper.setBlock(pos, Blocks.DIRT);
+        }
+        ServerPlayer player = playerHolding(helper, Reforge.INFINITY_SHOVEL.get());
+        player.gameMode.destroyBlock(helper.absolutePos(CENTER));
+        helper.assertBlockPresent(Blocks.DIRT, 7, 8, 8);
+        player.setShiftKeyDown(true);
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        player.setShiftKeyDown(false);
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(7, 8, 8)));
+        helper.assertBlockNotPresent(Blocks.DIRT, 6, 6, 6);
         helper.succeed();
     }
 

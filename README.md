@@ -1,6 +1,6 @@
 # Avaritia Lite Reforge
 
-An endgame mod inspired by Avaritia, for Minecraft 1.20.1 (Forge 47.4.32). What it does: [specs/spec.md](specs/spec.md). How it works: [specs/architecture.md](specs/architecture.md). Not affiliated with Avaritia or its ports; borrowed code is credited in [THIRD_PARTY.md](THIRD_PARTY.md).
+Avaritia's endgame, rebuilt with a pet black hole, for Minecraft 1.20.1 (Forge 47.4.32). What it does: [specs/spec.md](specs/spec.md). How it works: [specs/architecture.md](specs/architecture.md). Uses the original Avaritia's art under its MIT License, but is not affiliated with it or its ports; credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Play
 

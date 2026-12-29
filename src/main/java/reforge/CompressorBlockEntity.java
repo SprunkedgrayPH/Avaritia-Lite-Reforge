@@ -55,7 +55,7 @@ public class CompressorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected ContainerData progress() {
-        return new MachineMenu.Progress(() -> amount, () -> material.isEmpty() ? 0 : findRecipe(level, material).map(CompressorRecipe::count).orElse(0));
+        return new MachineMenu.Progress(() -> amount, () -> material.isEmpty() ? 0 : findRecipe(level, material).map(CompressorRecipe::count).orElse(0), () -> material.getItem());
     }
 
     @Override

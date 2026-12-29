@@ -1,13 +1,14 @@
 #version 150
 
 // From Re:Avaritia, MIT License, Copyright (c) 2022 cnlimiter. See THIRD_PARTY.md.
-// Changed to read the stars from one strip texture (Sampler1) instead of the block atlas.
+// Changed to read the stars from one texture (Sampler1) instead of the block atlas: a column per star, a row per tick.
 
 #define M_PI 3.1415926535897932384626433832795
 
 #moj_import <fog.glsl>
 
 const int cosmiccount = 10;
+const int cosmicticks = 64;
 const int cosmicoutof = 101;
 const float lightmix = 0.2f;
 
@@ -152,7 +153,7 @@ void main (void)
                 orv = 1.0-ru;
             }
 
-            cosmictex = vec2((float(symbol) + oru) / float(cosmiccount), orv);
+            cosmictex = vec2((float(symbol) + oru) / float(cosmiccount), (floor(mod(time, float(cosmicticks))) + orv) / float(cosmicticks));
 
             tcol = texture(Sampler1, cosmictex);
 

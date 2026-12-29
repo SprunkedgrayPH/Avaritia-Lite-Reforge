@@ -1,56 +1,52 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    "NabcN",
-    "dLRLe",
-    "RLCLR",
-    "fLRLg",
-    "NhijN"
-  ],
-  "key": {
-    "N": {
-      "item": "avaritia_reforge:neutronium_ingot"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:emerald_block"
     },
-    "L": {
-      "item": "avaritia_reforge:diamond_lattice"
-    },
-    "R": {
-      "item": "avaritia_reforge:record_fragment"
-    },
-    "C": {
-      "item": "avaritia_reforge:crystal_matrix_ingot"
-    },
-    "a": {
+    {
       "item": "avaritia_reforge:iron_singularity"
     },
-    "b": {
+    {
       "item": "avaritia_reforge:copper_singularity"
     },
-    "c": {
+    {
       "item": "avaritia_reforge:golden_singularity"
     },
-    "d": {
+    {
       "item": "avaritia_reforge:lapis_singularity"
     },
-    "e": {
+    {
       "item": "avaritia_reforge:redstone_singularity"
     },
-    "f": {
+    {
       "item": "avaritia_reforge:nether_quartz_singularity"
     },
-    "g": {
+    {
       "item": "avaritia_reforge:amethyst_singularity"
     },
-    "h": {
+    {
       "item": "avaritia_reforge:diamond_singularity"
     },
-    "i": {
+    {
       "item": "avaritia_reforge:emerald_singularity"
     },
-    "j": {
+    {
       "item": "avaritia_reforge:netherite_singularity"
+    },
+    {
+      "item": "avaritia_reforge:ultimate_stew"
+    },
+    {
+      "item": "avaritia_reforge:cosmic_meatballs"
+    },
+    {
+      "item": "avaritia_reforge:endest_pearl"
+    },
+    {
+      "item": "avaritia_reforge:record_fragment"
     }
-  },
+  ],
   "result": {
     "item": "avaritia_reforge:infinity_catalyst",
     "count": 1

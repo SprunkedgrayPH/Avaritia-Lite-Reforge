@@ -6,7 +6,7 @@ import net.minecraft.world.item.Item;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import reforge.client.CosmicRenderer;
 
-/** A plain item drawn by {@link CosmicRenderer}, with the starfield, the halo or both. */
+/** A plain item drawn by {@link CosmicRenderer}. */
 public class CosmicItem extends Item {
     public CosmicItem(Properties properties) {
         super(properties);

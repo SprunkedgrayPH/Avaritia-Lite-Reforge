@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "avaritia_reforge:item/singularity2",
+    "layer1": "avaritia_reforge:item/singularity"
+  }
+}

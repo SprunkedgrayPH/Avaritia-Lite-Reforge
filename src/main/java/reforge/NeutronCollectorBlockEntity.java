@@ -35,7 +35,7 @@ public class NeutronCollectorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected ContainerData progress() {
-        return new MachineMenu.Progress(() -> ticks, () -> TICKS_PER_PILE);
+        return new MachineMenu.Progress(() -> ticks, () -> TICKS_PER_PILE, Reforge.NEUTRON_PILE);
     }
 
     @Override

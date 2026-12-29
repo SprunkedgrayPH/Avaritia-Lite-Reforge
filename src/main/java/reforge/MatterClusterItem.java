@@ -27,6 +27,8 @@ public class MatterClusterItem extends Item {
     private static final int MAX_KINDS = 64;
     private static final int MAX_BYTES = 64 * 1024;
     private static final int TOOLTIP_LINES = 8;
+    /** From this many items on, the picture shows a full cluster. */
+    public static final int FULL_LOOK = 64 * 64;
 
     /** Amounts are kept apart from the stack because a saved stack's count only goes up to 127. */
     public record Entry(ItemStack stack, int amount) {
@@ -93,6 +95,10 @@ public class MatterClusterItem extends Item {
         merged.add(new Entry(drop.copyWithCount(1), drop.getCount()));
     }
 
+    public static int countItems(ItemStack cluster) {
+        return read(cluster).stream().mapToInt(Entry::amount).sum();
+    }
+
     public static List<Entry> read(ItemStack cluster) {
         List<Entry> entries = new ArrayList<>();
         if (cluster.hasTag()) {
@@ -149,7 +155,6 @@ public class MatterClusterItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.avaritia_reforge.matter_cluster.tooltip").withStyle(ChatFormatting.GRAY));
         List<Entry> entries = read(stack);
         for (Entry entry : entries.subList(0, Math.min(TOOLTIP_LINES, entries.size()))) {
             tooltip.add(Component.literal(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
