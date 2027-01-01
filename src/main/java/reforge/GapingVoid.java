@@ -29,7 +29,7 @@ import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.NetworkHooks;
+import net.minecraftforge.fmllegacy.network.NetworkHooks;
 
 /** A black hole that grows to ten blocks wide, eats what it touches, then snaps shut and explodes. */
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID)

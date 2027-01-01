@@ -6,12 +6,11 @@ import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
+import net.minecraft.tags.Tag;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -30,20 +29,20 @@ import net.minecraftforge.common.ForgeHooks;
 /** Mines many blocks at once and packs the drops into a Matter Cluster. */
 final class AreaMining {
     /** Stone, soil, metal, glass and ice: what the original's area modes dig. Wood and chests stay. */
-    static final TagKey<Block> AREA_MINEABLE = blockTag("area_mineable");
+    static final Tag.Named<Block> AREA_MINEABLE = blockTag("area_mineable");
     /** The stone a Planet Eater digs through, although a shovel can't harvest it. */
-    static final TagKey<Block> RUBBLE = blockTag("planet_eater_rubble");
+    static final Tag.Named<Block> RUBBLE = blockTag("planet_eater_rubble");
     /** What a Planet Eater throws away. */
-    static final TagKey<Item> TRASH = ItemTags.create(new ResourceLocation(Reforge.MOD_ID, "planet_eater_trash"));
-    static final TagKey<Block> AXE_CLEARS = blockTag("natures_ruin_clears");
+    static final Tag.Named<Item> TRASH = ItemTags.bind(Reforge.MOD_ID + ":planet_eater_trash");
+    static final Tag.Named<Block> AXE_CLEARS = blockTag("natures_ruin_clears");
 
     private static final int RANGE = 8;
 
     private AreaMining() {
     }
 
-    private static TagKey<Block> blockTag(String name) {
-        return BlockTags.create(new ResourceLocation(Reforge.MOD_ID, name));
+    private static Tag.Named<Block> blockTag(String name) {
+        return BlockTags.bind(Reforge.MOD_ID + ":" + name);
     }
 
     /** 16x16x16 around a floor or ceiling. Hitting a wall digs a tunnel instead: one block below to thirteen above. */
@@ -84,7 +83,7 @@ final class AreaMining {
             }
             BlockEntity blockEntity = level.getBlockEntity(pos);
             boolean unbreakable = isUnbreakable(level, pos, state);
-            if (!state.onDestroyedByPlayer(level, pos, player, !player.isCreative(), level.getFluidState(pos))) {
+            if (!state.removedByPlayer(level, pos, player, !player.isCreative(), level.getFluidState(pos))) {
                 continue;
             }
             state.getBlock().destroy(level, pos, state);

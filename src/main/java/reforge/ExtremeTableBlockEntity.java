@@ -40,9 +40,10 @@ public class ExtremeTableBlockEntity extends BlockEntity implements MenuProvider
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    public CompoundTag save(CompoundTag tag) {
+        super.save(tag);
         ContainerHelper.saveAllItems(tag, items);
+        return tag;
     }
 
     @Override

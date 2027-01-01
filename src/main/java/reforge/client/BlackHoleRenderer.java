@@ -75,16 +75,16 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         float halfHeight = blinking ? 0.01F * diameter : 0.09F * diameter;
         float y = 0.05F * diameter;
         float z = -0.51F * diameter;
-        consumer.vertex(matrix, x - halfWidth, y - halfHeight, z).color(0xFFFFFFFF).endVertex();
-        consumer.vertex(matrix, x + halfWidth, y - halfHeight, z).color(0xFFFFFFFF).endVertex();
-        consumer.vertex(matrix, x + halfWidth, y + halfHeight, z).color(0xFFFFFFFF).endVertex();
-        consumer.vertex(matrix, x - halfWidth, y + halfHeight, z).color(0xFFFFFFFF).endVertex();
+        CosmicRenderer.tint(consumer.vertex(matrix, x - halfWidth, y - halfHeight, z), 0xFFFFFFFF).endVertex();
+        CosmicRenderer.tint(consumer.vertex(matrix, x + halfWidth, y - halfHeight, z), 0xFFFFFFFF).endVertex();
+        CosmicRenderer.tint(consumer.vertex(matrix, x + halfWidth, y + halfHeight, z), 0xFFFFFFFF).endVertex();
+        CosmicRenderer.tint(consumer.vertex(matrix, x - halfWidth, y + halfHeight, z), 0xFFFFFFFF).endVertex();
     }
 
     private static void point(VertexConsumer consumer, Matrix4f matrix, float radius, int ring, int segment, int argb) {
         float down = Mth.TWO_PI * ring / SEGMENTS;
         float around = Mth.TWO_PI * segment / SEGMENTS;
-        consumer.vertex(matrix, radius * Mth.sin(down) * Mth.cos(around), radius * Mth.cos(down), radius * Mth.sin(down) * Mth.sin(around)).color(argb).endVertex();
+        CosmicRenderer.tint(consumer.vertex(matrix, radius * Mth.sin(down) * Mth.cos(around), radius * Mth.cos(down), radius * Mth.sin(down) * Mth.sin(around)), argb).endVertex();
     }
 
     @Override

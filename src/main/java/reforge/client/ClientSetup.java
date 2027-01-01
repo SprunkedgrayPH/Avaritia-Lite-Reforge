@@ -20,13 +20,13 @@ import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
-import net.minecraftforge.client.model.ForgeModelBakery;
+import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fmllegacy.RegistryObject;
 import reforge.AreaMode;
 import reforge.HeavenArrow;
 import reforge.Reforge;
@@ -72,18 +72,18 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {
         for (String name : CosmicRenderer.PLAIN_MODELS) {
-            ForgeModelBakery.addSpecialModel(CosmicRenderer.model(name + "_base"));
+            ModelLoader.addSpecialModel(CosmicRenderer.model(name + "_base"));
         }
         for (String name : CosmicRenderer.COSMIC_MODELS) {
-            ForgeModelBakery.addSpecialModel(CosmicRenderer.model(name + "_base"));
-            ForgeModelBakery.addSpecialModel(CosmicRenderer.model(name + "_mask"));
+            ModelLoader.addSpecialModel(CosmicRenderer.model(name + "_base"));
+            ModelLoader.addSpecialModel(CosmicRenderer.model(name + "_mask"));
         }
     }
 
     /** Drawn directly, so no model asks for these. */
     @SubscribeEvent
     public static void registerSprites(TextureStitchEvent.Pre event) {
-        if (event.getAtlas().location().equals(InventoryMenu.BLOCK_ATLAS)) {
+        if (event.getMap().location().equals(InventoryMenu.BLOCK_ATLAS)) {
             CosmicRenderer.HALOS.forEach((item, halo) -> {
                 event.addSprite(CosmicRenderer.model(halo.texture()));
                 if (halo.pulses()) {

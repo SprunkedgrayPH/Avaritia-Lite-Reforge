@@ -37,11 +37,12 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
         }
 
         @Override
-        public HumanoidModel<?> getArmorModel(LivingEntity wearer, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
+        @SuppressWarnings("unchecked")
+        public <A extends HumanoidModel<?>> A getArmorModel(LivingEntity wearer, ItemStack stack, EquipmentSlot slot, A original) {
             InfinityArmorModel model = slot == EquipmentSlot.LEGS ? LEGGINGS : ARMOR;
             model.wearer = wearer;
             model.slot = slot;
-            return model;
+            return (A) model;
         }
     };
 

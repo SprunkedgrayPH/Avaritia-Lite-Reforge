@@ -75,10 +75,11 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    public CompoundTag save(CompoundTag tag) {
+        super.save(tag);
         tag.put("Material", material.save(new CompoundTag()));
         tag.putInt("Amount", amount);
+        return tag;
     }
 
     @Override

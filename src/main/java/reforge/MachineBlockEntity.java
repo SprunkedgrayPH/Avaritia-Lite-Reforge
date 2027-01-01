@@ -94,9 +94,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    public CompoundTag save(CompoundTag tag) {
+        super.save(tag);
         tag.put("Items", items.serializeNBT());
+        return tag;
     }
 
     @Override

@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -24,18 +25,14 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fmllegacy.RegistryObject;
 import reforge.CompressorBlockEntity;
 import reforge.CompressorRecipe;
 import reforge.Grind;
 import reforge.Reforge;
 
-@GameTestHolder(Reforge.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class MachineTests {
     private static final BlockPos CENTER = new BlockPos(8, 4, 8);
     private static final int OUTPUT = 0;
@@ -115,7 +112,7 @@ public class MachineTests {
         Check.that(!(slots.insertItem(INPUT, new ItemStack(Items.GOLD_BLOCK), false).isEmpty()), "mixed materials");
 
         CompressorBlockEntity reloaded = new CompressorBlockEntity(compressor.getBlockPos(), compressor.getBlockState());
-        reloaded.load(compressor.saveWithoutMetadata());
+        reloaded.load(compressor.save(new CompoundTag()));
         reloaded.setLevel(helper.getLevel());
         int needed = ironBlocksNeeded(helper);
         feed(reloaded, new ItemStack(Items.IRON_BLOCK), needed - 40);

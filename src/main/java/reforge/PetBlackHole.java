@@ -36,8 +36,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fmllegacy.network.NetworkHooks;
+import net.minecraftforge.fmllegacy.RegistryObject;
 
 /** A black hole that follows its owner, grows on what the owner throws to it, and collapses if overfed and not calmed. */
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID)

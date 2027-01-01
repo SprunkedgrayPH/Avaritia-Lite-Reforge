@@ -156,8 +156,12 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     static void corner(VertexConsumer consumer, PoseStack pose, float x, float y, float z, int argb, float u, float v) {
-        consumer.vertex(pose.last().pose(), x, y, z).color(argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
+        tint(consumer.vertex(pose.last().pose(), x, y, z), argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
                 .uv2(LightTexture.FULL_BRIGHT).normal(pose.last().normal(), 0.0F, 0.0F, 1.0F).endVertex();
+    }
+
+    static VertexConsumer tint(VertexConsumer vertex, int argb) {
+        return vertex.color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24);
     }
 
     /** Each layer has to be on screen before the next one draws over it. */

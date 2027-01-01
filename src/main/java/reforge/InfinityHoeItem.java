@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.common.ToolActions;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -50,7 +49,7 @@ public class InfinityHoeItem extends HoeItem {
                 continue;
             }
             UseOnContext tilling = new UseOnContext(level, player, context.getHand(), hoe, hit);
-            if (level.getBlockState(pos).getToolModifiedState(tilling, ToolActions.HOE_TILL, true) != null
+            if (TILLABLES.containsKey(level.getBlockState(pos).getBlock()) && level.isEmptyBlock(pos.above())
                     && (level.isClientSide || isAllowed(player, context.getHand(), hit))) {
                 super.useOn(tilling);
             }

@@ -14,8 +14,8 @@ version = "0.6.2"
 group = mod_group_id
 base.archivesName = "$mod_id-$minecraft_version"
 
-// Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+// Minecraft 1.17 runs on Java 16.
+java.toolchain.languageVersion = JavaLanguageVersion.of(16)
 
 println "Java: ${providers.systemProperty('java.version').get()}, " +
         "JVM: ${providers.systemProperty('java.vm.version').get()} (${providers.systemProperty('java.vendor').get()}), " +
@@ -54,14 +54,9 @@ minecraft {
             args '--nogui'
         }
 
-        register('gameTestServer') {
-            systemProperty 'forge.enabledGameTestNamespaces', mod_id
-        }
-
+        // Runs the tests (runTestData). See TestServer.
         register('data') {
-            workingDir = layout.projectDirectory.dir('run-data')
-
-            args '--mod', mod_id, '--all', '--output', layout.projectDirectory.dir('src/generated/resources'), '--existing', layout.projectDirectory.dir('src/main/resources')
+            args '--mod', mod_id, '--server', '--output', layout.buildDirectory.dir('unused').get().asFile.absolutePath
         }
     }
 }
@@ -172,7 +167,7 @@ tasks.withType(JavaCompile).configureEach {
 // IntelliJ no longer downloads javadocs and sources by default, this tells Gradle to force IntelliJ to do it.
 idea.module { downloadJavadoc = downloadSources = true }
 
-// The tests in src/test run inside the game (runTestGameTestServer), so there are no unit tests to find.
+// The tests in src/test run inside the game (runTestData), so there are no unit tests to find.
 tasks.named('test', Test) { failOnNoDiscoveredTests = false }
 
 // The shader's license has to travel with it.

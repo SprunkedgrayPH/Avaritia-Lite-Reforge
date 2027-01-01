@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraftforge.common.ForgeMod;
 import net.minecraft.world.phys.Vec3;
 import java.util.Map;
 
@@ -103,7 +104,7 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     private static boolean canReach(ServerPlayer player, BlockPos pos) {
-        double reach = player.getReachDistance() + 1.5;
+        double reach = player.getAttributeValue(ForgeMod.REACH_DISTANCE.get()) + 1.5;
         return player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) < reach * reach;
     }
 

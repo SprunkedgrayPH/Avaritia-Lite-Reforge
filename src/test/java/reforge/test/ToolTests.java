@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 
 import com.mojang.authlib.GameProfile;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.core.BlockPos;
@@ -51,8 +52,6 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.BonemealEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import reforge.ExtremeTableBlockEntity;
 import reforge.ExtremeTableMenu;
 import reforge.AreaMode;
@@ -61,8 +60,6 @@ import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
 import reforge.Reforge;
 
-@GameTestHolder(Reforge.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class ToolTests {
     private static final BlockPos CENTER = new BlockPos(8, 8, 8);
 
@@ -552,7 +549,7 @@ public class ToolTests {
         ServerPlayer player = playerHolding(helper, Items.AIR);
         ((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(81).set(new ItemStack(Items.DIAMOND, 7));
         ExtremeTableBlockEntity reloaded = new ExtremeTableBlockEntity(table.getBlockPos(), table.getBlockState());
-        reloaded.load(table.saveWithoutMetadata());
+        reloaded.load(table.save(new CompoundTag()));
         ExtremeTableMenu reopened = (ExtremeTableMenu) reloaded.createMenu(1, player.getInventory(), player);
         Check.that(reopened.getSlot(81).getItem().getCount() == 7, "items were lost on save");
         helper.setBlock(CENTER, Blocks.AIR);
