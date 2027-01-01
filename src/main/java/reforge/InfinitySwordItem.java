@@ -1,16 +1,12 @@
 package reforge;
 
+import net.minecraft.world.damagesource.EntityDamageSource;
 import java.util.function.Consumer;
 
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -31,9 +27,6 @@ import reforge.client.CosmicRenderer;
 /** Kills anything in one hit. Holding right-click blocks every attack, even from another of these. */
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 public class InfinitySwordItem extends SwordItem {
-    public static final ResourceKey<DamageType> DAMAGE_TYPE =
-            ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(Reforge.MOD_ID, "infinity"));
-
     private static final float DAMAGE_TO_INFINITY_ARMOR = 4.0F;
 
     public InfinitySwordItem(Properties properties) {
@@ -56,8 +49,7 @@ public class InfinitySwordItem extends SwordItem {
         if (victim instanceof Player other && (other.isSpectator() || !player.canHarmPlayer(other))) {
             return;
         }
-        DamageSource source = new InfinityDamageSource(
-                player.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE), player);
+        DamageSource source = new InfinityDamageSource(player);
         // The fallback below would override mods that protect players or areas by refusing damage, so ask them first.
         boolean allowed = victim instanceof Player
                 ? ForgeHooks.onPlayerAttack(victim, source, Float.MAX_VALUE)
@@ -108,13 +100,21 @@ public class InfinitySwordItem extends SwordItem {
         }
     }
 
+    static boolean isFromSword(DamageSource source) {
+        return source instanceof InfinityDamageSource;
+    }
+
     /** Picks one of five ways to say it. */
-    private static class InfinityDamageSource extends DamageSource {
+    private static class InfinityDamageSource extends EntityDamageSource {
         private static final int MESSAGES = 5;
         private final int message;
 
-        InfinityDamageSource(Holder<DamageType> type, Player attacker) {
-            super(type, attacker);
+        InfinityDamageSource(Player attacker) {
+            super("avaritia.infinity", attacker);
+            bypassArmor();
+            bypassInvul();
+            bypassMagic();
+            bypassEnchantments();
             message = attacker.getRandom().nextInt(MESSAGES);
         }
 

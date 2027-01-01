@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import org.joml.Matrix4f;
+import com.mojang.math.Matrix4f;
 import reforge.BlackHole;
 import reforge.Reforge;
 

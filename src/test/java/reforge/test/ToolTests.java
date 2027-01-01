@@ -8,6 +8,8 @@ import java.util.function.Consumer;
 
 import com.mojang.authlib.GameProfile;
 
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -76,6 +78,20 @@ public class ToolTests {
         return playerHolding(helper, item, new Vec3(8.5, 9.0, 8.5));
     }
 
+    private static Player survivalPlayer(GameTestHelper helper) {
+        return new Player(helper.getLevel(), BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "survivor"), null) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+        };
+    }
+
     private static void startMining(GameTestHelper helper, ServerPlayer player, BlockPos relativePos) {
         player.gameMode.handleBlockBreakAction(helper.absolutePos(relativePos),
                 ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP, helper.getLevel().getMaxBuildHeight(), 0);
@@ -93,7 +109,7 @@ public class ToolTests {
         zombie.setInvulnerable(true);
         zombie.invulnerableTime = 20;
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(zombie);
-        helper.assertTrue(zombie.isDeadOrDying(), "zombie survived");
+        Check.that(zombie.isDeadOrDying(), "zombie survived");
         helper.succeed();
     }
 
@@ -104,7 +120,7 @@ public class ToolTests {
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(wither);
         boolean dead = wither.isDeadOrDying();
         wither.discard();
-        helper.assertTrue(dead, "wither survived");
+        Check.that(dead, "wither survived");
         helper.succeed();
     }
 
@@ -114,43 +130,43 @@ public class ToolTests {
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(dragon.getSubEntities()[2]);
         boolean dying = dragon.isDeadOrDying() || dragon.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.DYING;
         dragon.discard();
-        helper.assertTrue(dying, "dragon survived");
+        Check.that(dying, "dragon survived");
         helper.succeed();
     }
 
     @GameTest(template = "empty")
     public static void infinitySwordKillsEvenCreativePlayers(GameTestHelper helper) {
         // An ordinary mock player, because fake players can never hurt other players.
-        Player attacker = helper.makeMockSurvivalPlayer();
+        Player attacker = survivalPlayer(helper);
         attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
-        for (Player victim : List.of(helper.makeMockPlayer(), helper.makeMockSurvivalPlayer())) {
+        for (Player victim : List.of(helper.makeMockPlayer(), survivalPlayer(helper))) {
             attacker.attack(victim);
-            helper.assertTrue(victim.isDeadOrDying(), (victim.isCreative() ? "creative" : "survival") + " player lived");
+            Check.that(victim.isDeadOrDying(), (victim.isCreative() ? "creative" : "survival") + " player lived");
         }
         helper.succeed();
     }
 
     @GameTest(template = "empty")
     public static void infinitySwordBarelyHurtsInfinityArmorAndIsBlocked(GameTestHelper helper) {
-        Player attacker = helper.makeMockSurvivalPlayer();
+        Player attacker = survivalPlayer(helper);
         attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
-        Player armored = helper.makeMockSurvivalPlayer();
+        Player armored = survivalPlayer(helper);
         armored.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
         armored.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
         armored.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
         armored.setItemSlot(EquipmentSlot.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
         attacker.attack(armored);
-        helper.assertTrue(armored.getHealth() == armored.getMaxHealth() - 4.0F, "armored player has " + armored.getHealth());
+        Check.that(armored.getHealth() == armored.getMaxHealth() - 4.0F, "armored player has " + armored.getHealth());
 
-        Player blocking = helper.makeMockSurvivalPlayer();
+        Player blocking = survivalPlayer(helper);
         blocking.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
         blocking.getMainHandItem().use(helper.getLevel(), blocking, InteractionHand.MAIN_HAND);
         attacker.attack(blocking);
-        blocking.hurt(helper.getLevel().damageSources().lava(), 5.0F);
-        helper.assertTrue(blocking.getHealth() == blocking.getMaxHealth(), "the block let something through");
+        blocking.hurt(DamageSource.LAVA, 5.0F);
+        Check.that(blocking.getHealth() == blocking.getMaxHealth(), "the block let something through");
         blocking.stopUsingItem();
         attacker.attack(blocking);
-        helper.assertTrue(blocking.isDeadOrDying(), "still blocked after letting go");
+        Check.that(blocking.isDeadOrDying(), "still blocked after letting go");
         helper.succeed();
     }
 
@@ -185,7 +201,7 @@ public class ToolTests {
         player.setShiftKeyDown(true);
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         player.setShiftKeyDown(false);
-        helper.assertTrue(AreaMode.isOn(player.getMainHandItem()), "area mode did not turn on");
+        Check.that(AreaMode.isOn(player.getMainHandItem()), "area mode did not turn on");
     }
 
     private static List<ItemEntity> itemsAround(GameTestHelper helper) {
@@ -216,12 +232,12 @@ public class ToolTests {
         helper.assertBlockPresent(Blocks.COBBLESTONE, tooFar);
 
         List<ItemEntity> items = itemsAround(helper);
-        helper.assertTrue(items.size() == 1, "expected one item, found " + items.size());
+        Check.that(items.size() == 1, "expected one item, found " + items.size());
         ItemStack cluster = items.get(0).getItem();
-        helper.assertTrue(cluster.is(Reforge.MATTER_CLUSTER.get()), "drop is not a cluster");
-        helper.assertTrue(amountOf(cluster, Items.COBBLESTONE) == 1328, "cobblestone: " + amountOf(cluster, Items.COBBLESTONE));
-        helper.assertTrue(amountOf(cluster, Items.BEDROCK) == 1, "bedrock: " + amountOf(cluster, Items.BEDROCK));
-        helper.assertTrue(amountOf(cluster, Items.DIAMOND) == 40, "diamonds: " + amountOf(cluster, Items.DIAMOND));
+        Check.that(cluster.is(Reforge.MATTER_CLUSTER.get()), "drop is not a cluster");
+        Check.that(amountOf(cluster, Items.COBBLESTONE) == 1328, "cobblestone: " + amountOf(cluster, Items.COBBLESTONE));
+        Check.that(amountOf(cluster, Items.BEDROCK) == 1, "bedrock: " + amountOf(cluster, Items.BEDROCK));
+        Check.that(amountOf(cluster, Items.DIAMOND) == 40, "diamonds: " + amountOf(cluster, Items.DIAMOND));
         helper.succeed();
     }
 
@@ -244,15 +260,15 @@ public class ToolTests {
         helper.setBlock(CENTER, Blocks.DIAMOND_ORE);
         ServerPlayer player = playerHolding(helper, Items.AIR);
         player.setItemInHand(InteractionHand.MAIN_HAND, Reforge.INFINITY_PICKAXE.get().getDefaultInstance());
-        helper.assertTrue(player.getMainHandItem().getEnchantmentLevel(Enchantments.BLOCK_FORTUNE) == 10, "no Fortune X");
+        Check.that(player.getMainHandItem().getEnchantmentLevel(Enchantments.BLOCK_FORTUNE) == 10, "no Fortune X");
         player.gameMode.destroyBlock(helper.absolutePos(CENTER));
         int diamonds = itemsAround(helper).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
-        helper.assertTrue(diamonds >= 4 && diamonds % 4 == 0, "diamonds: " + diamonds);
+        Check.that(diamonds >= 4 && diamonds % 4 == 0, "diamonds: " + diamonds);
 
         switchMode(helper, player);
         IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, CENTER);
         player.getMainHandItem().hurtEnemy(golem, player);
-        helper.assertTrue(golem.getDeltaMovement().y >= 2.0, "golem was not launched");
+        Check.that(golem.getDeltaMovement().y >= 2.0, "golem was not launched");
         golem.discard();
         helper.succeed();
     }
@@ -266,14 +282,14 @@ public class ToolTests {
         dropped.setNoPickUpDelay();
         dropped.playerTouch(player);
         ItemStack carried = player.getInventory().items.get(5);
-        helper.assertTrue(dropped.isRemoved(), "the cluster stayed on the ground");
-        helper.assertTrue(player.getInventory().countItem(Reforge.MATTER_CLUSTER.get()) == 1, "the clusters did not merge");
-        helper.assertTrue(amountOf(carried, Items.DIRT) == 128 && amountOf(carried, Items.STICK) == 3 && amountOf(carried, Items.DIAMOND) == 2, "items were lost");
+        Check.that(dropped.isRemoved(), "the cluster stayed on the ground");
+        Check.that(player.getInventory().countItem(Reforge.MATTER_CLUSTER.get()) == 1, "the clusters did not merge");
+        Check.that(amountOf(carried, Items.DIRT) == 128 && amountOf(carried, Items.STICK) == 3 && amountOf(carried, Items.DIAMOND) == 2, "items were lost");
 
         List<ItemStack> lots = Collections.nCopies(63, new ItemStack(Items.DIRT, 64));
         ItemStack donor = MatterClusterItem.bundle(lots).get(0);
-        helper.assertTrue(!(MatterClusterItem.pour(donor, carried)), "a cluster was overfilled");
-        helper.assertTrue(MatterClusterItem.countItems(carried) == MatterClusterItem.FULL_LOOK
+        Check.that(!(MatterClusterItem.pour(donor, carried)), "a cluster was overfilled");
+        Check.that(MatterClusterItem.countItems(carried) == MatterClusterItem.FULL_LOOK
                 && MatterClusterItem.countItems(donor) == 63 * 64 + 133 - MatterClusterItem.FULL_LOOK, "a full cluster lost items");
         helper.succeed();
     }
@@ -289,7 +305,7 @@ public class ToolTests {
         MinecraftForge.EVENT_BUS.addListener(protection);
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(zombie);
         MinecraftForge.EVENT_BUS.unregister(protection);
-        helper.assertTrue(!(zombie.isDeadOrDying()), "protected zombie died");
+        Check.that(!(zombie.isDeadOrDying()), "protected zombie died");
         helper.succeed();
     }
 
@@ -302,11 +318,11 @@ public class ToolTests {
             drops.add(book);
         }
         List<ItemStack> bundled = MatterClusterItem.bundle(drops);
-        helper.assertTrue(bundled.get(0).is(Items.SHULKER_BOX), "shulker box was packed");
-        helper.assertTrue(MatterClusterItem.read(bundled.get(1)).isEmpty(), "cluster was packed");
+        Check.that(bundled.get(0).is(Items.SHULKER_BOX), "shulker box was packed");
+        Check.that(MatterClusterItem.read(bundled.get(1)).isEmpty(), "cluster was packed");
         List<ItemStack> clusters = bundled.subList(2, bundled.size());
-        helper.assertTrue(clusters.size() > 1, "big contents were not split");
-        helper.assertTrue(clusters.stream().mapToInt(cluster -> amountOf(cluster, Items.WRITTEN_BOOK)).sum() == 4, "books were lost");
+        Check.that(clusters.size() > 1, "big contents were not split");
+        Check.that(clusters.stream().mapToInt(cluster -> amountOf(cluster, Items.WRITTEN_BOOK)).sum() == 4, "books were lost");
         helper.succeed();
     }
 
@@ -321,8 +337,8 @@ public class ToolTests {
         player.getInventory().items.set(20, ItemStack.EMPTY);
         player.setItemInHand(InteractionHand.MAIN_HAND, cluster);
         cluster.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.getInventory().countItem(Items.DIRT) == 64, "inventory has " + player.getInventory().countItem(Items.DIRT));
-        helper.assertTrue(amountOf(cluster, Items.DIRT) == 64, "cluster has " + amountOf(cluster, Items.DIRT));
+        Check.that(player.getInventory().countItem(Items.DIRT) == 64, "inventory has " + player.getInventory().countItem(Items.DIRT));
+        Check.that(amountOf(cluster, Items.DIRT) == 64, "cluster has " + amountOf(cluster, Items.DIRT));
         helper.succeed();
     }
 
@@ -338,8 +354,8 @@ public class ToolTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, cluster);
         cluster.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         int inInventory = player.getInventory().countItem(Items.DIRT);
-        helper.assertTrue(inInventory == 128, "inventory has " + inInventory);
-        helper.assertTrue(amountOf(cluster, Items.DIRT) == 124, "cluster has " + amountOf(cluster, Items.DIRT));
+        Check.that(inInventory == 128, "inventory has " + inInventory);
+        Check.that(amountOf(cluster, Items.DIRT) == 124, "cluster has " + amountOf(cluster, Items.DIRT));
         helper.succeed();
     }
 
@@ -348,7 +364,7 @@ public class ToolTests {
         ServerPlayer player = playerHolding(helper, Reforge.INFINITY_BOW.get(), new Vec3(8.5, 8.0, 1.5));
         ItemStack bow = player.getMainHandItem();
         bow.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.isUsingItem() && player.getUseItemRemainingTicks() == InfinityBowItem.DRAW_TICKS, "bow is not being drawn");
+        Check.that(player.isUsingItem() && player.getUseItemRemainingTicks() == InfinityBowItem.DRAW_TICKS, "bow is not being drawn");
         AABB area = new AABB(helper.absolutePos(CENTER)).inflate(40.0);
 
         IronGolem target = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(8, 8, 6));
@@ -356,18 +372,18 @@ public class ToolTests {
         target.setHealth(1000.0F);
         bow.finishUsingItem(helper.getLevel(), player);
         List<HeavenArrow> shot = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area);
-        helper.assertTrue(shot.size() == 5, "fired " + shot.size() + " arrows");
+        Check.that(shot.size() == 5, "fired " + shot.size() + " arrows");
         double[] sideways = shot.stream().mapToDouble(arrow -> arrow.getDeltaMovement().x).sorted().toArray();
         for (int index = 1; index < sideways.length; index++) {
             // 0.26 apart, give or take 0.1 of random spread.
-            helper.assertTrue(sideways[index] - sideways[index - 1] > 0.1, "the arrows do not fan out");
+            Check.that(sideways[index] - sideways[index - 1] > 0.1, "the arrows do not fan out");
         }
         for (HeavenArrow arrow : shot) {
             for (int tick = 0; tick < 10 && !arrow.isRemoved(); tick++) {
                 arrow.tick();
             }
         }
-        helper.assertTrue(target.getHealth() <= 850.0F, "golem still has " + target.getHealth());
+        Check.that(target.getHealth() <= 850.0F, "golem still has " + target.getHealth());
         target.discard();
         helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).forEach(HeavenArrow::discard);
 
@@ -382,7 +398,7 @@ public class ToolTests {
             }
         }
         List<HeavenArrow> barrage = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area, HeavenArrow::isPartOfBarrage);
-        helper.assertTrue(barrage.size() == 5 * HeavenArrow.BARRAGE_SIZE, "barrage had " + barrage.size());
+        Check.that(barrage.size() == 5 * HeavenArrow.BARRAGE_SIZE, "barrage had " + barrage.size());
         helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).forEach(HeavenArrow::discard);
         helper.succeed();
     }
@@ -410,7 +426,7 @@ public class ToolTests {
         helper.assertBlockPresent(Blocks.DIAMOND_ORE, ore);
         helper.assertBlockPresent(Blocks.BEDROCK, bedrock);
         List<ItemEntity> items = itemsAround(helper);
-        helper.assertTrue(items.size() == 1 && MatterClusterItem.countItems(items.get(0).getItem()) == 4
+        Check.that(items.size() == 1 && MatterClusterItem.countItems(items.get(0).getItem()) == 4
                 && amountOf(items.get(0).getItem(), Items.CLAY_BALL) == 4, "it did not throw exactly the trash away");
         helper.succeed();
     }
@@ -461,7 +477,7 @@ public class ToolTests {
         helper.setBlock(corner.above(), Blocks.WHEAT);
         player.setShiftKeyDown(true);
         useOn(helper, player, CENTER);
-        helper.assertTrue(helper.getBlockState(corner.above()).getValue(CropBlock.AGE) > 0, "wheat did not grow");
+        Check.that(helper.getBlockState(corner.above()).getValue(CropBlock.AGE) > 0, "wheat did not grow");
         helper.succeed();
     }
 
@@ -477,7 +493,7 @@ public class ToolTests {
         skeleton.setHealth(0.01F);
         ServerPlayer player = playerHolding(helper, Reforge.SKULLFIRE_SWORD.get());
         player.attack(skeleton);
-        helper.assertTrue(skeleton.isDeadOrDying(), "skeleton survived");
+        Check.that(skeleton.isDeadOrDying(), "skeleton survived");
         helper.assertItemEntityPresent(Items.WITHER_SKELETON_SKULL, CENTER, 3.0);
         helper.succeed();
     }
@@ -488,7 +504,7 @@ public class ToolTests {
         for (int count = 0; count < 64; count++) {
             player.getInventory().add(new ItemStack(Reforge.ENDEST_PEARL.get()));
         }
-        helper.assertTrue(player.getInventory().items.stream().anyMatch(stack -> stack.is(Reforge.ENDEST_PEARL.get()) && stack.getCount() == 64), "64 pearls did not make one stack");
+        Check.that(player.getInventory().items.stream().anyMatch(stack -> stack.is(Reforge.ENDEST_PEARL.get()) && stack.getCount() == 64), "64 pearls did not make one stack");
         helper.succeed();
     }
 
@@ -509,22 +525,22 @@ public class ToolTests {
                 ItemStack[] options = shaped.getIngredients().get(index).getItems();
                 if (options.length > 0) {
                     int slot = 1 + index % shaped.getWidth() + index / shaped.getWidth() * ExtremeTableMenu.GRID_SIZE;
-                    menu.getSlot(slot).set(options[0].copyWithCount(1));
+                    menu.getSlot(slot).set(ItemHandlerHelper.copyStackWithSize(options[0], 1));
                 }
             }
-            ItemStack expected = shaped.getResultItem(helper.getLevel().registryAccess());
-            helper.assertTrue(menu.getSlot(0).getItem().is(expected.getItem()), recipe.getId() + " gave " + menu.getSlot(0).getItem());
+            ItemStack expected = shaped.getResultItem();
+            Check.that(menu.getSlot(0).getItem().is(expected.getItem()), recipe.getId() + " gave " + menu.getSlot(0).getItem());
             menu.quickMoveStack(player, 0);
-            helper.assertTrue(player.getInventory().countItem(expected.getItem()) == expected.getCount(), recipe.getId() + " was not collected");
+            Check.that(player.getInventory().countItem(expected.getItem()) == expected.getCount(), recipe.getId() + " was not collected");
             if (expected.is(Reforge.INFINITY_PICKAXE.get())) {
-                helper.assertTrue(player.getInventory().items.stream().anyMatch(stack -> stack.getEnchantmentLevel(Enchantments.BLOCK_FORTUNE) == 10), "crafted without Fortune X");
+                Check.that(player.getInventory().items.stream().anyMatch(stack -> stack.getEnchantmentLevel(Enchantments.BLOCK_FORTUNE) == 10), "crafted without Fortune X");
             }
             for (int slot = 1; slot <= 81; slot++) {
-                helper.assertTrue(!(menu.getSlot(slot).hasItem()), recipe.getId() + " left ingredients behind");
+                Check.that(!(menu.getSlot(slot).hasItem()), recipe.getId() + " left ingredients behind");
             }
             crafted++;
         }
-        helper.assertTrue(crafted >= 21, "only " + crafted + " recipes loaded");
+        Check.that(crafted >= 21, "only " + crafted + " recipes loaded");
         helper.succeed();
     }
 
@@ -537,7 +553,7 @@ public class ToolTests {
         ExtremeTableBlockEntity reloaded = new ExtremeTableBlockEntity(table.getBlockPos(), table.getBlockState());
         reloaded.load(table.saveWithoutMetadata());
         ExtremeTableMenu reopened = (ExtremeTableMenu) reloaded.createMenu(1, player.getInventory(), player);
-        helper.assertTrue(reopened.getSlot(81).getItem().getCount() == 7, "items were lost on save");
+        Check.that(reopened.getSlot(81).getItem().getCount() == 7, "items were lost on save");
         helper.setBlock(CENTER, Blocks.AIR);
         helper.assertItemEntityPresent(Items.DIAMOND, CENTER, 2.0);
         helper.succeed();
@@ -564,8 +580,8 @@ public class ToolTests {
             helper.setBlock(claimedPlant, Blocks.WHEAT);
             player.setShiftKeyDown(true);
             useOn(helper, player, CENTER);
-            helper.assertTrue(helper.getBlockState(CENTER.above()).getValue(CropBlock.AGE) > 0, "wheat did not grow");
-            helper.assertTrue(helper.getBlockState(claimedPlant).getValue(CropBlock.AGE) == 0, "protected wheat grew");
+            Check.that(helper.getBlockState(CENTER.above()).getValue(CropBlock.AGE) > 0, "wheat did not grow");
+            Check.that(helper.getBlockState(claimedPlant).getValue(CropBlock.AGE) == 0, "protected wheat grew");
         } finally {
             MinecraftForge.EVENT_BUS.unregister(denyClick);
             MinecraftForge.EVENT_BUS.unregister(denyGrowth);
@@ -579,11 +595,11 @@ public class ToolTests {
         ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) helper.getBlockEntity(CENTER);
         ServerPlayer player = playerHolding(helper, Items.AIR);
         ((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(1).set(new ItemStack(Reforge.NEUTRONIUM_BLOCK.get()));
-        helper.assertTrue(((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(0).hasItem(), "result missing after reopening");
+        Check.that(((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(0).hasItem(), "result missing after reopening");
         GameRules.BooleanValue limited = helper.getLevel().getGameRules().getRule(GameRules.RULE_LIMITED_CRAFTING);
         limited.set(true, helper.getLevel().getServer());
         try {
-            helper.assertTrue(!(((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(0).hasItem()), "gave a locked recipe");
+            Check.that(!(((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(0).hasItem()), "gave a locked recipe");
         } finally {
             limited.set(false, helper.getLevel().getServer());
         }

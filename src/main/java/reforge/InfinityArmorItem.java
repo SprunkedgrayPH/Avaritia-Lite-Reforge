@@ -38,8 +38,8 @@ public class InfinityArmorItem extends ArmorItem {
     private static final float BOOST = 0.15F;
     private static final double JUMP_BOOST = 0.4;
 
-    public InfinityArmorItem(Type type, Properties properties) {
-        super(Material.INSTANCE, type, properties);
+    public InfinityArmorItem(EquipmentSlot slot, Properties properties) {
+        super(Material.INSTANCE, slot, properties);
     }
 
     private static boolean isWearing(LivingEntity wearer, EquipmentSlot slot) {
@@ -53,27 +53,29 @@ public class InfinityArmorItem extends ArmorItem {
 
     @Override
     public void onArmorTick(ItemStack stack, Level level, Player player) {
-        switch (type) {
-            case HELMET -> {
+        switch (slot) {
+            case HEAD -> {
                 player.setAirSupply(player.getMaxAirSupply());
                 player.getFoodData().eat(20, 20.0F);
                 if (!level.isClientSide) {
                     giveNightVision(player);
                 }
             }
-            case CHESTPLATE -> {
+            case CHEST -> {
                 if (!level.isClientSide) {
                     List<MobEffect> harmful = player.getActiveEffects().stream().map(MobEffectInstance::getEffect)
                             .filter(effect -> effect.getCategory() == MobEffectCategory.HARMFUL).toList();
                     harmful.forEach(player::removeEffect);
                 }
             }
-            case LEGGINGS -> player.clearFire();
-            case BOOTS -> {
+            case LEGS -> player.clearFire();
+            case FEET -> {
                 // The player's own game decides how they move; the server follows.
                 if (level.isClientSide && player.isLocalPlayer()) {
                     boost(player);
                 }
+            }
+            default -> {
             }
         }
     }
@@ -81,7 +83,7 @@ public class InfinityArmorItem extends ArmorItem {
     /** Leaves a longer potion alone. */
     private static void giveNightVision(Player player) {
         MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
-        if (current == null || current.endsWithin(NIGHT_VISION_RENEW)) {
+        if (current == null || current.getDuration() <= NIGHT_VISION_RENEW) {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_TICKS, 0, true, false, false));
             player.getPersistentData().putBoolean(NIGHT_VISION_GRANTED, true);
         }
@@ -91,7 +93,7 @@ public class InfinityArmorItem extends ArmorItem {
         if (player.getPersistentData().getBoolean(NIGHT_VISION_GRANTED)) {
             player.getPersistentData().remove(NIGHT_VISION_GRANTED);
             MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
-            if (current != null && current.endsWithin(NIGHT_VISION_TICKS) && !current.isVisible()) {
+            if (current != null && current.getDuration() <= NIGHT_VISION_TICKS && !current.isVisible()) {
                 player.removeEffect(MobEffects.NIGHT_VISION);
             }
         }
@@ -147,7 +149,7 @@ public class InfinityArmorItem extends ArmorItem {
 
     @SubscribeEvent
     public static void onAttacked(LivingAttackEvent event) {
-        if (event.getEntity() instanceof Player player && hasFullSet(player) && !event.getSource().is(InfinitySwordItem.DAMAGE_TYPE)) {
+        if (event.getEntity() instanceof Player player && hasFullSet(player) && !InfinitySwordItem.isFromSword(event.getSource())) {
             event.setCanceled(true);
         }
     }
@@ -173,16 +175,17 @@ public class InfinityArmorItem extends ArmorItem {
 
         /** Zero means it never wears out. */
         @Override
-        public int getDurabilityForType(Type type) {
+        public int getDurabilityForSlot(EquipmentSlot slot) {
             return 0;
         }
 
         @Override
-        public int getDefenseForType(Type type) {
-            return switch (type) {
-                case HELMET, BOOTS -> 6;
-                case CHESTPLATE -> 16;
-                case LEGGINGS -> 12;
+        public int getDefenseForSlot(EquipmentSlot slot) {
+            return switch (slot) {
+                case HEAD, FEET -> 6;
+                case CHEST -> 16;
+                case LEGS -> 12;
+                default -> 0;
             };
         }
 

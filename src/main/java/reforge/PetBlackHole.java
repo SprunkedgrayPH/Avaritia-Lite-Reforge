@@ -10,7 +10,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,7 +25,6 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -137,7 +135,7 @@ public class PetBlackHole extends Entity implements BlackHole {
 
     /** Only what the owner threw. Mined blocks, mob loot and everything dropped on death are safe. */
     private void eatThrownItems(Player player) {
-        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(PULL_RANGE), item -> item.getOwner() == player)) {
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(PULL_RANGE), item -> player.getUUID().equals(item.getThrower()))) {
             if (swallow(item)) {
                 item.discard();
                 feed(item.getItem().getCount());
@@ -246,7 +244,11 @@ public class PetBlackHole extends Entity implements BlackHole {
         ServerLevel oldLevel = player.server.getLevel(event.getFrom());
         for (PetBlackHole pet : oldLevel.getEntities(Reforge.PET_BLACK_HOLE_ENTITY.get(), pet -> player.getUUID().equals(pet.owner))) {
             Vec3 place = pet.restingPlace(player);
-            pet.teleportTo(player.getLevel(), place.x, place.y, place.z, RelativeMovement.ALL, 0.0F, 0.0F);
+            PetBlackHole moved = Reforge.PET_BLACK_HOLE_ENTITY.get().create(player.getLevel());
+            moved.restoreFrom(pet);
+            moved.setPos(place);
+            pet.setRemoved(RemovalReason.CHANGED_DIMENSION);
+            player.getLevel().addDuringTeleport(moved);
         }
     }
 
@@ -321,7 +323,7 @@ public class PetBlackHole extends Entity implements BlackHole {
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+    public Packet<?> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
     }
 }

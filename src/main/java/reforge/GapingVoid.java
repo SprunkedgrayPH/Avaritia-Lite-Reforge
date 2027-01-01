@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.world.level.Explosion;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -8,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -71,7 +71,8 @@ public class GapingVoid extends Entity implements BlackHole {
         if (level instanceof ServerLevel serverLevel) {
             if (age >= LIFETIME) {
                 discard();
-                serverLevel.explode(this, damageSources().explosion(this, ownerPlayer(serverLevel)), null, position(), 6.0F, true, Level.ExplosionInteraction.MOB);
+                serverLevel.explode(this, DamageSource.explosion(ownerPlayer(serverLevel)), null, getX(), getY(), getZ(), 6.0F, true,
+                        ForgeEventFactory.getMobGriefingEvent(serverLevel, this) ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.NONE);
                 return;
             }
             entityData.set(AGE, age + 1);
@@ -125,14 +126,14 @@ public class GapingVoid extends Entity implements BlackHole {
 
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
-        if (event.getExplosion().getDirectSourceEntity() instanceof GapingVoid gapingVoid && event.getLevel() instanceof ServerLevel level) {
+        if (event.getExplosion().getExploder() instanceof GapingVoid gapingVoid && event.getLevel() instanceof ServerLevel level) {
             event.getAffectedBlocks().removeIf(pos -> !gapingVoid.mayBreak(level, pos));
             event.getAffectedEntities().removeIf(entity -> !gapingVoid.mayHurt(level, entity));
         }
     }
 
     private void bite(ServerLevel level, double range) {
-        DamageSource source = damageSources().indirectMagic(this, ownerPlayer(level));
+        DamageSource source = DamageSource.indirectMagic(this, ownerPlayer(level));
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(range))) {
             if (victim.distanceTo(this) <= range && mayHurt(level, victim)) {
                 victim.hurt(source, 3.0F);
@@ -200,7 +201,7 @@ public class GapingVoid extends Entity implements BlackHole {
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+    public Packet<?> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
     }
 }

@@ -1,5 +1,7 @@
 package reforge.client;
 
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +79,19 @@ public class ClientSetup {
         }
     }
 
+    /** Drawn directly, so no model asks for these. */
+    @SubscribeEvent
+    public static void registerSprites(TextureStitchEvent.Pre event) {
+        if (event.getAtlas().location().equals(InventoryMenu.BLOCK_ATLAS)) {
+            CosmicRenderer.HALOS.forEach((item, halo) -> {
+                event.addSprite(CosmicRenderer.model(halo.texture()));
+                if (halo.pulses()) {
+                    event.addSprite(CosmicRenderer.model(item));
+                }
+            });
+        }
+    }
+
     @SubscribeEvent
     public static void registerColors(RegisterColorHandlersEvent.Item event) {
         SINGULARITY_COLORS.forEach((material, colors) ->
@@ -85,7 +100,7 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent event) throws IOException {
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation(Reforge.MOD_ID, "cosmic"), DefaultVertexFormat.BLOCK),
+        event.registerShader(new ShaderInstance(event.getResourceManager(), new ResourceLocation(Reforge.MOD_ID, "cosmic"), DefaultVertexFormat.BLOCK),
                 shader -> CosmicRenderer.shader = shader);
     }
 

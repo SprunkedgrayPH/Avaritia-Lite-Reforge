@@ -1,5 +1,6 @@
 package reforge.client;
 
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import java.util.Map;
 import java.util.Set;
 
@@ -20,7 +21,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -41,11 +41,11 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     };
 
     /** Size is in pixels past each edge of the slot. A pulsing item also has a jittering ghost of itself behind it. */
-    private record Halo(String texture, int argb, int size, boolean pulses) {
+    record Halo(String texture, int argb, int size, boolean pulses) {
     }
 
     private static final Halo SINGULARITY_HALO = new Halo("halo", 0xFF000000, 4, false);
-    private static final Map<String, Halo> HALOS = Map.of(
+    static final Map<String, Halo> HALOS = Map.of(
             "neutron_pile", new Halo("halonoise", 0x33FFFFFF, 8, false),
             "neutronium_nugget", new Halo("halonoise", 0x4DFFFFFF, 8, false),
             "neutronium_ingot", new Halo("halonoise", 0x99FFFFFF, 8, false),
@@ -78,9 +78,9 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    public void renderByItem(ItemStack stack, ItemTransforms.TransformType context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         String name = ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
-        boolean inGui = context == ItemDisplayContext.GUI;
+        boolean inGui = context == ItemTransforms.TransformType.GUI;
         boolean isSingularity = name.endsWith("_singularity");
         float opacity = 1.0F;
         String modelName = name;

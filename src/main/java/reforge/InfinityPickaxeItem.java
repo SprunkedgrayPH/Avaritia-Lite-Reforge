@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.world.phys.Vec3;
 import java.util.Map;
 
 import net.minecraft.core.BlockPos;
@@ -92,13 +93,18 @@ public class InfinityPickaxeItem extends PickaxeItem {
         ServerLevel level = player.getLevel();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
-        if (!AreaMining.isUnbreakable(level, pos, state) || !player.canReach(pos, 1.5) || !level.mayInteract(player, pos)) {
+        if (!AreaMining.isUnbreakable(level, pos, state) || !canReach(player, pos) || !level.mayInteract(player, pos)) {
             return;
         }
         event.setCanceled(true);
         if (player.gameMode.destroyBlock(pos)) {
             Block.popResource(level, pos, new ItemStack(state.getBlock()));
         }
+    }
+
+    private static boolean canReach(ServerPlayer player, BlockPos pos) {
+        double reach = player.getReachDistance() + 1.5;
+        return player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) < reach * reach;
     }
 
     @Override

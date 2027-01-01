@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.NonNullList;
@@ -67,8 +68,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
             Level level = player.level;
             level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level)
                     .filter(recipe -> result.setRecipeUsed(level, serverPlayer, recipe))
-                    .map(recipe -> recipe.assemble(grid, level.registryAccess()))
-                    .filter(stack -> stack.isItemEnabled(level.enabledFeatures()))
+                    .map(recipe -> recipe.assemble(grid))
                     .ifPresent(stack -> result.setItem(0, stack));
         }
     }
@@ -87,7 +87,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return table == null || !table.isRemoved() && player.distanceToSqr(table.getBlockPos().getCenter()) <= 64.0;
+        return table == null || !table.isRemoved() && player.distanceToSqr(Vec3.atCenterOf(table.getBlockPos())) <= 64.0;
     }
 
     @Override
@@ -117,7 +117,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
-            slot.setByPlayer(ItemStack.EMPTY);
+            slot.set(ItemStack.EMPTY);
         } else {
             slot.setChanged();
         }

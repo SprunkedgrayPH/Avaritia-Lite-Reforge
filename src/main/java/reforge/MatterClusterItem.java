@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -63,7 +64,7 @@ public class MatterClusterItem extends Item {
         List<Entry> current = new ArrayList<>();
         int currentBytes = 0;
         for (Entry entry : merged) {
-            int entryBytes = entry.stack().save(new CompoundTag()).sizeInBytes();
+            int entryBytes = TagSize.of(entry.stack().save(new CompoundTag()));
             if (!current.isEmpty() && (current.size() == MAX_KINDS || currentBytes + entryBytes > MAX_BYTES)) {
                 result.add(clusterOf(current));
                 current.clear();
@@ -97,7 +98,7 @@ public class MatterClusterItem extends Item {
                 return;
             }
         }
-        merged.add(new Entry(drop.copyWithCount(1), drop.getCount()));
+        merged.add(new Entry(ItemHandlerHelper.copyStackWithSize(drop, 1), drop.getCount()));
     }
 
     /** Picked-up clusters top up the ones already carried. */
@@ -121,7 +122,7 @@ public class MatterClusterItem extends Item {
         int room = FULL_LOOK - countItems(recipient);
         List<Entry> filled = new ArrayList<>(read(recipient));
         List<Entry> leftover = new ArrayList<>();
-        int bytes = recipient.getTag().sizeInBytes();
+        int bytes = TagSize.of(recipient.getTag());
         for (Entry entry : read(donor)) {
             int known = -1;
             for (int index = 0; index < filled.size(); index++) {
@@ -129,7 +130,7 @@ public class MatterClusterItem extends Item {
                     known = index;
                 }
             }
-            int entryBytes = known >= 0 ? 0 : entry.stack().save(new CompoundTag()).sizeInBytes();
+            int entryBytes = known >= 0 ? 0 : TagSize.of(entry.stack().save(new CompoundTag()));
             boolean fits = known >= 0 || filled.size() < MAX_KINDS && bytes + entryBytes <= MAX_BYTES;
             int moving = fits ? Math.max(0, Math.min(room, entry.amount())) : 0;
             if (moving > 0) {
@@ -193,7 +194,7 @@ public class MatterClusterItem extends Item {
             // Checking for room first matters in creative, where adding to a full inventory deletes the item.
             while (remaining > 0 && hasRoomFor(player.getInventory(), entry.stack())) {
                 int batch = Math.min(remaining, entry.stack().getMaxStackSize());
-                ItemStack moving = entry.stack().copyWithCount(batch);
+                ItemStack moving = ItemHandlerHelper.copyStackWithSize(entry.stack(), batch);
                 player.getInventory().add(moving);
                 remaining -= batch - moving.getCount();
             }

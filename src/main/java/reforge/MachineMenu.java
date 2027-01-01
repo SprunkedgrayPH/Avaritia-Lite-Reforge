@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.world.phys.Vec3;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -76,7 +77,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return machine == null || !machine.isRemoved() && player.distanceToSqr(machine.getBlockPos().getCenter()) <= 64.0;
+        return machine == null || !machine.isRemoved() && player.distanceToSqr(Vec3.atCenterOf(machine.getBlockPos())) <= 64.0;
     }
 
     @Override

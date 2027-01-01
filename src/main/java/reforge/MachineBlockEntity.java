@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraftforge.items.ItemHandlerHelper;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -62,7 +63,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         if (!current.isEmpty() && (!ItemStack.isSameItemSameTags(current, result) || current.getCount() + result.getCount() > current.getMaxStackSize())) {
             return false;
         }
-        items.setStackInSlot(OUTPUT, result.copyWithCount(current.getCount() + result.getCount()));
+        items.setStackInSlot(OUTPUT, ItemHandlerHelper.copyStackWithSize(result, current.getCount() + result.getCount()));
         return true;
     }
 

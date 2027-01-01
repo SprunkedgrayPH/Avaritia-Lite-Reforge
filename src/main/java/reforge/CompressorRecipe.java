@@ -2,7 +2,6 @@ package reforge;
 
 import com.google.gson.JsonObject;
 
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -23,7 +22,7 @@ public record CompressorRecipe(ResourceLocation id, Ingredient ingredient, int c
     }
 
     @Override
-    public ItemStack assemble(Container container, RegistryAccess registries) {
+    public ItemStack assemble(Container container) {
         return result.copy();
     }
 
@@ -33,7 +32,7 @@ public record CompressorRecipe(ResourceLocation id, Ingredient ingredient, int c
     }
 
     @Override
-    public ItemStack getResultItem(RegistryAccess registries) {
+    public ItemStack getResultItem() {
         return result;
     }
 

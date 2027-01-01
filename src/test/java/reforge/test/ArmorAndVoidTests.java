@@ -82,7 +82,7 @@ public class ArmorAndVoidTests {
         for (int tick = 0; tick <= GapingVoid.LIFETIME; tick++) {
             gapingVoid.tick();
         }
-        helper.assertTrue(gapingVoid.isRemoved(), "void never closed");
+        Check.that(gapingVoid.isRemoved(), "void never closed");
         for (BlockPos pos : BlockPos.betweenClosed(7, 7, 7, 9, 7, 9)) {
             helper.assertBlockPresent(Blocks.DIRT, pos);
         }
@@ -96,7 +96,7 @@ public class ArmorAndVoidTests {
         ServerPlayer player = joinedPlayer(helper);
         wearEverything(player);
         UUID owner = player.getUUID();
-        helper.assertTrue(voidOf(helper, owner).saveWithoutId(new CompoundTag()).getUUID("Owner").equals(owner), "owner was forgotten");
+        Check.that(voidOf(helper, owner).saveWithoutId(new CompoundTag()).getUUID("Owner").equals(owner), "owner was forgotten");
         AtomicInteger refusals = new AtomicInteger();
         Consumer<BlockEvent.BreakEvent> landClaim = event -> {
             if (event.getPlayer().getUUID().equals(owner)) {
@@ -110,7 +110,7 @@ public class ArmorAndVoidTests {
         } finally {
             MinecraftForge.EVENT_BUS.unregister(landClaim);
         }
-        helper.assertTrue(refusals.get() > 0, "nobody was asked");
+        Check.that(refusals.get() > 0, "nobody was asked");
         player.setGameMode(GameType.ADVENTURE);
         runWholeVoid(helper, voidOf(helper, owner));
         player.setGameMode(GameType.SURVIVAL);
@@ -122,7 +122,7 @@ public class ArmorAndVoidTests {
 
     private static ServerPlayer joinedPlayer(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"));
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"), null);
         // Minecraft's own mock player has no channel, which Forge needs.
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
@@ -169,9 +169,9 @@ public class ArmorAndVoidTests {
                 server.getPlayerList().remove(owner);
                 server.getPlayerList().remove(other);
             }
-            helper.assertTrue(withPvpOff == 0.0F, "hurt another player with PvP off");
-            helper.assertTrue(fromOffline == 0.0F, "hurt a player for an offline owner");
-            helper.assertTrue(withPvpOn > 0.0F, "did not hurt another player with PvP on");
+            Check.that(withPvpOff == 0.0F, "hurt another player with PvP off");
+            Check.that(fromOffline == 0.0F, "hurt a player for an offline owner");
+            Check.that(withPvpOn > 0.0F, "did not hurt another player with PvP on");
             helper.succeed();
         });
     }
@@ -180,7 +180,7 @@ public class ArmorAndVoidTests {
     public static void advancementsLoadAndGodsCanBleed(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         for (String name : List.of("crystal_matrix", "dire_crafting", "dire_uncrafting", "collector", "neutronium", "singularity", "catalyst", "infinity", "creative_kill")) {
-            helper.assertTrue(server.getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, name)) != null, name + " did not load");
+            Check.that(server.getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, name)) != null, name + " did not load");
         }
         ServerPlayer killer = joinedPlayer(helper);
         ServerPlayer god = joinedPlayer(helper);
@@ -204,10 +204,10 @@ public class ArmorAndVoidTests {
             server.getPlayerList().remove(killer);
             server.getPlayerList().remove(god);
         }
-        helper.assertTrue(spared, "killed with PvP off");
-        helper.assertTrue(killed, "the god lived");
+        Check.that(spared, "killed with PvP off");
+        Check.that(killed, "the god lived");
         for (String name : List.of("creative_kill", "dire_uncrafting")) {
-            helper.assertTrue(killer.getAdvancements().getOrStartProgress(server.getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, name))).isDone(), name + " was not awarded");
+            Check.that(killer.getAdvancements().getOrStartProgress(server.getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, name))).isDone(), name + " was not awarded");
         }
         helper.succeed();
     }
@@ -219,23 +219,23 @@ public class ArmorAndVoidTests {
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
         helmet.onArmorTick(helper.getLevel(), player);
         MobEffectInstance given = player.getEffect(MobEffects.NIGHT_VISION);
-        helper.assertTrue(given != null && !given.endsWithin(200) && !given.isVisible(), "no steady night vision");
+        Check.that(given != null && given.getDuration() > 200 && !given.isVisible(), "no steady night vision");
         for (int tick = 0; tick < 1000; tick++) {
             given.tick(player, () -> { });
             helmet.onArmorTick(helper.getLevel(), player);
             given = player.getEffect(MobEffects.NIGHT_VISION);
-            helper.assertTrue(!(given.endsWithin(200)), "night vision flickers");
+            Check.that(!(given.getDuration() <= 200), "night vision flickers");
         }
         player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
-        helper.assertTrue(!(player.hasEffect(MobEffects.NIGHT_VISION)), "night vision stayed without the helmet");
+        Check.that(!(player.hasEffect(MobEffects.NIGHT_VISION)), "night vision stayed without the helmet");
 
         player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 3600));
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
         helmet.onArmorTick(helper.getLevel(), player);
         player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
-        helper.assertTrue(player.hasEffect(MobEffects.NIGHT_VISION), "the helmet took a potion's effect away");
+        Check.that(player.hasEffect(MobEffects.NIGHT_VISION), "the helmet took a potion's effect away");
         helper.succeed();
     }
 
@@ -261,7 +261,7 @@ public class ArmorAndVoidTests {
     private static PetBlackHole letOut(GameTestHelper helper, ServerPlayer owner) {
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.PET_BLACK_HOLE.get()));
         owner.getMainHandItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
-        helper.assertTrue(owner.getMainHandItem().isEmpty(), "the item was not used up");
+        Check.that(owner.getMainHandItem().isEmpty(), "the item was not used up");
         return helper.getLevel().getEntitiesOfClass(PetBlackHole.class, owner.getBoundingBox().inflate(6.0)).get(0);
     }
 
@@ -281,8 +281,8 @@ public class ArmorAndVoidTests {
             pet.discard();
             loot.discard();
             helper.getLevel().removePlayerImmediately(owner, Entity.RemovalReason.DISCARDED);
-            helper.assertTrue(junkEaten && mass == 64, "junk was not eaten, mass " + mass);
-            helper.assertTrue(lootSafe, "it ate something nobody threw");
+            Check.that(junkEaten && mass == 64, "junk was not eaten, mass " + mass);
+            Check.that(lootSafe, "it ate something nobody threw");
             helper.succeed();
         });
     }
@@ -298,30 +298,30 @@ public class ArmorAndVoidTests {
                 pet.interact(owner, InteractionHand.MAIN_HAND);
             }
         }
-        helper.assertTrue(pet.diameter(1.0F) > smallest * 5.0F && pet.getBbWidth() == pet.diameter(1.0F), "it did not grow");
+        Check.that(pet.diameter(1.0F) > smallest * 5.0F && pet.getBbWidth() == pet.diameter(1.0F), "it did not grow");
         List<ItemEntity> gifts = helper.getLevel().getEntitiesOfClass(ItemEntity.class, pet.getBoundingBox().inflate(3.0));
-        helper.assertTrue(gifts.size() == 1 && Reforge.SINGULARITIES.values().stream().anyMatch(item -> gifts.get(0).getItem().is(item.get())), "no singularity");
+        Check.that(gifts.size() == 1 && Reforge.SINGULARITIES.values().stream().anyMatch(item -> gifts.get(0).getItem().is(item.get())), "no singularity");
         gifts.forEach(ItemEntity::discard);
 
         pet.feed(PetBlackHole.FULL + 1);
-        helper.assertTrue(pet.isCollapsing(), "overfeeding did nothing");
+        Check.that(pet.isCollapsing(), "overfeeding did nothing");
         ServerPlayer stranger = survivor(helper);
         for (int pat = 0; pat < 10; pat++) {
             pet.interact(stranger, InteractionHand.MAIN_HAND);
         }
-        helper.assertTrue(pet.isCollapsing(), "a stranger could touch it");
+        Check.that(pet.isCollapsing(), "a stranger could touch it");
         for (int pat = 0; pat < 5; pat++) {
             pet.interact(owner, InteractionHand.MAIN_HAND);
         }
-        helper.assertTrue(!(pet.isCollapsing()), "petting did not calm it");
+        Check.that(!(pet.isCollapsing()), "petting did not calm it");
 
         int mass = pet.mass();
         owner.setShiftKeyDown(true);
         pet.interact(owner, InteractionHand.MAIN_HAND);
-        helper.assertTrue(pet.isRemoved() && owner.getMainHandItem().is(Reforge.PET_BLACK_HOLE.get()), "could not pick it up");
+        Check.that(pet.isRemoved() && owner.getMainHandItem().is(Reforge.PET_BLACK_HOLE.get()), "could not pick it up");
         owner.getMainHandItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
         PetBlackHole again = helper.getLevel().getEntitiesOfClass(PetBlackHole.class, owner.getBoundingBox().inflate(6.0)).get(0);
-        helper.assertTrue(again.mass() == mass, "it lost its size");
+        Check.that(again.mass() == mass, "it lost its size");
         again.discard();
         helper.succeed();
     }
@@ -338,14 +338,14 @@ public class ArmorAndVoidTests {
             List<GapingVoid> voids = helper.getLevel().getEntitiesOfClass(GapingVoid.class, area);
             helper.getLevel().removePlayerImmediately(owner, Entity.RemovalReason.DISCARDED);
             voids.forEach(GapingVoid::discard);
-            helper.assertTrue(pet.isRemoved() && voids.size() == 1, "it did not collapse");
+            Check.that(pet.isRemoved() && voids.size() == 1, "it did not collapse");
             helper.succeed();
         });
     }
 
     private static void wearEverything(ServerPlayer player) {
         for (RegistryObject<Item> piece : List.of(Reforge.INFINITY_HELMET, Reforge.INFINITY_BREASTPLATE, Reforge.INFINITY_LEGGINGS, Reforge.INFINITY_BOOTS)) {
-            player.setItemSlot(((ArmorItem) piece.get()).getEquipmentSlot(), new ItemStack(piece.get()));
+            player.setItemSlot(((ArmorItem) piece.get()).getSlot(), new ItemStack(piece.get()));
         }
     }
 
@@ -353,9 +353,9 @@ public class ArmorAndVoidTests {
     public static void fullSetStopsEverythingButTheSword(GameTestHelper helper) {
         ServerPlayer player = survivor(helper);
         wearEverything(player);
-        helper.assertTrue(!(player.hurt(player.damageSources().outOfWorld(), 1000.0F)), "the void hurt a full set");
+        Check.that(!(player.hurt(DamageSource.OUT_OF_WORLD, 1000.0F)), "the void hurt a full set");
         player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
-        helper.assertTrue(!(InfinityArmorItem.hasFullSet(player)), "three pieces count as a full set");
+        Check.that(!(InfinityArmorItem.hasFullSet(player)), "three pieces count as a full set");
         helper.succeed();
     }
 
@@ -372,12 +372,12 @@ public class ArmorAndVoidTests {
             piece.onArmorTick(helper.getLevel(), player);
         }
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
-        helper.assertTrue(player.getFoodData().getFoodLevel() == 20 && player.getAirSupply() == player.getMaxAirSupply(), "helmet did not feed");
-        helper.assertTrue(!player.isOnFire() && !player.hasEffect(MobEffects.WITHER) && player.hasEffect(MobEffects.REGENERATION), "wrong effects removed");
-        helper.assertTrue(player.getAbilities().mayfly, "no flight");
+        Check.that(player.getFoodData().getFoodLevel() == 20 && player.getAirSupply() == player.getMaxAirSupply(), "helmet did not feed");
+        Check.that(!player.isOnFire() && !player.hasEffect(MobEffects.WITHER) && player.hasEffect(MobEffects.REGENERATION), "wrong effects removed");
+        Check.that(player.getAbilities().mayfly, "no flight");
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
-        helper.assertTrue(!(player.getAbilities().mayfly), "flight stayed after taking the breastplate off");
+        Check.that(!(player.getAbilities().mayfly), "flight stayed after taking the breastplate off");
         helper.succeed();
     }
 
@@ -393,17 +393,17 @@ public class ArmorAndVoidTests {
         player.setXRot(90.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.ENDEST_PEARL.get(), 2));
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.getMainHandItem().getCount() == 1, "pearl was not used up");
+        Check.that(player.getMainHandItem().getCount() == 1, "pearl was not used up");
         AABB area = new AABB(helper.absolutePos(new BlockPos(8, 8, 8))).inflate(12.0);
         helper.runAfterDelay(100, () -> {
-            helper.assertTrue(helper.getLevel().getEntitiesOfClass(GapingVoid.class, area).size() == 1, "no void opened");
+            Check.that(helper.getLevel().getEntitiesOfClass(GapingVoid.class, area).size() == 1, "no void opened");
             helper.assertBlockNotPresent(Blocks.DIRT, 8, 7, 8);
             helper.assertBlockPresent(Blocks.OBSIDIAN, 8, 7, 7);
-            helper.assertTrue(pig.isDeadOrDying(), "pig survived");
+            Check.that(pig.isDeadOrDying(), "pig survived");
         });
         helper.runAfterDelay(230, () -> {
             helper.getLevel().getServer().getPlayerList().remove(player);
-            helper.assertTrue(helper.getLevel().getEntitiesOfClass(GapingVoid.class, area).isEmpty(), "void never closed");
+            Check.that(helper.getLevel().getEntitiesOfClass(GapingVoid.class, area).isEmpty(), "void never closed");
             helper.succeed();
         });
     }

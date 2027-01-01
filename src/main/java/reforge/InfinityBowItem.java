@@ -1,10 +1,11 @@
 package reforge;
 
+import com.mojang.math.Quaternion;
+import com.mojang.math.Vector3f;
 import java.util.function.Consumer;
 
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,7 +16,6 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import org.joml.Vector3f;
 import reforge.client.CosmicRenderer;
 
 /** Fires a fan of arrows by itself as soon as it is fully drawn, and needs no ammunition. */
@@ -60,9 +60,9 @@ public class InfinityBowItem extends Item {
     /** Turns around the shooter's own up direction, so the fan keeps its width when aiming steeply. */
     private static void fire(Level level, LivingEntity shooter, float degrees) {
         HeavenArrow arrow = new HeavenArrow(level, shooter);
-        Vector3f up = shooter.getUpVector(1.0F).toVector3f();
-        Vector3f direction = shooter.getViewVector(1.0F).toVector3f().rotateAxis(degrees * Mth.DEG_TO_RAD, up.x, up.y, up.z);
-        arrow.shoot(direction.x, direction.y, direction.z, LAUNCH_SPEED, 1.0F);
+        Vector3f direction = new Vector3f(shooter.getViewVector(1.0F));
+        direction.transform(new Quaternion(new Vector3f(shooter.getUpVector(1.0F)), degrees, true));
+        arrow.shoot(direction.x(), direction.y(), direction.z(), LAUNCH_SPEED, 1.0F);
         Vec3 motion = shooter.getDeltaMovement();
         arrow.setDeltaMovement(arrow.getDeltaMovement().add(motion.x, shooter.isOnGround() ? 0.0 : motion.y, motion.z));
         level.addFreshEntity(arrow);
