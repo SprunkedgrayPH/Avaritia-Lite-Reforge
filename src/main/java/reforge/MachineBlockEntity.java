@@ -1,9 +1,8 @@
 package reforge;
 
-import javax.annotation.Nullable;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
@@ -13,12 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.CombinedInvWrapper;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 
 /** A machine with an output slot and maybe an input slot. Hoppers fill the input and empty the output. */
 public abstract class MachineBlockEntity extends BlockEntity implements MenuProvider {
@@ -26,7 +22,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     public static final int INPUT = 1;
 
     final ItemStackHandler items;
-    private final LazyOptional<IItemHandler> automation;
+    /** What hoppers and pipes may use. */
+    final IItemHandler automation;
 
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int slots) {
         super(type, pos, state);
@@ -41,12 +38,12 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
                 setChanged();
             }
         };
-        automation = LazyOptional.of(() -> new CombinedInvWrapper(items) {
+        automation = new CombinedInvWrapper(items) {
             @Override
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
                 return slot == OUTPUT ? super.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
             }
-        });
+        };
     }
 
     protected abstract void tick();
@@ -59,7 +56,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     /** Adds to the output slot, or changes nothing if it doesn't fit. */
     protected boolean output(ItemStack result) {
         ItemStack current = items.getStackInSlot(OUTPUT);
-        if (!current.isEmpty() && (!ItemStack.isSameItemSameTags(current, result) || current.getCount() + result.getCount() > current.getMaxStackSize())) {
+        if (!current.isEmpty() && (!ItemStack.isSameItemSameComponents(current, result) || current.getCount() + result.getCount() > current.getMaxStackSize())) {
             return false;
         }
         items.setStackInSlot(OUTPUT, result.copyWithCount(current.getCount() + result.getCount()));
@@ -82,25 +79,14 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     }
 
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        return !isRemoved() && capability == ForgeCapabilities.ITEM_HANDLER ? automation.cast() : super.getCapability(capability, side);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Items", items.serializeNBT(registries));
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        automation.invalidate();
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Items", items.serializeNBT());
-    }
-
-    @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        items.deserializeNBT(tag.getCompound("Items"));
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        items.deserializeNBT(registries, tag.getCompound("Items"));
     }
 }

@@ -7,8 +7,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,15 +22,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.event.level.ExplosionEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.NetworkHooks;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 /** A black hole that grows to ten blocks wide, eats what it touches, then snaps shut and explodes. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
+@EventBusSubscriber(modid = Reforge.MOD_ID)
 public class GapingVoid extends Entity implements BlackHole {
     public static final int LIFETIME = 186;
     private static final double COLLAPSE = 0.95;
@@ -58,8 +54,8 @@ public class GapingVoid extends Entity implements BlackHole {
     }
 
     @Override
-    protected void defineSynchedData() {
-        entityData.define(AGE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(AGE, 0);
     }
 
     @Override
@@ -111,7 +107,7 @@ public class GapingVoid extends Entity implements BlackHole {
     private boolean mayBreak(ServerLevel level, BlockPos pos) {
         ServerPlayer player = ownerPlayer(level);
         return player != null && level.mayInteract(player, pos)
-                && ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos) != -1;
+                && AreaMining.isBreakAllowed(level, player, pos);
     }
 
     /** Follows the server's PvP setting and teams. The owner is never safe from their own black hole. */
@@ -141,7 +137,7 @@ public class GapingVoid extends Entity implements BlackHole {
     }
 
     private void eatBlocks(ServerLevel level, double range) {
-        if (!ForgeEventFactory.getMobGriefingEvent(level, this)) {
+        if (!EventHooks.canEntityGrief(level, this)) {
             return;
         }
         int reach = (int) Math.round(range);
@@ -197,10 +193,5 @@ public class GapingVoid extends Entity implements BlackHole {
         if (owner != null) {
             tag.putUUID("Owner", owner);
         }
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
     }
 }

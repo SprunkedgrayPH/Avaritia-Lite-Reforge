@@ -1,23 +1,21 @@
 package reforge;
 
-import com.google.gson.JsonObject;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.common.crafting.conditions.ICondition;
-import net.minecraftforge.common.crafting.conditions.IConditionSerializer;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.conditions.ICondition;
 
 /** How much work everything takes: as much as in the original Avaritia, or this mod's own lighter balance. */
 public enum Grind {
     ORIGINAL(7111),
     LITE(100);
 
-    private static final ForgeConfigSpec.EnumValue<Grind> SETTING;
-    static final ForgeConfigSpec CONFIG;
+    private static final ModConfigSpec.EnumValue<Grind> SETTING;
+    static final ModConfigSpec CONFIG;
 
     static {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         SETTING = builder.comment("ORIGINAL: recipes, singularity costs and Neutron Collector speed of the original Avaritia.",
                 "LITE: cheaper recipes, small singularities and a fast Neutron Collector.",
                 "Restart the game or server after changing this.").worldRestart().defineEnum("grind", ORIGINAL);
@@ -37,33 +35,16 @@ public enum Grind {
 
     /** Lets a recipe file exist in only one of the two modes. */
     record Condition(Grind grind) implements ICondition {
-        private static final ResourceLocation ID = new ResourceLocation(Reforge.MOD_ID, "grind");
-
-        @Override
-        public ResourceLocation getID() {
-            return ID;
-        }
+        static final MapCodec<Condition> CODEC = Codec.STRING.xmap(Grind::valueOf, Grind::name).fieldOf("mode").xmap(Condition::new, Condition::grind);
 
         @Override
         public boolean test(IContext context) {
             return grind == current();
         }
 
-        static class Serializer implements IConditionSerializer<Condition> {
-            @Override
-            public void write(JsonObject json, Condition condition) {
-                json.addProperty("mode", condition.grind.name());
-            }
-
-            @Override
-            public Condition read(JsonObject json) {
-                return new Condition(Grind.valueOf(GsonHelper.getAsString(json, "mode")));
-            }
-
-            @Override
-            public ResourceLocation getID() {
-                return ID;
-            }
+        @Override
+        public MapCodec<Condition> codec() {
+            return CODEC;
         }
     }
 }

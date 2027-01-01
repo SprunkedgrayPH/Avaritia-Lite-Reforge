@@ -1,7 +1,9 @@
 package reforge;
 
-import java.util.function.Consumer;
 
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -20,24 +22,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.entity.PartEntity;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import reforge.client.CosmicRenderer;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.entity.PartEntity;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Kills anything in one hit. Holding right-click blocks every attack, even from another of these. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
+@EventBusSubscriber(modid = Reforge.MOD_ID)
 public class InfinitySwordItem extends SwordItem {
     public static final ResourceKey<DamageType> DAMAGE_TYPE =
-            ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(Reforge.MOD_ID, "infinity"));
+            ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "infinity"));
 
     private static final float DAMAGE_TO_INFINITY_ARMOR = 4.0F;
 
     public InfinitySwordItem(Properties properties) {
-        super(InfinityTier.INSTANCE, 3, -2.4F, properties);
+        super(InfinityTier.INSTANCE, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)).attributes(createAttributes(InfinityTier.INSTANCE, 3, -2.4F)));
     }
 
     @Override
@@ -59,10 +59,7 @@ public class InfinitySwordItem extends SwordItem {
         DamageSource source = new InfinityDamageSource(
                 player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE), player);
         // The fallback below would override mods that protect players or areas by refusing damage, so ask them first.
-        boolean allowed = victim instanceof Player
-                ? ForgeHooks.onPlayerAttack(victim, source, Float.MAX_VALUE)
-                : ForgeHooks.onLivingAttack(victim, source, Float.MAX_VALUE);
-        if (!allowed) {
+        if (CommonHooks.onEntityIncomingDamage(victim, new DamageContainer(source, Float.MAX_VALUE))) {
             return;
         }
         victim.invulnerableTime = 0;
@@ -97,12 +94,12 @@ public class InfinitySwordItem extends SwordItem {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @SubscribeEvent
-    public static void onAttacked(LivingAttackEvent event) {
+    public static void onAttacked(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof Player player && player.isUsingItem() && player.getUseItem().getItem() instanceof InfinitySwordItem) {
             event.setCanceled(true);
         }
@@ -123,10 +120,5 @@ public class InfinitySwordItem extends SwordItem {
             String key = "death.attack." + getMsgId() + (message == 0 ? "" : "." + message);
             return Component.translatable(key, victim.getDisplayName(), getEntity().getDisplayName());
         }
-    }
-
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(CosmicRenderer.EXTENSIONS);
     }
 }

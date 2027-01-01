@@ -1,12 +1,19 @@
 package reforge.client;
 
+import reforge.MatterClusterItem;
+import reforge.InfinitySwordItem;
+import reforge.InfinityBowItem;
+import reforge.InfinityArmorItem;
+import reforge.CosmicItem;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import java.util.function.Supplier;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -15,20 +22,19 @@ import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
-import net.minecraftforge.client.event.RegisterShadersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import reforge.AreaMode;
 import reforge.HeavenArrow;
 import reforge.Reforge;
 
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = Reforge.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     private record SingularityColors(int inner, int outer) {
     }
@@ -48,14 +54,30 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
-            MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
-            MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
-            for (RegistryObject<Item> tool : List.of(Reforge.INFINITY_PICKAXE, Reforge.INFINITY_SHOVEL)) {
-                ItemProperties.register(tool.get(), new ResourceLocation(Reforge.MOD_ID, "area_mode"),
+            for (Supplier<Item> tool : List.of(Reforge.INFINITY_PICKAXE, Reforge.INFINITY_SHOVEL)) {
+                ItemProperties.register(tool.get(), ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "area_mode"),
                         (stack, level, entity, seed) -> AreaMode.isOn(stack) ? 1.0F : 0.0F);
             }
         });
+    }
+
+    @SubscribeEvent
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
+        event.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
+        event.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
+    }
+
+    @SubscribeEvent
+    public static void registerItemDrawing(RegisterClientExtensionsEvent event) {
+        for (Supplier<? extends Item> entry : Reforge.ITEMS.getEntries()) {
+            Item item = entry.get();
+            if (item instanceof InfinityArmorItem) {
+                event.registerItem(InfinityArmorModel.EXTENSIONS, item);
+            } else if (item instanceof CosmicItem || item instanceof InfinityBowItem || item instanceof InfinitySwordItem || item instanceof MatterClusterItem) {
+                event.registerItem(CosmicRenderer.EXTENSIONS, item);
+            }
+        }
     }
 
     @SubscribeEvent
@@ -80,17 +102,17 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerColors(RegisterColorHandlersEvent.Item event) {
         SINGULARITY_COLORS.forEach((material, colors) ->
-                event.register((stack, layer) -> layer == 0 ? colors.outer() : colors.inner(), Reforge.SINGULARITIES.get(material).get()));
+                event.register((stack, layer) -> 0xFF000000 | (layer == 0 ? colors.outer() : colors.inner()), Reforge.SINGULARITIES.get(material).get()));
     }
 
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent event) throws IOException {
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation(Reforge.MOD_ID, "cosmic"), DefaultVertexFormat.BLOCK),
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "cosmic"), DefaultVertexFormat.BLOCK),
                 shader -> CosmicRenderer.shader = shader);
     }
 
     private static class HeavenArrowRenderer extends ArrowRenderer<HeavenArrow> {
-        private static final ResourceLocation TEXTURE = new ResourceLocation(Reforge.MOD_ID, "textures/entity/heaven_arrow.png");
+        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/entity/heaven_arrow.png");
 
         HeavenArrowRenderer(EntityRendererProvider.Context context) {
             super(context);

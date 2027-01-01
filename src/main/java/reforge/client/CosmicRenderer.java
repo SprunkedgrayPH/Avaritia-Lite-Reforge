@@ -22,8 +22,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
 import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
 import reforge.Reforge;
@@ -73,13 +74,17 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
         return instance;
     }
 
-    static ResourceLocation model(String name) {
-        return new ResourceLocation(Reforge.MOD_ID, "item/" + name);
+    static ModelResourceLocation model(String name) {
+        return ModelResourceLocation.standalone(sprite(name));
+    }
+
+    private static ResourceLocation sprite(String name) {
+        return ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "item/" + name);
     }
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        String name = ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
+        String name = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         boolean inGui = context == ItemDisplayContext.GUI;
         boolean isSingularity = name.endsWith("_singularity");
         float opacity = 1.0F;
@@ -143,7 +148,7 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
 
     /** Draws a flat item texture over the slot, growing it by the given share of the slot on every side. */
     private static void drawSprite(String texture, int argb, float growth, float depth, PoseStack pose, MultiBufferSource buffers) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(model(texture));
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(sprite(texture));
         RenderType type = RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS);
         VertexConsumer consumer = buffers.getBuffer(type);
         float low = -growth;
@@ -156,8 +161,8 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     static void corner(VertexConsumer consumer, PoseStack pose, float x, float y, float z, int argb, float u, float v) {
-        consumer.vertex(pose.last().pose(), x, y, z).color(argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LightTexture.FULL_BRIGHT).normal(pose.last().normal(), 0.0F, 0.0F, 1.0F).endVertex();
+        consumer.addVertex(pose.last(), x, y, z).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightTexture.FULL_BRIGHT).setNormal(pose.last(), 0.0F, 0.0F, 1.0F);
     }
 
     /** Each layer has to be on screen before the next one draws over it. */

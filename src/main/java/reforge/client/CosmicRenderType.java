@@ -12,7 +12,7 @@ import reforge.Reforge;
 
 /** Extends RenderType only to reach its protected building blocks. */
 abstract class CosmicRenderType extends RenderType {
-    private static final ResourceLocation STARS = new ResourceLocation(Reforge.MOD_ID, "textures/misc/stars.png");
+    private static final ResourceLocation STARS = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/misc/stars.png");
 
     /** Draws the starfield where the given mask texture is white. */
     static final Function<ResourceLocation, RenderType> COSMIC = Util.memoize(mask ->

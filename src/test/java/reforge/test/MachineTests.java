@@ -6,10 +6,12 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import io.netty.buffer.Unpooled;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -22,12 +24,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import reforge.CompressorBlockEntity;
 import reforge.CompressorRecipe;
 import reforge.Grind;
@@ -47,7 +49,7 @@ public class MachineTests {
 
     /** What a hopper sees. */
     private static IItemHandler automation(BlockEntity machine) {
-        return machine.getCapability(ForgeCapabilities.ITEM_HANDLER).orElseThrow(AssertionError::new);
+        return machine.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, machine.getBlockPos(), machine.getBlockState(), machine, null);
     }
 
     /** Runs the machine now instead of waiting for real ticks. */
@@ -87,17 +89,18 @@ public class MachineTests {
 
     @GameTest(template = "empty")
     public static void compressorMakesEverySingularity(GameTestHelper helper) {
-        List<CompressorRecipe> recipes = helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get());
+        List<RecipeHolder<CompressorRecipe>> recipes = helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get());
         helper.assertTrue(recipes.size() == Reforge.SINGULARITIES.size(), recipes.size() + " recipes");
-        for (CompressorRecipe recipe : recipes) {
+        for (RecipeHolder<CompressorRecipe> holder : recipes) {
+            CompressorRecipe recipe = holder.value();
             helper.setBlock(CENTER, Blocks.AIR);
             BlockEntity compressor = place(helper, Reforge.COMPRESSOR.get());
             IItemHandler slots = automation(compressor);
             ItemStack input = recipe.ingredient().getItems()[0];
             feed(compressor, input, recipe.count() - 1);
-            helper.assertTrue(slots.getStackInSlot(OUTPUT).isEmpty(), recipe.id() + " finished early");
+            helper.assertTrue(slots.getStackInSlot(OUTPUT).isEmpty(), holder.id() + " finished early");
             feed(compressor, input, 1);
-            helper.assertTrue(slots.getStackInSlot(OUTPUT).is(recipe.result().getItem()), recipe.id() + " did not finish");
+            helper.assertTrue(slots.getStackInSlot(OUTPUT).is(recipe.result().getItem()), holder.id() + " did not finish");
         }
         helper.succeed();
     }
@@ -114,7 +117,7 @@ public class MachineTests {
         helper.assertFalse(slots.insertItem(INPUT, new ItemStack(Items.GOLD_BLOCK), false).isEmpty(), "mixed materials");
 
         CompressorBlockEntity reloaded = new CompressorBlockEntity(compressor.getBlockPos(), compressor.getBlockState());
-        reloaded.load(compressor.saveWithoutMetadata());
+        reloaded.loadWithComponents(compressor.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
         reloaded.setLevel(helper.getLevel());
         int needed = ironBlocksNeeded(helper);
         feed(reloaded, new ItemStack(Items.IRON_BLOCK), needed - 40);
@@ -132,10 +135,11 @@ public class MachineTests {
         int iron = ironBlocksNeeded(helper);
         helper.assertTrue(iron == (original ? 400 : 64), "iron singularity takes " + iron);
         Recipe<?> collector = helper.getLevel().getRecipeManager().getRecipes().stream()
-                .filter(recipe -> recipe.getId().getNamespace().equals(Reforge.MOD_ID) && recipe instanceof ShapedRecipe
-                        && recipe.getResultItem(helper.getLevel().registryAccess()).is(Reforge.NEUTRON_COLLECTOR.get().asItem())).reduce((first, second) -> {
-                            throw new AssertionError("both modes' recipes are loaded");
-                        }).orElseThrow();
+                .filter(recipe -> recipe.id().getNamespace().equals(Reforge.MOD_ID)).map(RecipeHolder::value)
+                .filter(recipe -> recipe instanceof ShapedRecipe && recipe.getResultItem(helper.getLevel().registryAccess()).is(Reforge.NEUTRON_COLLECTOR.get().asItem()))
+                .reduce((first, second) -> {
+                    throw new AssertionError("both modes' recipes are loaded");
+                }).orElseThrow();
         int width = ((ShapedRecipe) collector).getWidth();
         helper.assertTrue(width == (original ? 9 : 5), "collector recipe is " + width + " wide");
         helper.succeed();
@@ -143,15 +147,15 @@ public class MachineTests {
 
     private static int ironBlocksNeeded(GameTestHelper helper) {
         return helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get()).stream()
-                .filter(recipe -> recipe.ingredient().test(new ItemStack(Items.IRON_BLOCK))).findFirst().orElseThrow().count();
+                .map(RecipeHolder::value).filter(recipe -> recipe.ingredient().test(new ItemStack(Items.IRON_BLOCK))).findFirst().orElseThrow().count();
     }
 
     @GameTest(template = "empty")
     public static void compressorRecipeReachesClients(GameTestHelper helper) {
-        CompressorRecipe recipe = helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get()).get(0);
-        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
-        Reforge.COMPRESSING_SERIALIZER.get().toNetwork(buffer, recipe);
-        CompressorRecipe received = Reforge.COMPRESSING_SERIALIZER.get().fromNetwork(recipe.id(), buffer);
+        CompressorRecipe recipe = helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get()).get(0).value();
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        Reforge.COMPRESSING_SERIALIZER.get().streamCodec().encode(buffer, recipe);
+        CompressorRecipe received = Reforge.COMPRESSING_SERIALIZER.get().streamCodec().decode(buffer);
         helper.assertTrue(received.count() == recipe.count() && ItemStack.matches(received.result(), recipe.result())
                 && received.ingredient().test(recipe.ingredient().getItems()[0]) && buffer.readableBytes() == 0, "recipe changed on the way");
         helper.succeed();
@@ -161,7 +165,7 @@ public class MachineTests {
     @GameTest(template = "empty")
     public static void everythingCanBeMadeInSurvival(GameTestHelper helper) {
         List<Recipe<?>> recipes = helper.getLevel().getRecipeManager().getRecipes().stream()
-                .filter(recipe -> recipe.getId().getNamespace().equals(Reforge.MOD_ID)).toList();
+                .filter(recipe -> recipe.id().getNamespace().equals(Reforge.MOD_ID)).<Recipe<?>>map(RecipeHolder::value).toList();
         Set<Item> obtainable = new HashSet<>();
         boolean foundMore = true;
         while (foundMore) {
@@ -179,13 +183,13 @@ public class MachineTests {
                 foundMore |= obtainable.add(Reforge.NEUTRON_PILE.get());
             }
         }
-        for (RegistryObject<Item> item : Reforge.ITEMS.getEntries()) {
+        for (DeferredHolder<Item, ? extends Item> item : Reforge.ITEMS.getEntries()) {
             helper.assertTrue(item == Reforge.MATTER_CLUSTER || obtainable.contains(item.get()), item.getId() + " cannot be made");
         }
         helper.succeed();
     }
 
     private static boolean isVanilla(Item item) {
-        return ForgeRegistries.ITEMS.getKey(item).getNamespace().equals("minecraft");
+        return BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft");
     }
 }

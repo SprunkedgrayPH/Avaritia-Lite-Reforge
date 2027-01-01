@@ -1,6 +1,6 @@
 package reforge;
 
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -11,8 +11,6 @@ import net.minecraft.world.level.Level;
 
 /** Lets the pet out. A pet that was picked up keeps its size. */
 public class PetBlackHoleItem extends Item {
-    static final String PET = "Pet";
-
     public PetBlackHoleItem(Properties properties) {
         super(properties);
     }
@@ -22,9 +20,9 @@ public class PetBlackHoleItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer owner) {
             PetBlackHole pet = new PetBlackHole(owner);
-            CompoundTag saved = stack.getTagElement(PET);
+            CustomData saved = stack.get(Reforge.PET.get());
             if (saved != null) {
-                pet.readAdditionalSaveData(saved);
+                pet.readAdditionalSaveData(saved.copyTag());
             }
             level.addFreshEntity(pet);
             stack.shrink(1);

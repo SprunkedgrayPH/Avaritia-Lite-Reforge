@@ -1,5 +1,6 @@
 package reforge.client;
 
+import net.minecraft.util.FastColor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -24,7 +25,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import reforge.InfinityArmorItem;
 import reforge.Reforge;
 
@@ -66,7 +67,7 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     private static ResourceLocation texture(String name) {
-        return new ResourceLocation(Reforge.MOD_ID, "textures/models/armor/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/models/armor/" + name + ".png");
     }
 
     private static LayerDefinition layer(float thickness, int textureY) {
@@ -94,39 +95,39 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     @Override
-    public void renderToBuffer(PoseStack pose, VertexConsumer consumer, int light, int overlay, float red, float green, float blue, float alpha) {
-        super.renderToBuffer(pose, consumer, light, overlay, red, green, blue, alpha);
+    public void renderToBuffer(PoseStack pose, VertexConsumer consumer, int light, int overlay, int color) {
+        super.renderToBuffer(pose, consumer, light, overlay, color);
 
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         boolean fullSet = slot == EquipmentSlot.HEAD && InfinityArmorItem.hasFullSet(wearer);
         if (fullSet) {
             copyPropertiesTo(SHEEN);
             SHEEN.setAllVisible(true);
-            drawStars(SHEEN_MASK, buffers, stars -> SHEEN.renderParts(pose, stars, light, 1.0F, 1.0F, 1.0F, 1.0F));
+            drawStars(SHEEN_MASK, buffers, stars -> SHEEN.renderParts(pose, stars, light, -1));
         }
-        drawStars(MASK, buffers, stars -> renderParts(pose, stars, light, 1.0F, 1.0F, 1.0F, 1.0F));
+        drawStars(MASK, buffers, stars -> renderParts(pose, stars, light, -1));
 
         long time = wearer.level().getGameTime();
         float glow = (float) Math.pow(Math.sin(time / 10.0) * 0.5 + 0.5, 6) * 0.5F;
+        int glowColor = FastColor.ARGB32.colorFromFloat(glow, 0.84F, 1.0F, 0.95F);
         if (slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS) {
-            draw(CosmicRenderType.GLOW.apply(EYES), buffers, gems -> renderParts(pose, gems, LightTexture.FULL_BRIGHT, 0.84F, 1.0F, 0.95F, glow));
+            draw(CosmicRenderType.GLOW.apply(EYES), buffers, gems -> renderParts(pose, gems, LightTexture.FULL_BRIGHT, glowColor));
         }
         if (fullSet) {
-            int color = Mth.hsvToRgb(RandomSource.create(time / 3 * 1723609L).nextFloat(), 1.0F, 1.0F);
-            draw(RenderType.entityTranslucentEmissive(EYES), buffers, eyes -> hat.render(pose, eyes, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    (color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, 1.0F));
+            int flash = FastColor.ARGB32.opaque(Mth.hsvToRgb(RandomSource.create(time / 3 * 1723609L).nextFloat(), 1.0F, 1.0F));
+            draw(RenderType.entityTranslucentEmissive(EYES), buffers, eyes -> hat.render(pose, eyes, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, flash));
         }
         if (slot == EquipmentSlot.CHEST && wearer instanceof Player player && player.getAbilities().flying) {
             WINGS.copyFrom(body);
             draw(RenderType.entityCutoutNoCull(WING), buffers, wing -> WINGS.render(pose, wing, light, OverlayTexture.NO_OVERLAY));
             drawStars(WING_MASK, buffers, stars -> WINGS.render(pose, stars, light, OverlayTexture.NO_OVERLAY));
             draw(CosmicRenderType.GLOW.apply(WING_GLOW), buffers, wing -> WINGS.render(pose, wing, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    0.84F, 1.0F, 0.95F, glow));
+                    glowColor));
         }
     }
 
-    private void renderParts(PoseStack pose, VertexConsumer consumer, int light, float red, float green, float blue, float alpha) {
-        super.renderToBuffer(pose, consumer, light, OverlayTexture.NO_OVERLAY, red, green, blue, alpha);
+    private void renderParts(PoseStack pose, VertexConsumer consumer, int light, int color) {
+        super.renderToBuffer(pose, consumer, light, OverlayTexture.NO_OVERLAY, color);
     }
 
     private interface Drawing {

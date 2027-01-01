@@ -22,11 +22,12 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.api.distmarker.Dist;
+
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import java.util.function.Supplier;
 import reforge.ExtremeTableBlockEntity;
 import reforge.GapingVoid;
 import reforge.MachineBlockEntity;
@@ -34,15 +35,15 @@ import reforge.PetBlackHole;
 import reforge.Reforge;
 
 /** With SCREENSHOTS=1, runTestClient makes a flat world, saves pictures to run/screenshots and quits. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
 public class Screenshots {
     private static boolean started;
     private static int ticks;
 
     @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
+    public static void onTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (System.getenv("SCREENSHOTS") == null || event.phase != TickEvent.Phase.END) {
+        if (System.getenv("SCREENSHOTS") == null) {
             return;
         }
         if (!started && minecraft.screen instanceof TitleScreen) {
@@ -50,14 +51,14 @@ public class Screenshots {
             minecraft.options.pauseOnLostFocus = false;
             LevelSettings settings = new LevelSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
             minecraft.createWorldOpenFlows().createFreshLevel("screenshots-" + System.currentTimeMillis(), settings, new WorldOptions(1L, false, false),
-                    registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+                    registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), minecraft.screen);
         }
         if (minecraft.player == null || minecraft.getSingleplayerServer() == null) {
             return;
         }
         switch (ticks++) {
             case 40 -> onServer(player -> {
-                List<RegistryObject<Item>> items = List.copyOf(Reforge.ITEMS.getEntries());
+                List<Supplier<? extends Item>> items = List.copyOf(Reforge.ITEMS.getEntries());
                 for (int slot = 0; slot < items.size(); slot++) {
                     player.getInventory().items.set((slot + 9) % 36, new ItemStack(items.get(slot).get()));
                 }

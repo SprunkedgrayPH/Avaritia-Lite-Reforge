@@ -1,7 +1,10 @@
 package reforge;
 
-import java.util.Map;
-
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,17 +21,17 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
-public class InfinityPickaxeItem extends PickaxeItem {
+@EventBusSubscriber(modid = Reforge.MOD_ID)
+public class InfinityPickaxeItem extends PickaxeItem implements AreaMining.Tool {
     private static final int FORTUNE = 10;
     private static final double LAUNCH_SPEED = 5.0;
 
     public InfinityPickaxeItem(Properties properties) {
-        super(InfinityTier.INSTANCE, 1, -2.8F, properties);
+        super(InfinityTier.INSTANCE, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)).attributes(createAttributes(InfinityTier.INSTANCE, 1, -2.8F)));
     }
 
     @Override
@@ -44,25 +47,22 @@ public class InfinityPickaxeItem extends PickaxeItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player.isShiftKeyDown() && !level.isClientSide) {
-            addFortune(player.getItemInHand(hand));
+            addFortune(player.getItemInHand(hand), level.registryAccess());
         }
         return AreaMode.use(level, player, hand);
     }
 
-    @Override
-    public ItemStack getDefaultInstance() {
-        ItemStack stack = super.getDefaultInstance();
-        addFortune(stack);
+    /** As it comes out of the crafting table. */
+    public static ItemStack lucky(HolderLookup.Provider registries) {
+        ItemStack stack = new ItemStack(Reforge.INFINITY_PICKAXE.get());
+        addFortune(stack, registries);
         return stack;
     }
 
     /** Crafted ones come with it. Switching modes adds it to any other. */
-    private static void addFortune(ItemStack stack) {
-        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(stack);
-        if (enchantments.getOrDefault(Enchantments.BLOCK_FORTUNE, 0) < FORTUNE) {
-            enchantments.put(Enchantments.BLOCK_FORTUNE, FORTUNE);
-            EnchantmentHelper.setEnchantments(enchantments, stack);
-        }
+    private static void addFortune(ItemStack stack, HolderLookup.Provider registries) {
+        Holder<Enchantment> fortune = registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE);
+        EnchantmentHelper.updateEnchantments(stack, enchantments -> enchantments.upgrade(fortune, FORTUNE));
     }
 
     @Override
@@ -93,7 +93,7 @@ public class InfinityPickaxeItem extends PickaxeItem {
         ServerLevel level = player.serverLevel();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
-        if (!AreaMining.isUnbreakable(level, pos, state) || !player.canReach(pos, 1.5) || !level.mayInteract(player, pos)) {
+        if (!AreaMining.isUnbreakable(level, pos, state) || !player.canInteractWithBlock(pos, 1.0) || !level.mayInteract(player, pos)) {
             return;
         }
         event.setCanceled(true);
@@ -103,13 +103,11 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
+    public boolean mineArea(ItemStack stack, BlockPos pos, ServerPlayer player) {
         if (!AreaMode.isOn(stack) || !player.level().getBlockState(pos).is(AreaMining.AREA_MINEABLE)) {
             return false;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
-            AreaMining.mine(stack, pos, AreaMining.area(pos, player), serverPlayer, state -> state.is(AreaMining.AREA_MINEABLE), drop -> false);
-        }
+        AreaMining.mine(stack, pos, AreaMining.area(pos, player), player, state -> state.is(AreaMining.AREA_MINEABLE), drop -> false);
         return true;
     }
 }

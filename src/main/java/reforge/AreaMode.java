@@ -6,14 +6,13 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 /** The second mode of the World Breaker and Planet Eater, switched with sneak + right-click. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
+@EventBusSubscriber(modid = Reforge.MOD_ID)
 public final class AreaMode {
-    private static final String TAG = "AreaMode";
     /** Digging a whole area takes a moment, as in the original. */
     static final float DIG_SPEED = 12.5F;
 
@@ -21,7 +20,7 @@ public final class AreaMode {
     }
 
     public static boolean isOn(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().getBoolean(TAG);
+        return stack.getOrDefault(Reforge.AREA_MODE.get(), false);
     }
 
     /** Flying or falling doesn't slow these tools down. */
@@ -39,7 +38,7 @@ public final class AreaMode {
         }
         if (!level.isClientSide) {
             boolean turnedOn = !isOn(stack);
-            stack.getOrCreateTag().putBoolean(TAG, turnedOn);
+            stack.set(Reforge.AREA_MODE.get(), turnedOn);
             player.displayClientMessage(Component.translatable(turnedOn ? "tip.avaritia.mode.area" : "tip.avaritia.mode.single"), true);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

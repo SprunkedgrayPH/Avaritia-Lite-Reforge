@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.world.item.Items;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -69,8 +70,9 @@ public class HeavenArrow extends AbstractArrow {
     }
 
     @Override
-    protected ItemStack getPickupItem() {
-        return ItemStack.EMPTY;
+    protected ItemStack getDefaultPickupItem() {
+        // Nobody can pick it up, but the game can't save an arrow without one.
+        return new ItemStack(Items.ARROW);
     }
 
     @Override
