@@ -15,10 +15,9 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -28,7 +27,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Holds everything a tool's area mode dug up. Right-click moves it into the inventory. */
 @EventBusSubscriber(modid = Reforge.MOD_ID)
-public class MatterClusterItem extends Item {
+public class MatterClusterItem extends CosmicItem {
     private static final int MAX_KINDS = 64;
     private static final int MAX_BYTES = 64 * 1024;
     private static final int TOOLTIP_LINES = 8;
@@ -74,7 +73,7 @@ public class MatterClusterItem extends Item {
             if (drop.isEmpty()) {
                 continue;
             }
-            if (drop.canFitInsideContainerItems()) {
+            if (drop.getItem().canFitInsideContainerItems()) {
                 merge(merged, drop);
             } else {
                 result.add(drop);
@@ -189,10 +188,10 @@ public class MatterClusterItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack cluster = player.getItemInHand(hand);
         if (level.isClientSide) {
-            return InteractionResultHolder.success(cluster);
+            return InteractionResult.SUCCESS;
         }
         List<Entry> leftover = new ArrayList<>();
         for (Entry entry : read(cluster)) {
@@ -209,11 +208,11 @@ public class MatterClusterItem extends Item {
             }
         }
         if (leftover.isEmpty()) {
-            return InteractionResultHolder.consume(ItemStack.EMPTY);
+            return InteractionResult.CONSUME.heldItemTransformedTo(ItemStack.EMPTY);
         }
         write(cluster, leftover);
         player.displayClientMessage(Component.translatable("item.avaritia.matter_cluster.full"), true);
-        return InteractionResultHolder.consume(cluster);
+        return InteractionResult.CONSUME;
     }
 
     private static boolean hasRoomFor(Inventory inventory, ItemStack stack) {

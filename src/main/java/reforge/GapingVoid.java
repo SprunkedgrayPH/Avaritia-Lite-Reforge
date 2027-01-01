@@ -79,7 +79,7 @@ public class GapingVoid extends Entity implements BlackHole {
             for (int count = 0; count < 50; count++) {
                 Vec3 direction = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
                 Vec3 start = position().add(direction.scale(Math.max(0.0, radius - 0.2)));
-                level().addParticle(ParticleTypes.PORTAL, true, start.x, start.y, start.z, direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
+                level().addParticle(ParticleTypes.PORTAL, true, false, start.x, start.y, start.z, direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
             }
         }
     }
@@ -131,7 +131,7 @@ public class GapingVoid extends Entity implements BlackHole {
         DamageSource source = damageSources().indirectMagic(this, ownerPlayer(level));
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(range))) {
             if (victim.distanceTo(this) <= range && mayHurt(level, victim)) {
-                victim.hurt(source, 3.0F);
+                victim.hurtServer(level, source, 3.0F);
             }
         }
     }
@@ -179,6 +179,11 @@ public class GapingVoid extends Entity implements BlackHole {
     public float whiteness(float partialTick) {
         double life = Math.min(1.0, (entityData.get(AGE) + partialTick) / LIFETIME);
         return (float) Math.max(Math.max(0.0, (life - COLLAPSE) / (1.0 - COLLAPSE)), 1.0 - life * 30.0);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
     }
 
     @Override

@@ -18,15 +18,9 @@
     "    N    "
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "C": {
-      "item": "avaritia:crystal_matrix"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    }
+    "I": "avaritia:infinity_ingot",
+    "C": "avaritia:crystal_matrix",
+    "N": "avaritia:neutronium_ingot"
   },
   "result": {
     "id": "avaritia:infinity_pickaxe",

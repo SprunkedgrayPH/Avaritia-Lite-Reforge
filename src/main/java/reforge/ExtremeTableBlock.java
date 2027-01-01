@@ -32,7 +32,7 @@ public class ExtremeTableBlock extends Block implements EntityBlock {
                 serverPlayer.openMenu(table);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

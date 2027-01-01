@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/golden_singularity",
+    "picture": "avaritia:item/singularity_base",
+    "tints": [
+      -2383341,
+      -1511645
+    ],
+    "halo": {
+      "texture": "avaritia:item/halo",
+      "color": -16777216,
+      "size": 4
+    }
+  }
+}

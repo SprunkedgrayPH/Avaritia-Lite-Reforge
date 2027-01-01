@@ -1,5 +1,12 @@
 package reforge.client;
 
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import reforge.CompressorRecipe;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -8,6 +15,7 @@ import net.minecraft.world.entity.player.Inventory;
 import reforge.MachineMenu;
 import reforge.Reforge;
 
+@EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final ResourceLocation COMPRESSOR = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/gui/neutronium_compressor.png");
     private static final ResourceLocation COLLECTOR = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/gui/neutron_collector.png");
@@ -16,6 +24,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+    }
+
+    @SubscribeEvent
+    public static void onRecipes(RecipesReceivedEvent event) {
+        CompressorRecipe.onClient = event.getRecipeMap().byType(Reforge.COMPRESSING.get()).stream().map(RecipeHolder::value).toList();
     }
 
     @Override
@@ -33,9 +46,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         ResourceLocation background = menu.hasInput() ? COMPRESSOR : COLLECTOR;
-        graphics.blit(background, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        graphics.blit(RenderType::guiTextured, background, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
         if (menu.hasInput() && menu.needed() > 0) {
-            graphics.blit(background, leftPos + 79, topPos + 26, 176, 14, menu.done() * ARROW_WIDTH / menu.needed() + 1, 16);
+            graphics.blit(RenderType::guiTextured, background, leftPos + 79, topPos + 26, 176.0F, 14.0F, menu.done() * ARROW_WIDTH / menu.needed() + 1, 16, 256, 256);
         }
     }
 
@@ -47,7 +60,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         if (menu.hasInput()) {
             graphics.drawString(font, menu.done() + " / " + menu.needed(), 41, 49, TEXT_COLOR, false);
-            graphics.drawString(font, menu.material().getDescription(), 41, 60, TEXT_COLOR, false);
+            graphics.drawString(font, menu.material().getName(), 41, 60, TEXT_COLOR, false);
         } else {
             String percent = menu.done() * 100 / menu.needed() + "%";
             graphics.drawString(font, percent, (imageWidth - font.width(percent)) / 2, 60, TEXT_COLOR, false);

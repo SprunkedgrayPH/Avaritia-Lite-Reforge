@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.core.HolderLookup;
@@ -26,7 +27,10 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     }
 
     static Optional<CompressorRecipe> findRecipe(Level level, ItemStack stack) {
-        return level.getRecipeManager().getRecipeFor(Reforge.COMPRESSING.get(), new SingleRecipeInput(stack), level).map(RecipeHolder::value);
+        SingleRecipeInput input = new SingleRecipeInput(stack);
+        return level instanceof ServerLevel serverLevel
+                ? serverLevel.recipeAccess().getRecipeFor(Reforge.COMPRESSING.get(), input, level).map(RecipeHolder::value)
+                : CompressorRecipe.onClient.stream().filter(recipe -> recipe.matches(input, level)).findFirst();
     }
 
     @Override

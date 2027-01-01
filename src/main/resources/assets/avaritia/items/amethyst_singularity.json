@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/amethyst_singularity",
+    "picture": "avaritia:item/singularity_base",
+    "tints": [
+      -9748576,
+      -3632912
+    ],
+    "halo": {
+      "texture": "avaritia:item/halo",
+      "color": -16777216,
+      "size": 4
+    }
+  }
+}

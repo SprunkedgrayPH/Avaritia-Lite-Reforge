@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,12 +31,12 @@ public class InfinityPickaxeItem extends PickaxeItem implements AreaMining.Tool 
     private static final double LAUNCH_SPEED = 5.0;
 
     public InfinityPickaxeItem(Properties properties) {
-        super(InfinityTier.INSTANCE, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)).attributes(createAttributes(InfinityTier.INSTANCE, 1, -2.8F)));
+        super(InfinityTier.MATERIAL, 1, -2.8F, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)));
     }
 
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
-        return AreaMode.isOn(stack) ? AreaMode.DIG_SPEED : InfinityTier.INSTANCE.getSpeed();
+        return AreaMode.isOn(stack) ? AreaMode.DIG_SPEED : InfinityTier.SPEED;
     }
 
     @Override
@@ -45,7 +45,7 @@ public class InfinityPickaxeItem extends PickaxeItem implements AreaMining.Tool 
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player.isShiftKeyDown() && !level.isClientSide) {
             addFortune(player.getItemInHand(hand), level.registryAccess());
         }

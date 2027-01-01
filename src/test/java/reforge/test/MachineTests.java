@@ -1,5 +1,8 @@
 package reforge.test;
 
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.CraftingInput;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -89,14 +92,14 @@ public class MachineTests {
 
     @GameTest(template = "empty")
     public static void compressorMakesEverySingularity(GameTestHelper helper) {
-        List<RecipeHolder<CompressorRecipe>> recipes = helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get());
+        Collection<RecipeHolder<CompressorRecipe>> recipes = helper.getLevel().recipeAccess().recipeMap().byType(Reforge.COMPRESSING.get());
         helper.assertTrue(recipes.size() == Reforge.SINGULARITIES.size(), recipes.size() + " recipes");
         for (RecipeHolder<CompressorRecipe> holder : recipes) {
             CompressorRecipe recipe = holder.value();
             helper.setBlock(CENTER, Blocks.AIR);
             BlockEntity compressor = place(helper, Reforge.COMPRESSOR.get());
             IItemHandler slots = automation(compressor);
-            ItemStack input = recipe.ingredient().getItems()[0];
+            ItemStack input = new ItemStack(recipe.ingredient().items().findFirst().orElseThrow());
             feed(compressor, input, recipe.count() - 1);
             helper.assertTrue(slots.getStackInSlot(OUTPUT).isEmpty(), holder.id() + " finished early");
             feed(compressor, input, 1);
@@ -134,9 +137,9 @@ public class MachineTests {
         boolean original = Grind.current() == Grind.ORIGINAL;
         int iron = ironBlocksNeeded(helper);
         helper.assertTrue(iron == (original ? 400 : 64), "iron singularity takes " + iron);
-        Recipe<?> collector = helper.getLevel().getRecipeManager().getRecipes().stream()
-                .filter(recipe -> recipe.id().getNamespace().equals(Reforge.MOD_ID)).map(RecipeHolder::value)
-                .filter(recipe -> recipe instanceof ShapedRecipe && recipe.getResultItem(helper.getLevel().registryAccess()).is(Reforge.NEUTRON_COLLECTOR.get().asItem()))
+        Recipe<?> collector = helper.getLevel().recipeAccess().getRecipes().stream()
+                .filter(recipe -> recipe.id().location().getNamespace().equals(Reforge.MOD_ID)).map(RecipeHolder::value)
+                .filter(recipe -> recipe instanceof ShapedRecipe && resultOf(helper, recipe).is(Reforge.NEUTRON_COLLECTOR.get().asItem()))
                 .reduce((first, second) -> {
                     throw new AssertionError("both modes' recipes are loaded");
                 }).orElseThrow();
@@ -146,37 +149,37 @@ public class MachineTests {
     }
 
     private static int ironBlocksNeeded(GameTestHelper helper) {
-        return helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get()).stream()
+        return helper.getLevel().recipeAccess().recipeMap().byType(Reforge.COMPRESSING.get()).stream()
                 .map(RecipeHolder::value).filter(recipe -> recipe.ingredient().test(new ItemStack(Items.IRON_BLOCK))).findFirst().orElseThrow().count();
     }
 
     @GameTest(template = "empty")
     public static void compressorRecipeReachesClients(GameTestHelper helper) {
-        CompressorRecipe recipe = helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get()).get(0).value();
+        CompressorRecipe recipe = helper.getLevel().recipeAccess().recipeMap().byType(Reforge.COMPRESSING.get()).iterator().next().value();
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
         Reforge.COMPRESSING_SERIALIZER.get().streamCodec().encode(buffer, recipe);
         CompressorRecipe received = Reforge.COMPRESSING_SERIALIZER.get().streamCodec().decode(buffer);
         helper.assertTrue(received.count() == recipe.count() && ItemStack.matches(received.result(), recipe.result())
-                && received.ingredient().test(recipe.ingredient().getItems()[0]) && buffer.readableBytes() == 0, "recipe changed on the way");
+                && received.ingredient().test(new ItemStack(recipe.ingredient().items().findFirst().orElseThrow())) && buffer.readableBytes() == 0, "recipe changed on the way");
         helper.succeed();
     }
 
     /** Starting from vanilla items, every item of ours can be made, and nothing needs itself. */
     @GameTest(template = "empty")
     public static void everythingCanBeMadeInSurvival(GameTestHelper helper) {
-        List<Recipe<?>> recipes = helper.getLevel().getRecipeManager().getRecipes().stream()
-                .filter(recipe -> recipe.id().getNamespace().equals(Reforge.MOD_ID)).<Recipe<?>>map(RecipeHolder::value).toList();
+        List<Recipe<?>> recipes = helper.getLevel().recipeAccess().getRecipes().stream()
+                .filter(recipe -> recipe.id().location().getNamespace().equals(Reforge.MOD_ID)).<Recipe<?>>map(RecipeHolder::value).toList();
         Set<Item> obtainable = new HashSet<>();
         boolean foundMore = true;
         while (foundMore) {
             foundMore = false;
             for (Recipe<?> recipe : recipes) {
                 Stream<Ingredient> ingredients = recipe instanceof CompressorRecipe compressing
-                        ? Stream.of(compressing.ingredient()) : recipe.getIngredients().stream().filter(ingredient -> !ingredient.isEmpty());
+                        ? Stream.of(compressing.ingredient()) : recipe.placementInfo().ingredients().stream();
                 boolean compressorMissing = recipe instanceof CompressorRecipe && !obtainable.contains(Reforge.COMPRESSOR.get().asItem());
-                if (!compressorMissing && ingredients.allMatch(ingredient -> Stream.of(ingredient.getItems())
-                        .anyMatch(stack -> isVanilla(stack.getItem()) || obtainable.contains(stack.getItem())))) {
-                    foundMore |= obtainable.add(recipe.getResultItem(helper.getLevel().registryAccess()).getItem());
+                if (!compressorMissing && ingredients.allMatch(ingredient -> ingredient.items()
+                        .anyMatch(item -> isVanilla(item.value()) || obtainable.contains(item.value())))) {
+                    foundMore |= obtainable.add(resultOf(helper, recipe).getItem());
                 }
             }
             if (obtainable.contains(Reforge.NEUTRON_COLLECTOR.get().asItem())) {
@@ -187,6 +190,12 @@ public class MachineTests {
             helper.assertTrue(item == Reforge.MATTER_CLUSTER || obtainable.contains(item.get()), item.getId() + " cannot be made");
         }
         helper.succeed();
+    }
+
+    /** None of our crafting recipes care about what exactly was put in. */
+    private static ItemStack resultOf(GameTestHelper helper, Recipe<?> recipe) {
+        return recipe instanceof CompressorRecipe compressing ? compressing.result()
+                : ((CraftingRecipe) recipe).assemble(CraftingInput.EMPTY, helper.getLevel().registryAccess());
     }
 
     private static boolean isVanilla(Item item) {

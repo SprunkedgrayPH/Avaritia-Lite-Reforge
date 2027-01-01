@@ -1,5 +1,7 @@
 package reforge.test;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -28,7 +30,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -56,7 +57,7 @@ public class ArmorAndVoidTests {
         // Fake players shrug off all damage, which would hide whether the armor works.
         FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester")) {
             @Override
-            public boolean isInvulnerableTo(DamageSource source) {
+            public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
                 return false;
             }
         };
@@ -121,6 +122,8 @@ public class ArmorAndVoidTests {
     private static ServerPlayer joinedPlayer(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"), ClientInformation.createDefault());
+        // The game spares players whose world is still loading.
+        player.setClientLoaded(true);
         // Minecraft's own mock player has no channel, which Forge needs.
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
@@ -323,7 +326,7 @@ public class ArmorAndVoidTests {
 
     private static void wearEverything(ServerPlayer player) {
         for (Supplier<Item> piece : List.of(Reforge.INFINITY_HELMET, Reforge.INFINITY_BREASTPLATE, Reforge.INFINITY_LEGGINGS, Reforge.INFINITY_BOOTS)) {
-            player.setItemSlot(((ArmorItem) piece.get()).getEquipmentSlot(), new ItemStack(piece.get()));
+            player.setItemSlot(piece.get().components().get(DataComponents.EQUIPPABLE).slot(), new ItemStack(piece.get()));
         }
     }
 
@@ -331,7 +334,7 @@ public class ArmorAndVoidTests {
     public static void fullSetStopsEverythingButTheSword(GameTestHelper helper) {
         ServerPlayer player = survivor(helper);
         wearEverything(player);
-        helper.assertFalse(player.hurt(player.damageSources().fellOutOfWorld(), 1000.0F), "the void hurt a full set");
+        helper.assertFalse(player.hurtServer(helper.getLevel(), player.damageSources().fellOutOfWorld(), 1000.0F), "the void hurt a full set");
         player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
         helper.assertFalse(InfinityArmorItem.hasFullSet(player), "three pieces count as a full set");
         helper.succeed();

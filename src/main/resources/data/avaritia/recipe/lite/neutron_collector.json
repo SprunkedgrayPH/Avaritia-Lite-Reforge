@@ -14,18 +14,10 @@
     "IIIII"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_block"
-    },
-    "Q": {
-      "item": "minecraft:quartz_block"
-    },
-    "R": {
-      "item": "minecraft:redstone_block"
-    },
-    "L": {
-      "item": "avaritia:diamond_lattice"
-    }
+    "I": "minecraft:iron_block",
+    "Q": "minecraft:quartz_block",
+    "R": "minecraft:redstone_block",
+    "L": "avaritia:diamond_lattice"
   },
   "result": {
     "id": "avaritia:neutron_collector",

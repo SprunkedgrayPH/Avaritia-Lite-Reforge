@@ -1,6 +1,7 @@
 package reforge;
 
 
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.core.component.DataComponents;
@@ -10,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +21,7 @@ import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.entity.PartEntity;
@@ -37,7 +38,7 @@ public class InfinitySwordItem extends SwordItem {
     private static final float DAMAGE_TO_INFINITY_ARMOR = 4.0F;
 
     public InfinitySwordItem(Properties properties) {
-        super(InfinityTier.INSTANCE, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)).attributes(createAttributes(InfinityTier.INSTANCE, 3, -2.4F)));
+        super(InfinityTier.MATERIAL, 3, -2.4F, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)));
     }
 
     @Override
@@ -46,29 +47,29 @@ public class InfinitySwordItem extends SwordItem {
         if (!(target instanceof LivingEntity victim)) {
             return false;
         }
-        if (!player.level().isClientSide) {
-            kill(player, victim);
+        if (player.level() instanceof ServerLevel level) {
+            kill(level, player, victim);
         }
         return true;
     }
 
-    private static void kill(Player player, LivingEntity victim) {
+    private static void kill(ServerLevel level, Player player, LivingEntity victim) {
         if (victim instanceof Player other && (other.isSpectator() || !player.canHarmPlayer(other))) {
             return;
         }
         DamageSource source = new InfinityDamageSource(
-                player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE), player);
+                level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DAMAGE_TYPE), player);
         // The fallback below would override mods that protect players or areas by refusing damage, so ask them first.
         if (CommonHooks.onEntityIncomingDamage(victim, new DamageContainer(source, Float.MAX_VALUE))) {
             return;
         }
         victim.invulnerableTime = 0;
         if (victim instanceof Player && InfinityArmorItem.hasFullSet(victim)) {
-            victim.hurt(source, DAMAGE_TO_INFINITY_ARMOR);
+            victim.hurtServer(level, source, DAMAGE_TO_INFINITY_ARMOR);
             return;
         }
         boolean wasGod = victim instanceof Player other && other.isCreative() && other.isAlive();
-        victim.hurt(source, Float.MAX_VALUE);
+        victim.hurtServer(level, source, Float.MAX_VALUE);
 
         // A killed dragon keeps 1 health while it flies off to die, so it only looks alive.
         boolean dragonIsDying = victim instanceof EnderDragon dragon
@@ -83,14 +84,14 @@ public class InfinitySwordItem extends SwordItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         player.startUsingItem(hand);
-        return InteractionResultHolder.consume(player.getItemInHand(hand));
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.BLOCK;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.BLOCK;
     }
 
     @Override

@@ -6,7 +6,7 @@ import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.ToolMaterial;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,7 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 @EventBusSubscriber(modid = Reforge.MOD_ID)
 public class SkullfireSwordItem extends SwordItem {
     public SkullfireSwordItem(Properties properties) {
-        super(Tiers.DIAMOND, properties.attributes(createAttributes(Tiers.DIAMOND, 4, -2.4F)));
+        super(ToolMaterial.DIAMOND, 4, -2.4F, properties);
     }
 
     @Override

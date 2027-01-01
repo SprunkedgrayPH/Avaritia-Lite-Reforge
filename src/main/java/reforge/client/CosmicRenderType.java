@@ -1,5 +1,6 @@
 package reforge.client;
 
+import net.minecraft.util.TriState;
 import java.util.function.Function;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -18,7 +19,7 @@ abstract class CosmicRenderType extends RenderType {
     static final Function<ResourceLocation, RenderType> COSMIC = Util.memoize(mask ->
             create(Reforge.MOD_ID + ":cosmic", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 256, false, false,
                     CompositeState.builder()
-                            .setShaderState(new ShaderStateShard(() -> CosmicRenderer.shader))
+                            .setShaderState(new ShaderStateShard(Cosmic.SHADER))
                             .setTextureState(MultiTextureStateShard.builder().add(mask, false, false).add(STARS, false, false).build())
                             .setCullState(NO_CULL)
                             .setDepthTestState(LEQUAL_DEPTH_TEST)
@@ -32,7 +33,7 @@ abstract class CosmicRenderType extends RenderType {
             create(Reforge.MOD_ID + ":glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true,
                     CompositeState.builder()
                             .setShaderState(RENDERTYPE_EYES_SHADER)
-                            .setTextureState(new TextureStateShard(texture, false, false))
+                            .setTextureState(new TextureStateShard(texture, TriState.FALSE, false))
                             .setCullState(NO_CULL)
                             .setTransparencyState(LIGHTNING_TRANSPARENCY)
                             .setWriteMaskState(COLOR_WRITE)

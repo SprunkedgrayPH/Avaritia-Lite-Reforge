@@ -1,5 +1,6 @@
 package reforge.test;
 
+import java.util.Set;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -49,13 +50,16 @@ public class Screenshots {
         if (!started && minecraft.screen instanceof TitleScreen) {
             started = true;
             minecraft.options.pauseOnLostFocus = false;
-            LevelSettings settings = new LevelSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+            LevelSettings settings = new LevelSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
             minecraft.createWorldOpenFlows().createFreshLevel("screenshots-" + System.currentTimeMillis(), settings, new WorldOptions(1L, false, false),
-                    registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), minecraft.screen);
+                    registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), minecraft.screen);
         }
         if (minecraft.player == null || minecraft.getSingleplayerServer() == null) {
             return;
         }
+        // So that nothing covers the pictures.
+        minecraft.getToastManager().clear();
+        minecraft.gui.getChat().clearMessages(true);
         switch (ticks++) {
             case 40 -> onServer(player -> {
                 List<Supplier<? extends Item>> items = List.copyOf(Reforge.ITEMS.getEntries());
@@ -73,7 +77,7 @@ public class Screenshots {
                 player.level().setBlockAndUpdate(pos.west(2), Reforge.INFINITY_BLOCK.get().defaultBlockState());
                 player.level().setBlockAndUpdate(pos.above(), Reforge.COMPRESSOR.get().defaultBlockState());
                 player.level().setBlockAndUpdate(pos.east().above(), Reforge.NEUTRON_COLLECTOR.get().defaultBlockState());
-                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 25.0F);
+                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), Set.of(), 0.0F, 25.0F, true);
             });
             case 100 -> save(minecraft, "1-hand.png");
             case 105 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -108,12 +112,12 @@ public class Screenshots {
                     player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
                     player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
                     player.serverLevel().setDayTime(14000L);
-                    player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
+                    player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), Set.of(), 0.0F, 0.0F, true);
                 });
             }
             case 250 -> save(minecraft, "7-armor.png");
             case 252 -> {
-                onServer(player -> player.teleportTo(player.serverLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, 180.0F, 0.0F));
+                onServer(player -> player.teleportTo(player.serverLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, Set.of(), 180.0F, 0.0F, true));
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
             case 256 -> {
@@ -134,7 +138,7 @@ public class Screenshots {
             case 316 -> minecraft.options.keyUse.setDown(false);
             case 320 -> onServer(player -> {
                 player.serverLevel().getEntitiesOfClass(GapingVoid.class, player.getBoundingBox().inflate(40.0)).forEach(GapingVoid::discard);
-                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ() - 40.0, 180.0F, 5.0F);
+                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ() - 40.0, Set.of(), 180.0F, 5.0F, true);
                 PetBlackHole pet = new PetBlackHole(player);
                 pet.feed(300);
                 player.level().addFreshEntity(pet);

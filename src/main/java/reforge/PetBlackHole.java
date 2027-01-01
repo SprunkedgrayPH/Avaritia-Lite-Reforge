@@ -26,7 +26,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -176,10 +176,10 @@ public class PetBlackHole extends Entity implements BlackHole {
             return;
         }
         towardsSingularity += amount;
-        if (towardsSingularity >= FOOD_PER_SINGULARITY) {
+        if (towardsSingularity >= FOOD_PER_SINGULARITY && level() instanceof ServerLevel serverLevel) {
             towardsSingularity -= FOOD_PER_SINGULARITY;
             List<Supplier<Item>> singularities = List.copyOf(Reforge.SINGULARITIES.values());
-            spawnAtLocation(new ItemStack(singularities.get(random.nextInt(singularities.size())).get()));
+            spawnAtLocation(serverLevel, new ItemStack(singularities.get(random.nextInt(singularities.size())).get()));
             playSound(SoundEvents.PLAYER_LEVELUP, 0.6F, 1.5F);
         }
     }
@@ -244,7 +244,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         ServerLevel oldLevel = player.server.getLevel(event.getFrom());
         for (PetBlackHole pet : oldLevel.getEntities(Reforge.PET_BLACK_HOLE_ENTITY.get(), pet -> player.getUUID().equals(pet.owner))) {
             Vec3 place = pet.restingPlace(player);
-            pet.teleportTo(player.serverLevel(), place.x, place.y, place.z, RelativeMovement.ALL, 0.0F, 0.0F);
+            pet.teleportTo(player.serverLevel(), place.x, place.y, place.z, Relative.ALL, 0.0F, 0.0F, false);
         }
     }
 
@@ -292,7 +292,7 @@ public class PetBlackHole extends Entity implements BlackHole {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         return false;
     }
 

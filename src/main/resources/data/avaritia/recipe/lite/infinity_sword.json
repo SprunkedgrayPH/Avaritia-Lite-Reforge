@@ -18,18 +18,10 @@
     "XN       "
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "D": {
-      "item": "avaritia:crystal_matrix_ingot"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    },
-    "X": {
-      "item": "avaritia:infinity_catalyst"
-    }
+    "I": "avaritia:infinity_ingot",
+    "D": "avaritia:crystal_matrix_ingot",
+    "N": "avaritia:neutronium_ingot",
+    "X": "avaritia:infinity_catalyst"
   },
   "result": {
     "id": "avaritia:infinity_sword",

@@ -1,5 +1,8 @@
 package reforge.test;
 
+import java.util.Optional;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.CraftingInput;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -85,7 +88,7 @@ public class ToolTests {
 
     private static void startMining(GameTestHelper helper, ServerPlayer player, BlockPos relativePos) {
         player.gameMode.handleBlockBreakAction(helper.absolutePos(relativePos),
-                ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP, helper.getLevel().getMaxBuildHeight(), 0);
+                ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP, helper.getLevel().getMaxY(), 0);
     }
 
     private static int amountOf(ItemStack cluster, Item item) {
@@ -153,7 +156,7 @@ public class ToolTests {
         blocking.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
         blocking.getMainHandItem().use(helper.getLevel(), blocking, InteractionHand.MAIN_HAND);
         attacker.attack(blocking);
-        blocking.hurt(helper.getLevel().damageSources().lava(), 5.0F);
+        blocking.hurtServer(helper.getLevel(), helper.getLevel().damageSources().lava(), 5.0F);
         helper.assertTrue(blocking.getHealth() == blocking.getMaxHealth(), "the block let something through");
         blocking.stopUsingItem();
         attacker.attack(blocking);
@@ -510,20 +513,20 @@ public class ToolTests {
         ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) helper.getBlockEntity(CENTER);
         ServerPlayer player = playerHolding(helper, Items.AIR);
         int crafted = 0;
-        for (RecipeHolder<CraftingRecipe> recipe : helper.getLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            if (!recipe.id().getNamespace().equals(Reforge.MOD_ID) || !(recipe.value() instanceof ShapedRecipe shaped)) {
+        for (RecipeHolder<CraftingRecipe> recipe : helper.getLevel().recipeAccess().recipeMap().byType(RecipeType.CRAFTING)) {
+            if (!recipe.id().location().getNamespace().equals(Reforge.MOD_ID) || !(recipe.value() instanceof ShapedRecipe shaped)) {
                 continue;
             }
             player.getInventory().clearContent();
             ExtremeTableMenu menu = (ExtremeTableMenu) table.createMenu(1, player.getInventory(), player);
             for (int index = 0; index < shaped.getIngredients().size(); index++) {
-                ItemStack[] options = shaped.getIngredients().get(index).getItems();
-                if (options.length > 0) {
+                Optional<Ingredient> ingredient = shaped.getIngredients().get(index);
+                if (ingredient.isPresent()) {
                     int slot = 1 + index % shaped.getWidth() + index / shaped.getWidth() * ExtremeTableMenu.GRID_SIZE;
-                    menu.getSlot(slot).set(options[0].copyWithCount(1));
+                    menu.getSlot(slot).set(new ItemStack(ingredient.get().items().findFirst().orElseThrow()));
                 }
             }
-            ItemStack expected = shaped.getResultItem(helper.getLevel().registryAccess());
+            ItemStack expected = shaped.assemble(CraftingInput.EMPTY, helper.getLevel().registryAccess());
             helper.assertTrue(menu.getSlot(0).getItem().is(expected.getItem()), recipe.id() + " gave " + menu.getSlot(0).getItem());
             menu.quickMoveStack(player, 0);
             helper.assertTrue(player.getInventory().countItem(expected.getItem()) == expected.getCount(), recipe.id() + " was not collected");

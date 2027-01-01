@@ -18,18 +18,10 @@
     "   II    "
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "W": {
-      "item": "minecraft:string"
-    },
-    "X": {
-      "item": "avaritia:crystal_matrix"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    }
+    "I": "avaritia:infinity_ingot",
+    "W": "minecraft:string",
+    "X": "avaritia:crystal_matrix",
+    "N": "avaritia:neutronium_ingot"
   },
   "result": {
     "id": "avaritia:infinity_bow",

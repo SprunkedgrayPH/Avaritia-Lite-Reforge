@@ -1,5 +1,12 @@
 package reforge;
 
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
+import net.minecraft.world.item.crafting.PlacementInfo;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import java.util.List;
 import java.util.Optional;
 
 import com.mojang.serialization.Codec;
@@ -19,7 +26,16 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 
 /** So many of one ingredient make one result. */
+@EventBusSubscriber(modid = Reforge.MOD_ID)
 public record CompressorRecipe(Ingredient ingredient, int count, ItemStack result) implements Recipe<SingleRecipeInput> {
+    /** Players' games are only told about recipes on request. The machine's screen needs these to know what fits. */
+    public static List<CompressorRecipe> onClient = List.of();
+
+    @SubscribeEvent
+    public static void sendToClients(OnDatapackSyncEvent event) {
+        event.sendRecipes(Reforge.COMPRESSING.get());
+    }
+
     private static CompressorRecipe forCurrentGrind(Ingredient ingredient, int count, Optional<Integer> liteCount, ItemStack result) {
         return new CompressorRecipe(ingredient, Grind.current() == Grind.LITE ? liteCount.orElse(count) : count, result);
     }
@@ -35,26 +51,26 @@ public record CompressorRecipe(Ingredient ingredient, int count, ItemStack resul
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return true;
-    }
-
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        return result;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<CompressorRecipe> getSerializer() {
         return Reforge.COMPRESSING_SERIALIZER.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<CompressorRecipe> getType() {
         return Reforge.COMPRESSING.get();
     }
 
-    /** Keeps it out of the vanilla recipe book, which has no page for it. */
+    /** The next three keep it out of the vanilla recipe book, which has no page for it. */
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
+    }
+
     @Override
     public boolean isSpecial() {
         return true;
@@ -62,7 +78,7 @@ public record CompressorRecipe(Ingredient ingredient, int count, ItemStack resul
 
     public static class Serializer implements RecipeSerializer<CompressorRecipe> {
         private static final MapCodec<CompressorRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(CompressorRecipe::ingredient),
+                Ingredient.CODEC.fieldOf("ingredient").forGetter(CompressorRecipe::ingredient),
                 Codec.INT.fieldOf("count").forGetter(CompressorRecipe::count),
                 Codec.INT.optionalFieldOf("lite_count").forGetter(recipe -> Optional.empty()),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(CompressorRecipe::result)).apply(instance, CompressorRecipe::forCurrentGrind));

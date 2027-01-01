@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/neutronium_nugget",
+    "picture": "avaritia:item/neutronium_nugget_base",
+    "halo": {
+      "texture": "avaritia:item/halonoise",
+      "color": 1308622847,
+      "size": 8
+    }
+  }
+}
