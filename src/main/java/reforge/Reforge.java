@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -21,7 +20,6 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -31,9 +29,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.Material;
 import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
+import net.minecraftforge.event.CreativeModeTabEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -54,7 +54,6 @@ public class Reforge {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, MOD_ID);
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES = DeferredRegister.create(ForgeRegistries.RECIPE_TYPES, MOD_ID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
-    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
     private static final DeferredRegister<Codec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MOD_ID);
@@ -65,13 +64,13 @@ public class Reforge {
     public static final RegistryObject<Block> COMPRESSED_CRAFTING_TABLE = block("compressed_crafting_table", 4.0F, SoundType.WOOD);
     public static final RegistryObject<Block> DOUBLE_COMPRESSED_CRAFTING_TABLE = block("double_compressed_crafting_table", 8.0F, SoundType.WOOD);
     public static final RegistryObject<Block> EXTREME_CRAFTING_TABLE = blockWithItem("extreme_crafting_table",
-            () -> new ExtremeTableBlock(BlockBehaviour.Properties.of().strength(20.0F, 1200.0F).sound(SoundType.GLASS)));
+            () -> new ExtremeTableBlock(BlockBehaviour.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.GLASS)));
 
     // Machines
     public static final RegistryObject<Block> NEUTRON_COLLECTOR = blockWithItem("neutron_collector",
-            () -> new MachineBlock(BlockBehaviour.Properties.of().strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.NEUTRON_COLLECTOR_ENTITY.get()));
+            () -> new MachineBlock(BlockBehaviour.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.NEUTRON_COLLECTOR_ENTITY.get()));
     public static final RegistryObject<Block> COMPRESSOR = blockWithItem("neutronium_compressor",
-            () -> new MachineBlock(BlockBehaviour.Properties.of().strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.COMPRESSOR_ENTITY.get()));
+            () -> new MachineBlock(BlockBehaviour.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.COMPRESSOR_ENTITY.get()));
 
     // Material blocks
     public static final RegistryObject<Block> CRYSTAL_MATRIX = block("crystal_matrix", 20.0F, SoundType.GLASS);
@@ -149,14 +148,6 @@ public class Reforge {
             () -> RecipeType.simple(new ResourceLocation(MOD_ID, "compressing")));
     public static final RegistryObject<RecipeSerializer<CompressorRecipe>> COMPRESSING_SERIALIZER = RECIPE_SERIALIZERS.register("compressing", CompressorRecipe.Serializer::new);
 
-    public static final RegistryObject<CreativeModeTab> TAB = CREATIVE_TABS.register("main", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.avaritia"))
-            .icon(() -> INFINITY_CATALYST.get().getDefaultInstance())
-            .displayItems((parameters, output) -> ITEMS.getEntries().stream()
-                    .filter(item -> item != MATTER_CLUSTER)
-                    .forEach(item -> output.accept(item.get().getDefaultInstance())))
-            .build());
-
     public Reforge(FMLJavaModLoadingContext context) {
         // Lets ordinary shaped recipes be up to 9x9. The big ones only fit in the Extreme Crafting Table.
         ShapedRecipe.setCraftingSize(ExtremeTableMenu.GRID_SIZE, ExtremeTableMenu.GRID_SIZE);
@@ -164,8 +155,17 @@ public class Reforge {
         context.registerConfig(ModConfig.Type.COMMON, Grind.CONFIG);
         LOOT_MODIFIERS.register("world_breaker_luck", () -> WorldBreakerLuck.CODEC);
         IEventBus modEventBus = context.getModEventBus();
-        List.of(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_TYPES, RECIPE_SERIALIZERS, CREATIVE_TABS, LOOT_MODIFIERS).forEach(register -> register.register(modEventBus));
-        OldWorlds.register(modEventBus);
+        List.of(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_TYPES, RECIPE_SERIALIZERS, LOOT_MODIFIERS).forEach(register -> register.register(modEventBus));
+        modEventBus.addListener(Reforge::registerTab);
+    }
+
+    private static void registerTab(CreativeModeTabEvent.Register event) {
+        event.registerCreativeModeTab(new ResourceLocation(MOD_ID, "main"), builder -> builder
+                .title(Component.translatable("itemGroup.avaritia"))
+                .icon(() -> INFINITY_CATALYST.get().getDefaultInstance())
+                .displayItems((parameters, output) -> ITEMS.getEntries().stream()
+                        .filter(item -> item != MATTER_CLUSTER)
+                        .forEach(item -> output.accept(item.get().getDefaultInstance()))));
     }
 
     private static Item.Properties infinity() {
@@ -194,7 +194,7 @@ public class Reforge {
     }
 
     private static RegistryObject<Block> block(String name, float hardness, SoundType sound) {
-        return blockWithItem(name, () -> new Block(BlockBehaviour.Properties.of().strength(hardness, hardness * 20.0F).sound(sound)));
+        return blockWithItem(name, () -> new Block(BlockBehaviour.Properties.of(Material.METAL).strength(hardness, hardness * 20.0F).sound(sound)));
     }
 
     private static RegistryObject<Block> blockWithItem(String name, Supplier<Block> supplier) {

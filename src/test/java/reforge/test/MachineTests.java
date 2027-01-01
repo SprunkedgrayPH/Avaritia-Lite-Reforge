@@ -106,12 +106,12 @@ public class MachineTests {
     public static void compressorKeepsToOneMaterialAndLosesNothing(GameTestHelper helper) {
         BlockEntity compressor = place(helper, Reforge.COMPRESSOR.get());
         IItemHandler slots = automation(compressor);
-        helper.assertFalse(slots.insertItem(INPUT, new ItemStack(Items.DIRT), false).isEmpty(), "took dirt");
-        helper.assertFalse(slots.insertItem(OUTPUT, new ItemStack(Items.IRON_BLOCK), false).isEmpty(), "filled the output");
+        helper.assertTrue(!(slots.insertItem(INPUT, new ItemStack(Items.DIRT), false).isEmpty()), "took dirt");
+        helper.assertTrue(!(slots.insertItem(OUTPUT, new ItemStack(Items.IRON_BLOCK), false).isEmpty()), "filled the output");
         slots.insertItem(INPUT, new ItemStack(Items.IRON_BLOCK, 40), false);
         helper.assertTrue(slots.extractItem(INPUT, 1, false).isEmpty(), "a hopper can steal the input");
         run(compressor, 1);
-        helper.assertFalse(slots.insertItem(INPUT, new ItemStack(Items.GOLD_BLOCK), false).isEmpty(), "mixed materials");
+        helper.assertTrue(!(slots.insertItem(INPUT, new ItemStack(Items.GOLD_BLOCK), false).isEmpty()), "mixed materials");
 
         CompressorBlockEntity reloaded = new CompressorBlockEntity(compressor.getBlockPos(), compressor.getBlockState());
         reloaded.load(compressor.saveWithoutMetadata());

@@ -52,7 +52,7 @@ public class MachineMenu extends AbstractContainerMenu {
         return new MachineMenu(type, id, inventory, null, new ItemStackHandler(slots) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return slot == MachineBlockEntity.INPUT && CompressorBlockEntity.findRecipe(inventory.player.level(), stack).isPresent();
+                return slot == MachineBlockEntity.INPUT && CompressorBlockEntity.findRecipe(inventory.player.level, stack).isPresent();
             }
         }, new SimpleContainerData(3));
     }

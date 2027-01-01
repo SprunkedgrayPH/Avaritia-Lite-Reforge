@@ -8,6 +8,10 @@ import java.util.function.Consumer;
 import com.mojang.authlib.GameProfile;
 
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.File;
+import java.lang.reflect.Field;
+import net.minecraft.server.players.GameProfileCache;
+import net.minecraft.server.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -122,6 +126,7 @@ public class ArmorAndVoidTests {
         // Minecraft's own mock player has no channel, which Forge needs.
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
+        giveProfileCache(server);
         server.getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(GameType.SURVIVAL);
         Vec3 position = helper.absoluteVec(new Vec3(8.5, 9.0, 8.5));
@@ -219,11 +224,11 @@ public class ArmorAndVoidTests {
             given.tick(player, () -> { });
             helmet.onArmorTick(helper.getLevel(), player);
             given = player.getEffect(MobEffects.NIGHT_VISION);
-            helper.assertFalse(given.endsWithin(200), "night vision flickers");
+            helper.assertTrue(!(given.endsWithin(200)), "night vision flickers");
         }
         player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
-        helper.assertFalse(player.hasEffect(MobEffects.NIGHT_VISION), "night vision stayed without the helmet");
+        helper.assertTrue(!(player.hasEffect(MobEffects.NIGHT_VISION)), "night vision stayed without the helmet");
 
         player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 3600));
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
@@ -232,6 +237,25 @@ public class ArmorAndVoidTests {
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
         helper.assertTrue(player.hasEffect(MobEffects.NIGHT_VISION), "the helmet took a potion's effect away");
         helper.succeed();
+    }
+
+    /** This version's test server has none, and can't let a player join without one. */
+    private static void giveProfileCache(MinecraftServer server) {
+        if (server.getProfileCache() != null) {
+            return;
+        }
+        try {
+            for (Field field : MinecraftServer.class.getDeclaredFields()) {
+                if (field.getType() == Services.class) {
+                    field.setAccessible(true);
+                    Services old = (Services) field.get(server);
+                    field.set(server, new Services(old.sessionService(), old.serviceSignatureValidator(), old.profileRepository(),
+                            new GameProfileCache((names, agent, callback) -> { }, new File("usercache.json"))));
+                }
+            }
+        } catch (IllegalAccessException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
     private static PetBlackHole letOut(GameTestHelper helper, ServerPlayer owner) {
@@ -289,7 +313,7 @@ public class ArmorAndVoidTests {
         for (int pat = 0; pat < 5; pat++) {
             pet.interact(owner, InteractionHand.MAIN_HAND);
         }
-        helper.assertFalse(pet.isCollapsing(), "petting did not calm it");
+        helper.assertTrue(!(pet.isCollapsing()), "petting did not calm it");
 
         int mass = pet.mass();
         owner.setShiftKeyDown(true);
@@ -329,9 +353,9 @@ public class ArmorAndVoidTests {
     public static void fullSetStopsEverythingButTheSword(GameTestHelper helper) {
         ServerPlayer player = survivor(helper);
         wearEverything(player);
-        helper.assertFalse(player.hurt(player.damageSources().fellOutOfWorld(), 1000.0F), "the void hurt a full set");
+        helper.assertTrue(!(player.hurt(player.damageSources().outOfWorld(), 1000.0F)), "the void hurt a full set");
         player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
-        helper.assertFalse(InfinityArmorItem.hasFullSet(player), "three pieces count as a full set");
+        helper.assertTrue(!(InfinityArmorItem.hasFullSet(player)), "three pieces count as a full set");
         helper.succeed();
     }
 
@@ -353,7 +377,7 @@ public class ArmorAndVoidTests {
         helper.assertTrue(player.getAbilities().mayfly, "no flight");
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
-        helper.assertFalse(player.getAbilities().mayfly, "flight stayed after taking the breastplate off");
+        helper.assertTrue(!(player.getAbilities().mayfly), "flight stayed after taking the breastplate off");
         helper.succeed();
     }
 

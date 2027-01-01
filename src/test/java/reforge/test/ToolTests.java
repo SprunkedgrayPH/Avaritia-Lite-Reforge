@@ -272,7 +272,7 @@ public class ToolTests {
 
         List<ItemStack> lots = Collections.nCopies(63, new ItemStack(Items.DIRT, 64));
         ItemStack donor = MatterClusterItem.bundle(lots).get(0);
-        helper.assertFalse(MatterClusterItem.pour(donor, carried), "a cluster was overfilled");
+        helper.assertTrue(!(MatterClusterItem.pour(donor, carried)), "a cluster was overfilled");
         helper.assertTrue(MatterClusterItem.countItems(carried) == MatterClusterItem.FULL_LOOK
                 && MatterClusterItem.countItems(donor) == 63 * 64 + 133 - MatterClusterItem.FULL_LOOK, "a full cluster lost items");
         helper.succeed();
@@ -289,7 +289,7 @@ public class ToolTests {
         MinecraftForge.EVENT_BUS.addListener(protection);
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(zombie);
         MinecraftForge.EVENT_BUS.unregister(protection);
-        helper.assertFalse(zombie.isDeadOrDying(), "protected zombie died");
+        helper.assertTrue(!(zombie.isDeadOrDying()), "protected zombie died");
         helper.succeed();
     }
 
@@ -520,7 +520,7 @@ public class ToolTests {
                 helper.assertTrue(player.getInventory().items.stream().anyMatch(stack -> stack.getEnchantmentLevel(Enchantments.BLOCK_FORTUNE) == 10), "crafted without Fortune X");
             }
             for (int slot = 1; slot <= 81; slot++) {
-                helper.assertFalse(menu.getSlot(slot).hasItem(), recipe.getId() + " left ingredients behind");
+                helper.assertTrue(!(menu.getSlot(slot).hasItem()), recipe.getId() + " left ingredients behind");
             }
             crafted++;
         }
@@ -583,7 +583,7 @@ public class ToolTests {
         GameRules.BooleanValue limited = helper.getLevel().getGameRules().getRule(GameRules.RULE_LIMITED_CRAFTING);
         limited.set(true, helper.getLevel().getServer());
         try {
-            helper.assertFalse(((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(0).hasItem(), "gave a locked recipe");
+            helper.assertTrue(!(((ExtremeTableMenu) table.createMenu(1, player.getInventory(), player)).getSlot(0).hasItem()), "gave a locked recipe");
         } finally {
             limited.set(false, helper.getLevel().getServer());
         }

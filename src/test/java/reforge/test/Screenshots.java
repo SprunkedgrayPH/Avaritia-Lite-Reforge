@@ -66,13 +66,13 @@ public class Screenshots {
                 player.getInventory().items.set(13, new ItemStack(Reforge.INFINITY_SWORD.get()));
                 player.getInventory().selected = 0;
                 BlockPos pos = player.blockPosition().south(3);
-                player.level().setBlockAndUpdate(pos, Reforge.EXTREME_CRAFTING_TABLE.get().defaultBlockState());
-                player.level().setBlockAndUpdate(pos.east(), Reforge.CRYSTAL_MATRIX.get().defaultBlockState());
-                player.level().setBlockAndUpdate(pos.west(), Reforge.NEUTRONIUM_BLOCK.get().defaultBlockState());
-                player.level().setBlockAndUpdate(pos.west(2), Reforge.INFINITY_BLOCK.get().defaultBlockState());
-                player.level().setBlockAndUpdate(pos.above(), Reforge.COMPRESSOR.get().defaultBlockState());
-                player.level().setBlockAndUpdate(pos.east().above(), Reforge.NEUTRON_COLLECTOR.get().defaultBlockState());
-                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 25.0F);
+                player.level.setBlockAndUpdate(pos, Reforge.EXTREME_CRAFTING_TABLE.get().defaultBlockState());
+                player.level.setBlockAndUpdate(pos.east(), Reforge.CRYSTAL_MATRIX.get().defaultBlockState());
+                player.level.setBlockAndUpdate(pos.west(), Reforge.NEUTRONIUM_BLOCK.get().defaultBlockState());
+                player.level.setBlockAndUpdate(pos.west(2), Reforge.INFINITY_BLOCK.get().defaultBlockState());
+                player.level.setBlockAndUpdate(pos.above(), Reforge.COMPRESSOR.get().defaultBlockState());
+                player.level.setBlockAndUpdate(pos.east().above(), Reforge.NEUTRON_COLLECTOR.get().defaultBlockState());
+                player.teleportTo(player.getLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 25.0F);
             });
             case 100 -> save(minecraft, "1-hand.png");
             case 105 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -83,7 +83,7 @@ public class Screenshots {
             }
             case 130 -> save(minecraft, "3-inventory.png");
             case 135 -> onServer(player -> {
-                ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) player.level().getBlockEntity(player.blockPosition().south(3));
+                ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) player.level.getBlockEntity(player.blockPosition().south(3));
                 player.openMenu(table);
                 for (int slot = 0; slot < 9; slot++) {
                     player.containerMenu.getSlot(slot + 1).set(new ItemStack(slot % 2 == 0 ? Reforge.INFINITY_INGOT.get() : Reforge.NEUTRONIUM_INGOT.get()));
@@ -91,11 +91,11 @@ public class Screenshots {
             });
             case 150 -> save(minecraft, "4-table.png");
             case 155 -> onServer(player -> {
-                player.openMenu((MachineBlockEntity) player.level().getBlockEntity(player.blockPosition().south(3).above()));
+                player.openMenu((MachineBlockEntity) player.level.getBlockEntity(player.blockPosition().south(3).above()));
                 player.containerMenu.getSlot(1).set(new ItemStack(Items.GOLD_BLOCK, 33));
             });
             case 200 -> save(minecraft, "5-compressor.png");
-            case 205 -> onServer(player -> player.openMenu((MachineBlockEntity) player.level().getBlockEntity(player.blockPosition().south(3).east().above())));
+            case 205 -> onServer(player -> player.openMenu((MachineBlockEntity) player.level.getBlockEntity(player.blockPosition().south(3).east().above())));
             case 220 -> save(minecraft, "6-collector.png");
             case 225 -> {
                 minecraft.setScreen(null);
@@ -106,13 +106,13 @@ public class Screenshots {
                     player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
                     player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
                     player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
-                    player.serverLevel().setDayTime(14000L);
-                    player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
+                    player.getLevel().setDayTime(14000L);
+                    player.teleportTo(player.getLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
                 });
             }
             case 250 -> save(minecraft, "7-armor.png");
             case 252 -> {
-                onServer(player -> player.teleportTo(player.serverLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, 180.0F, 0.0F));
+                onServer(player -> player.teleportTo(player.getLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, 180.0F, 0.0F));
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
             case 256 -> {
@@ -124,19 +124,19 @@ public class Screenshots {
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
                 onServer(player -> {
                     player.getInventory().items.set(0, new ItemStack(Reforge.INFINITY_BOW.get()));
-                    player.serverLevel().setDayTime(6000L);
-                    GapingVoid.open(player.level(), player.position().add(0.0, 1.0, -14.0), null);
+                    player.getLevel().setDayTime(6000L);
+                    GapingVoid.open(player.level, player.position().add(0.0, 1.0, -14.0), null);
                 });
             }
             case 280 -> minecraft.options.keyUse.setDown(true);
             case 313 -> save(minecraft, "9-bow-and-void.png");
             case 316 -> minecraft.options.keyUse.setDown(false);
             case 320 -> onServer(player -> {
-                player.serverLevel().getEntitiesOfClass(GapingVoid.class, player.getBoundingBox().inflate(40.0)).forEach(GapingVoid::discard);
-                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ() - 40.0, 180.0F, 5.0F);
+                player.getLevel().getEntitiesOfClass(GapingVoid.class, player.getBoundingBox().inflate(40.0)).forEach(GapingVoid::discard);
+                player.teleportTo(player.getLevel(), player.getX(), player.getY(), player.getZ() - 40.0, 180.0F, 5.0F);
                 PetBlackHole pet = new PetBlackHole(player);
                 pet.feed(300);
-                player.level().addFreshEntity(pet);
+                player.level.addFreshEntity(pet);
             });
             case 322 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             case 350 -> save(minecraft, "10-pet.png");

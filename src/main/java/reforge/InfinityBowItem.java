@@ -64,7 +64,7 @@ public class InfinityBowItem extends Item {
         Vector3f direction = shooter.getViewVector(1.0F).toVector3f().rotateAxis(degrees * Mth.DEG_TO_RAD, up.x, up.y, up.z);
         arrow.shoot(direction.x, direction.y, direction.z, LAUNCH_SPEED, 1.0F);
         Vec3 motion = shooter.getDeltaMovement();
-        arrow.setDeltaMovement(arrow.getDeltaMovement().add(motion.x, shooter.onGround() ? 0.0 : motion.y, motion.z));
+        arrow.setDeltaMovement(arrow.getDeltaMovement().add(motion.x, shooter.isOnGround() ? 0.0 : motion.y, motion.z));
         level.addFreshEntity(arrow);
     }
 

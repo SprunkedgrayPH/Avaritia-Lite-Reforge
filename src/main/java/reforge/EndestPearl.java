@@ -24,8 +24,8 @@ public class EndestPearl extends ThrowableItemProjectile {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!level().isClientSide) {
-            GapingVoid.open(level(), result.getLocation(), getOwner());
+        if (!level.isClientSide) {
+            GapingVoid.open(level, result.getLocation(), getOwner());
             discard();
         }
     }

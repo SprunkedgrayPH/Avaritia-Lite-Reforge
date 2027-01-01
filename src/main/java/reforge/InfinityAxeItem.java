@@ -35,11 +35,11 @@ public class InfinityAxeItem extends AxeItem {
 
     @Override
     public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
-        if (player.isShiftKeyDown() || !player.level().getBlockState(pos).is(BlockTags.LOGS)) {
+        if (player.isShiftKeyDown() || !player.level.getBlockState(pos).is(BlockTags.LOGS)) {
             return false;
         }
         if (player instanceof ServerPlayer serverPlayer) {
-            AreaMining.mine(stack, pos, findTree(player.level(), pos), serverPlayer, state -> true, drop -> false);
+            AreaMining.mine(stack, pos, findTree(player.level, pos), serverPlayer, state -> true, drop -> false);
         }
         return true;
     }
@@ -57,7 +57,7 @@ public class InfinityAxeItem extends AxeItem {
     }
 
     private static void clear(ItemStack stack, ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         BlockPos center = player.blockPosition();
         Iterable<BlockPos> area = BlockPos.betweenClosed(center.offset(-CLEAR_RANGE, -3, -CLEAR_RANGE),
                 center.offset(CLEAR_RANGE - 1, CLEAR_RANGE * 2 - 4, CLEAR_RANGE - 1));

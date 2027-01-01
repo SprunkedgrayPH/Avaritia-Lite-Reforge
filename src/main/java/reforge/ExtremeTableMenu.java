@@ -13,7 +13,6 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -47,7 +46,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         this.table = table;
         this.player = inventory.player;
         NonNullList<ItemStack> items = table != null ? table.items : NonNullList.withSize(GRID_SIZE * GRID_SIZE, ItemStack.EMPTY);
-        this.grid = new TransientCraftingContainer(this, GRID_SIZE, GRID_SIZE, items);
+        this.grid = new CraftingGrid(this, GRID_SIZE, GRID_SIZE, items);
 
         addSlot(new ResultSlot(player, grid, result, 0, RESULT_X, RESULT_Y));
         for (int row = 0; row < GRID_SIZE; row++) {
@@ -65,7 +64,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         }
         // Not slotsChanged: the client doesn't know this screen yet, so the result can't be sent on its own.
         if (table != null && player instanceof ServerPlayer serverPlayer) {
-            Level level = player.level();
+            Level level = player.level;
             level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level)
                     .filter(recipe -> result.setRecipeUsed(level, serverPlayer, recipe))
                     .map(recipe -> recipe.assemble(grid, level.registryAccess()))
@@ -106,7 +105,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         ItemStack original = stack.copy();
         boolean moved;
         if (index == 0) {
-            stack.getItem().onCraftedBy(stack, player.level(), player);
+            stack.getItem().onCraftedBy(stack, player.level, player);
             moved = moveItemStackTo(stack, GRID_END, INVENTORY_END, true);
             slot.onQuickCraft(stack, original);
         } else if (index < GRID_END) {
@@ -136,7 +135,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         }
 
         static void update(AbstractContainerMenu menu, Player player, CraftingContainer grid, ResultContainer result) {
-            slotChangedCraftingGrid(menu, player.level(), player, grid, result);
+            slotChangedCraftingGrid(menu, player.level, player, grid, result);
         }
     }
 }

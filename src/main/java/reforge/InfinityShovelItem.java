@@ -28,7 +28,7 @@ public class InfinityShovelItem extends ShovelItem {
 
     @Override
     public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
-        if (!AreaMode.isOn(stack) || !canMine(stack, player.level().getBlockState(pos))) {
+        if (!AreaMode.isOn(stack) || !canMine(stack, player.level.getBlockState(pos))) {
             return false;
         }
         if (player instanceof ServerPlayer serverPlayer) {

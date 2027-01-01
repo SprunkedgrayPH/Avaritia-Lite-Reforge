@@ -46,7 +46,7 @@ public class InfinitySwordItem extends SwordItem {
         if (!(target instanceof LivingEntity victim)) {
             return false;
         }
-        if (!player.level().isClientSide) {
+        if (!player.level.isClientSide) {
             kill(player, victim);
         }
         return true;
@@ -57,7 +57,7 @@ public class InfinitySwordItem extends SwordItem {
             return;
         }
         DamageSource source = new InfinityDamageSource(
-                player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE), player);
+                player.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE), player);
         // The fallback below would override mods that protect players or areas by refusing damage, so ask them first.
         boolean allowed = victim instanceof Player
                 ? ForgeHooks.onPlayerAttack(victim, source, Float.MAX_VALUE)

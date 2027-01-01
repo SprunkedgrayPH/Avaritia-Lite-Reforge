@@ -106,7 +106,7 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
         }
         drawStars(MASK, buffers, stars -> renderParts(pose, stars, light, 1.0F, 1.0F, 1.0F, 1.0F));
 
-        long time = wearer.level().getGameTime();
+        long time = wearer.level.getGameTime();
         float glow = (float) Math.pow(Math.sin(time / 10.0) * 0.5 + 0.5, 6) * 0.5F;
         if (slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS) {
             draw(CosmicRenderType.GLOW.apply(EYES), buffers, gems -> renderParts(pose, gems, LightTexture.FULL_BRIGHT, 0.84F, 1.0F, 0.95F, glow));

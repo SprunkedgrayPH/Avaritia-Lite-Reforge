@@ -65,7 +65,7 @@ final class AreaMining {
 
     static void mine(ItemStack tool, BlockPos center, Iterable<BlockPos> positions, ServerPlayer player,
             Predicate<BlockState> canMine, Predicate<ItemStack> isTrash) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         List<ItemStack> drops = new ArrayList<>();
         AABB mined = new AABB(center);
         int totalExperience = 0;

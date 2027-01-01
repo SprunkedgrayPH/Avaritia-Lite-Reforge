@@ -27,7 +27,7 @@ public final class AreaMode {
     /** Flying or falling doesn't slow these tools down. */
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (!event.getEntity().onGround() && isOn(event.getEntity().getMainHandItem())) {
+        if (!event.getEntity().isOnGround() && isOn(event.getEntity().getMainHandItem())) {
             event.setNewSpeed(event.getNewSpeed() * 5.0F);
         }
     }

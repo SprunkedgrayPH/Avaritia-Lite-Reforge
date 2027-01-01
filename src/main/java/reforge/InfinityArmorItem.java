@@ -99,7 +99,7 @@ public class InfinityArmorItem extends ArmorItem {
 
     private static void boost(Player player) {
         boolean flying = player.getAbilities().flying;
-        if (!player.onGround() && !flying && !player.isInWater()) {
+        if (!player.isOnGround() && !flying && !player.isInWater()) {
             return;
         }
         float speed = BOOST * (flying ? 1.1F : 1.0F) * (player.isShiftKeyDown() ? 0.1F : 1.0F);
@@ -115,7 +115,7 @@ public class InfinityArmorItem extends ArmorItem {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
-        if (event.phase != TickEvent.Phase.END || player.level().isClientSide) {
+        if (event.phase != TickEvent.Phase.END || player.level.isClientSide) {
             return;
         }
         if (!isWearing(player, EquipmentSlot.HEAD)) {

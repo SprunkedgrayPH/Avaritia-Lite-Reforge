@@ -86,11 +86,10 @@ public class InfinityPickaxeItem extends PickaxeItem {
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || !(event.getItemStack().getItem() instanceof InfinityPickaxeItem)
-                || event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START
                 || player.isCreative()) {
             return;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
         if (!AreaMining.isUnbreakable(level, pos, state) || !player.canReach(pos, 1.5) || !level.mayInteract(player, pos)) {
@@ -104,7 +103,7 @@ public class InfinityPickaxeItem extends PickaxeItem {
 
     @Override
     public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
-        if (!AreaMode.isOn(stack) || !player.level().getBlockState(pos).is(AreaMining.AREA_MINEABLE)) {
+        if (!AreaMode.isOn(stack) || !player.level.getBlockState(pos).is(AreaMining.AREA_MINEABLE)) {
             return false;
         }
         if (player instanceof ServerPlayer serverPlayer) {

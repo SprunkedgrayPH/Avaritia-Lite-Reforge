@@ -68,7 +68,7 @@ public class GapingVoid extends Entity implements BlackHole {
         int age = entityData.get(AGE);
         double radius = diameterAt(age) / 2.0;
         pull(radius);
-        if (level() instanceof ServerLevel serverLevel) {
+        if (level instanceof ServerLevel serverLevel) {
             if (age >= LIFETIME) {
                 discard();
                 serverLevel.explode(this, damageSources().explosion(this, ownerPlayer(serverLevel)), null, position(), 6.0F, true, Level.ExplosionInteraction.MOB);
@@ -83,14 +83,14 @@ public class GapingVoid extends Entity implements BlackHole {
             for (int count = 0; count < 50; count++) {
                 Vec3 direction = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
                 Vec3 start = position().add(direction.scale(Math.max(0.0, radius - 0.2)));
-                level().addParticle(ParticleTypes.PORTAL, true, start.x, start.y, start.z, direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
+                level.addParticle(ParticleTypes.PORTAL, true, start.x, start.y, start.z, direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
             }
         }
     }
 
     /** Runs on both sides, because a player's own game decides how they move. */
     private void pull(double radius) {
-        for (Entity entity : level().getEntities(this, new AABB(position(), position()).inflate(PULL_RANGE))) {
+        for (Entity entity : level.getEntities(this, new AABB(position(), position()).inflate(PULL_RANGE))) {
             Vec3 toCenter = position().subtract(entity.position());
             double distance = toCenter.length();
             if (distance > PULL_RANGE || distance < 0.01 || entity.isSpectator() || entity instanceof Player player && player.getAbilities().flying && player.isCreative()) {

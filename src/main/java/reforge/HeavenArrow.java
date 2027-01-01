@@ -39,7 +39,7 @@ public class HeavenArrow extends AbstractArrow {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
-        if (!level().isClientSide && !partOfBarrage && !landed) {
+        if (!level.isClientSide && !partOfBarrage && !landed) {
             landed = true;
             for (int count = 0; count < BARRAGE_SIZE; count++) {
                 dropArrow();
@@ -48,7 +48,7 @@ public class HeavenArrow extends AbstractArrow {
     }
 
     private void dropArrow() {
-        HeavenArrow arrow = new HeavenArrow(Reforge.HEAVEN_ARROW.get(), level());
+        HeavenArrow arrow = new HeavenArrow(Reforge.HEAVEN_ARROW.get(), level);
         arrow.partOfBarrage = true;
         arrow.setOwner(getOwner());
         float angle = random.nextFloat() * Mth.TWO_PI;
@@ -57,7 +57,7 @@ public class HeavenArrow extends AbstractArrow {
         float driftAngle = random.nextFloat() * Mth.TWO_PI;
         double drift = random.nextDouble() * 0.35;
         arrow.setDeltaMovement(Mth.sin(driftAngle) * drift, -(random.nextDouble() * 1.85 + 0.15), Mth.cos(driftAngle) * drift);
-        level().addFreshEntity(arrow);
+        level.addFreshEntity(arrow);
     }
 
     @Override

@@ -70,7 +70,7 @@ public class PetBlackHole extends Entity implements BlackHole {
     }
 
     public PetBlackHole(ServerPlayer owner) {
-        this(Reforge.PET_BLACK_HOLE_ENTITY.get(), owner.level());
+        this(Reforge.PET_BLACK_HOLE_ENTITY.get(), owner.level);
         this.owner = owner.getUUID();
         setPos(restingPlace(owner));
     }
@@ -96,10 +96,10 @@ public class PetBlackHole extends Entity implements BlackHole {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel serverLevel)) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             Vec3 direction = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
             Vec3 start = position().add(0.0, centerHeight(1.0F), 0.0).add(direction.scale(diameter(1.0F) / 2.0));
-            level().addParticle(ParticleTypes.PORTAL, start.x, start.y, start.z, direction.x, direction.y, direction.z);
+            level.addParticle(ParticleTypes.PORTAL, start.x, start.y, start.z, direction.x, direction.y, direction.z);
             return;
         }
         // Without its owner around it sleeps, so nothing happens that the owner can't see or stop.
@@ -137,7 +137,7 @@ public class PetBlackHole extends Entity implements BlackHole {
 
     /** Only what the owner threw. Mined blocks, mob loot and everything dropped on death are safe. */
     private void eatThrownItems(Player player) {
-        for (ItemEntity item : level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(PULL_RANGE), item -> item.getOwner() == player)) {
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(PULL_RANGE), item -> item.getOwner() == player)) {
             if (swallow(item)) {
                 item.discard();
                 feed(item.getItem().getCount());
@@ -194,12 +194,12 @@ public class PetBlackHole extends Entity implements BlackHole {
         }
         if (left == 0) {
             discard();
-            GapingVoid.open(level(), center(), player);
+            GapingVoid.open(level, center(), player);
         }
     }
 
     private void tellOwner(String message) {
-        Player player = owner == null ? null : level().getPlayerByUUID(owner);
+        Player player = owner == null ? null : level.getPlayerByUUID(owner);
         if (player != null) {
             player.displayClientMessage(Component.translatable(message), true);
         }
@@ -210,7 +210,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
-        if (level().isClientSide) {
+        if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
         if (!player.getUUID().equals(owner)) {
@@ -228,7 +228,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         }
         fullness = Math.max(0, fullness - RELIEF_PER_PAT);
         Vec3 center = center();
-        ((ServerLevel) level()).sendParticles(ParticleTypes.HEART, center.x, center.y + diameter(1.0F) / 2.0, center.z, 2, 0.2, 0.1, 0.2, 0.0);
+        ((ServerLevel) level).sendParticles(ParticleTypes.HEART, center.x, center.y + diameter(1.0F) / 2.0, center.z, 2, 0.2, 0.1, 0.2, 0.0);
         playSound(SoundEvents.CAT_PURR, 1.0F, 1.5F);
         if (isCollapsing() && fullness <= CALM) {
             entityData.set(COLLAPSING, 0);
@@ -246,7 +246,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         ServerLevel oldLevel = player.server.getLevel(event.getFrom());
         for (PetBlackHole pet : oldLevel.getEntities(Reforge.PET_BLACK_HOLE_ENTITY.get(), pet -> player.getUUID().equals(pet.owner))) {
             Vec3 place = pet.restingPlace(player);
-            pet.teleportTo(player.serverLevel(), place.x, place.y, place.z, RelativeMovement.ALL, 0.0F, 0.0F);
+            pet.teleportTo(player.getLevel(), place.x, place.y, place.z, RelativeMovement.ALL, 0.0F, 0.0F);
         }
     }
 
