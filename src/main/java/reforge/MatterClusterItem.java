@@ -18,8 +18,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /** Holds everything a tool's area mode dug up. Right-click moves it into the inventory. */
+@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 public class MatterClusterItem extends Item {
     private static final String CONTENTS = "Contents";
     private static final String STACK = "Stack";
@@ -93,6 +98,61 @@ public class MatterClusterItem extends Item {
             }
         }
         merged.add(new Entry(drop.copyWithCount(1), drop.getCount()));
+    }
+
+    /** Picked-up clusters top up the ones already carried. */
+    @SubscribeEvent
+    public static void onPickup(EntityItemPickupEvent event) {
+        ItemStack donor = event.getItem().getItem();
+        if (!(donor.getItem() instanceof MatterClusterItem) || read(donor).isEmpty()) {
+            return;
+        }
+        for (ItemStack carried : event.getEntity().getInventory().items) {
+            if (carried.getItem() instanceof MatterClusterItem && !read(carried).isEmpty() && pour(donor, carried)) {
+                donor.setCount(0);
+                event.setResult(Event.Result.ALLOW);
+                return;
+            }
+        }
+    }
+
+    /** Moves what fits from one cluster to another, and tells whether that was everything. */
+    public static boolean pour(ItemStack donor, ItemStack recipient) {
+        int room = FULL_LOOK - countItems(recipient);
+        List<Entry> filled = new ArrayList<>(read(recipient));
+        List<Entry> leftover = new ArrayList<>();
+        int bytes = recipient.getTag().sizeInBytes();
+        for (Entry entry : read(donor)) {
+            int known = -1;
+            for (int index = 0; index < filled.size(); index++) {
+                if (ItemStack.isSameItemSameTags(filled.get(index).stack(), entry.stack())) {
+                    known = index;
+                }
+            }
+            int entryBytes = known >= 0 ? 0 : entry.stack().save(new CompoundTag()).sizeInBytes();
+            boolean fits = known >= 0 || filled.size() < MAX_KINDS && bytes + entryBytes <= MAX_BYTES;
+            int moving = fits ? Math.max(0, Math.min(room, entry.amount())) : 0;
+            if (moving > 0) {
+                room -= moving;
+                bytes += entryBytes;
+                if (known >= 0) {
+                    filled.set(known, new Entry(entry.stack(), filled.get(known).amount() + moving));
+                } else {
+                    filled.add(new Entry(entry.stack(), moving));
+                }
+            }
+            if (moving < entry.amount()) {
+                leftover.add(new Entry(entry.stack(), entry.amount() - moving));
+            }
+        }
+        write(recipient, filled);
+        write(donor, leftover);
+        return leftover.isEmpty();
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        return countItems(stack) >= FULL_LOOK ? Component.translatable("item.avaritia_reforge.matter_cluster.critical") : super.getName(stack);
     }
 
     public static int countItems(ItemStack cluster) {

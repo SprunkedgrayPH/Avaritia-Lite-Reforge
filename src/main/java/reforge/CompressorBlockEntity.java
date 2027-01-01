@@ -36,8 +36,9 @@ public class CompressorBlockEntity extends MachineBlockEntity {
         }
         findRecipe(level, wanted).ifPresent(recipe -> {
             if (amount < recipe.count() && ItemStack.isSameItemSameTags(input, wanted)) {
-                material = items.extractItem(INPUT, 1, false);
-                amount++;
+                ItemStack swallowed = items.extractItem(INPUT, recipe.count() - amount, false);
+                amount += swallowed.getCount();
+                material = swallowed.copyWithCount(1);
             }
             if (amount >= recipe.count() && output(recipe.result())) {
                 amount -= recipe.count();
@@ -61,7 +62,10 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     @Override
     protected void dropContents() {
         super.dropContents();
-        drop(material.copyWithCount(amount));
+        // One loose stack may not hold more than the game allows.
+        for (int left = amount; left > 0; left -= material.getMaxStackSize()) {
+            drop(material.copyWithCount(Math.min(left, material.getMaxStackSize())));
+        }
     }
 
     @Override

@@ -1,0 +1,29 @@
+{
+  "parent": "avaritia_reforge:catalyst",
+  "display": {
+    "icon": {
+      "item": "avaritia_reforge:infinity_ingot"
+    },
+    "title": {
+      "translate": "advancements.avaritia_reforge.infinity.title"
+    },
+    "description": {
+      "translate": "advancements.avaritia_reforge.infinity.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "got_it": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "avaritia_reforge:infinity_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

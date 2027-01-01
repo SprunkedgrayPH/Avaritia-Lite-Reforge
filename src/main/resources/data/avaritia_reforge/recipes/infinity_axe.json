@@ -1,15 +1,21 @@
 {
   "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "avaritia_reforge:grind",
+      "mode": "ORIGINAL"
+    }
+  ],
   "pattern": [
-    "   I     ",
-    "  IIIII  ",
-    "   IIII  ",
-    "     IN  ",
-    "      N  ",
-    "      N  ",
-    "      N  ",
-    "      N  ",
-    "      X  "
+    " I   ",
+    "IIIII",
+    "IIII ",
+    " IN  ",
+    "  N  ",
+    "  N  ",
+    "  N  ",
+    "  N  ",
+    "  N  "
   ],
   "key": {
     "I": {
@@ -17,9 +23,6 @@
     },
     "N": {
       "item": "avaritia_reforge:neutronium_ingot"
-    },
-    "X": {
-      "item": "avaritia_reforge:infinity_catalyst"
     }
   },
   "result": {

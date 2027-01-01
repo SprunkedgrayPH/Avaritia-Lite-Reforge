@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "avaritia_reforge:grind",
+      "mode": "LITE"
+    }
+  ],
+  "pattern": [
+    "IHHHI",
+    "IR RI",
+    "NCLCN",
+    "IR RI",
+    "IIIII"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "N": {
+      "item": "avaritia_reforge:neutronium_ingot"
+    },
+    "C": {
+      "item": "avaritia_reforge:crystal_matrix_ingot"
+    },
+    "L": {
+      "item": "avaritia_reforge:diamond_lattice"
+    }
+  },
+  "result": {
+    "item": "avaritia_reforge:neutronium_compressor",
+    "count": 1
+  }
+}

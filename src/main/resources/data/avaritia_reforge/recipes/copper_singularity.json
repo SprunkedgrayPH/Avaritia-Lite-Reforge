@@ -3,7 +3,8 @@
   "ingredient": {
     "item": "minecraft:copper_block"
   },
-  "count": 64,
+  "count": 400,
+  "lite_count": 64,
   "result": {
     "item": "avaritia_reforge:copper_singularity"
   }

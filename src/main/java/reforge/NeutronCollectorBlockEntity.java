@@ -8,10 +8,8 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Makes a Pile of Neutrons out of nothing every few seconds. */
+/** Makes a Pile of Neutrons out of nothing every few minutes, or seconds in the lite mode. */
 public class NeutronCollectorBlockEntity extends MachineBlockEntity {
-    public static final int TICKS_PER_PILE = 100;
-
     private int ticks;
 
     public NeutronCollectorBlockEntity(BlockPos pos, BlockState state) {
@@ -20,10 +18,11 @@ public class NeutronCollectorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected void tick() {
-        if (ticks < TICKS_PER_PILE) {
+        int needed = Grind.current().ticksPerPile;
+        if (ticks < needed) {
             ticks++;
         }
-        if (ticks == TICKS_PER_PILE && output(new ItemStack(Reforge.NEUTRON_PILE.get()))) {
+        if (ticks >= needed && output(new ItemStack(Reforge.NEUTRON_PILE.get()))) {
             ticks = 0;
         }
     }
@@ -35,7 +34,7 @@ public class NeutronCollectorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected ContainerData progress() {
-        return new MachineMenu.Progress(() -> ticks, () -> TICKS_PER_PILE, Reforge.NEUTRON_PILE);
+        return new MachineMenu.Progress(() -> ticks, () -> Grind.current().ticksPerPile, Reforge.NEUTRON_PILE);
     }
 
     @Override

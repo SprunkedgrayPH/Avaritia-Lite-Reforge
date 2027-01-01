@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "avaritia_reforge:grind",
+      "mode": "LITE"
+    }
+  ],
+  "pattern": [
+    " IIIIIII ",
+    "IIIICIIII",
+    "II  N  II",
+    "    N    ",
+    "    N    ",
+    "    N    ",
+    "    N    ",
+    "    N    ",
+    "    X    "
+  ],
+  "key": {
+    "I": {
+      "item": "avaritia_reforge:infinity_ingot"
+    },
+    "C": {
+      "item": "avaritia_reforge:crystal_matrix"
+    },
+    "N": {
+      "item": "avaritia_reforge:neutronium_ingot"
+    },
+    "X": {
+      "item": "avaritia_reforge:infinity_catalyst"
+    }
+  },
+  "result": {
+    "item": "avaritia_reforge:infinity_pickaxe",
+    "count": 1,
+    "nbt": {
+      "Enchantments": [
+        {
+          "id": "minecraft:fortune",
+          "lvl": 10
+        }
+      ]
+    }
+  }
+}

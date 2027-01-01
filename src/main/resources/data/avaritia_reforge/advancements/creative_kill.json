@@ -1,0 +1,21 @@
+{
+  "parent": "avaritia_reforge:infinity",
+  "display": {
+    "icon": {
+      "item": "minecraft:player_head"
+    },
+    "title": {
+      "translate": "advancements.avaritia_reforge.creative_kill.title"
+    },
+    "description": {
+      "translate": "advancements.avaritia_reforge.creative_kill.description"
+    },
+    "frame": "challenge",
+    "hidden": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

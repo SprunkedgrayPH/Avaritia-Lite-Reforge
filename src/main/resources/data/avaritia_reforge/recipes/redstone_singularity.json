@@ -3,7 +3,8 @@
   "ingredient": {
     "item": "minecraft:redstone_block"
   },
-  "count": 64,
+  "count": 500,
+  "lite_count": 64,
   "result": {
     "item": "avaritia_reforge:redstone_singularity"
   }

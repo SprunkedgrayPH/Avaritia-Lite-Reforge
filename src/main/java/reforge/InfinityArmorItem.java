@@ -26,7 +26,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import reforge.client.InfinityArmorModel;
 
-/** Each piece has a power of its own, and the full set stops all damage except the Sword of the Cosmos. */
+/** Each piece has a power of its own, and the full set stops all damage. Only the Sword of the Cosmos still hurts a little. */
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 public class InfinityArmorItem extends ArmorItem {
     private static final String FLIGHT_GRANTED = Reforge.MOD_ID + ".flight";

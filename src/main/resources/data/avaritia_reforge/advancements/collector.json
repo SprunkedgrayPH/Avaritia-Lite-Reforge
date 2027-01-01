@@ -1,0 +1,29 @@
+{
+  "parent": "avaritia_reforge:dire_crafting",
+  "display": {
+    "icon": {
+      "item": "avaritia_reforge:neutron_collector"
+    },
+    "title": {
+      "translate": "advancements.avaritia_reforge.collector.title"
+    },
+    "description": {
+      "translate": "advancements.avaritia_reforge.collector.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "got_it": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "avaritia_reforge:neutron_collector"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -168,6 +169,42 @@ public class ArmorAndVoidTests {
             helper.assertTrue(withPvpOn > 0.0F, "did not hurt another player with PvP on");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty", batch = "advancements")
+    public static void advancementsLoadAndGodsCanBleed(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        for (String name : List.of("crystal_matrix", "dire_crafting", "dire_uncrafting", "collector", "neutronium", "singularity", "catalyst", "infinity", "creative_kill")) {
+            helper.assertTrue(server.getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, name)) != null, name + " did not load");
+        }
+        ServerPlayer killer = joinedPlayer(helper);
+        ServerPlayer god = joinedPlayer(helper);
+        god.setGameMode(GameType.CREATIVE);
+        BlockPos table = new BlockPos(8, 8, 8);
+        helper.setBlock(table, Reforge.EXTREME_CRAFTING_TABLE.get());
+        boolean pvp = server.isPvpAllowed();
+        boolean spared;
+        boolean killed;
+        try {
+            killer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
+            server.setPvpAllowed(false);
+            killer.attack(god);
+            spared = god.isAlive();
+            server.setPvpAllowed(true);
+            killer.attack(god);
+            killed = god.isDeadOrDying();
+            killer.gameMode.destroyBlock(helper.absolutePos(table));
+        } finally {
+            server.setPvpAllowed(pvp);
+            server.getPlayerList().remove(killer);
+            server.getPlayerList().remove(god);
+        }
+        helper.assertTrue(spared, "killed with PvP off");
+        helper.assertTrue(killed, "the god lived");
+        for (String name : List.of("creative_kill", "dire_uncrafting")) {
+            helper.assertTrue(killer.getAdvancements().getOrStartProgress(server.getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, name))).isDone(), name + " was not awarded");
+        }
+        helper.succeed();
     }
 
     private static PetBlackHole letOut(GameTestHelper helper, ServerPlayer owner) {

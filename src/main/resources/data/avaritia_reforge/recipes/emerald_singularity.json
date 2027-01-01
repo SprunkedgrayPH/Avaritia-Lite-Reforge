@@ -3,7 +3,8 @@
   "ingredient": {
     "item": "minecraft:emerald_block"
   },
-  "count": 16,
+  "count": 100,
+  "lite_count": 16,
   "result": {
     "item": "avaritia_reforge:emerald_singularity"
   }

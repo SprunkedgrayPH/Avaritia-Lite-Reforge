@@ -1,5 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "avaritia_reforge:grind",
+      "mode": "ORIGINAL"
+    }
+  ],
   "pattern": [
     " IIIIIII ",
     "IIIICIIII",
@@ -9,7 +15,7 @@
     "    N    ",
     "    N    ",
     "    N    ",
-    "    X    "
+    "    N    "
   ],
   "key": {
     "I": {
@@ -20,13 +26,18 @@
     },
     "N": {
       "item": "avaritia_reforge:neutronium_ingot"
-    },
-    "X": {
-      "item": "avaritia_reforge:infinity_catalyst"
     }
   },
   "result": {
     "item": "avaritia_reforge:infinity_pickaxe",
-    "count": 1
+    "count": 1,
+    "nbt": {
+      "Enchantments": [
+        {
+          "id": "minecraft:fortune",
+          "lvl": 10
+        }
+      ]
+    }
   }
 }

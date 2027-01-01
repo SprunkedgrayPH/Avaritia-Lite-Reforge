@@ -3,7 +3,8 @@
   "ingredient": {
     "item": "minecraft:quartz_block"
   },
-  "count": 64,
+  "count": 300,
+  "lite_count": 64,
   "result": {
     "item": "avaritia_reforge:nether_quartz_singularity"
   }

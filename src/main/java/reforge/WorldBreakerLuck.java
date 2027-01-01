@@ -1,0 +1,46 @@
+package reforge;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemNameBlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraftforge.common.loot.IGlobalLootModifier;
+import net.minecraftforge.common.loot.LootModifier;
+
+/** The World Breaker gets four times as much from ores, on top of its Fortune. Blocks that drop as blocks are not multiplied. */
+public class WorldBreakerLuck extends LootModifier {
+    public static final Codec<WorldBreakerLuck> CODEC = RecordCodecBuilder.create(instance -> codecStart(instance).apply(instance, WorldBreakerLuck::new));
+    private static final int MULTIPLIER = 4;
+
+    public WorldBreakerLuck(LootItemCondition[] conditions) {
+        super(conditions);
+    }
+
+    @Override
+    protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
+        BlockState state = context.getParamOrNull(LootContextParams.BLOCK_STATE);
+        if (state != null && state.is(BlockTags.MINEABLE_WITH_PICKAXE)) {
+            for (ItemStack drop : loot) {
+                // Redstone dust counts as a block item too, because it can be placed.
+                boolean isBlock = drop.getItem() instanceof BlockItem && !(drop.getItem() instanceof ItemNameBlockItem);
+                if (!isBlock && !drop.is(state.getBlock().asItem())) {
+                    drop.setCount(Math.max(drop.getCount(), Math.min(drop.getCount() * MULTIPLIER, drop.getMaxStackSize())));
+                }
+            }
+        }
+        return loot;
+    }
+
+    @Override
+    public Codec<? extends IGlobalLootModifier> codec() {
+        return CODEC;
+    }
+}

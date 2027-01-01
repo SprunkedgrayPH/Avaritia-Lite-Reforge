@@ -61,7 +61,11 @@ public record CompressorRecipe(ResourceLocation id, Ingredient ingredient, int c
     public static class Serializer implements RecipeSerializer<CompressorRecipe> {
         @Override
         public CompressorRecipe fromJson(ResourceLocation id, JsonObject json) {
-            return new CompressorRecipe(id, Ingredient.fromJson(json.get("ingredient")), GsonHelper.getAsInt(json, "count"),
+            int count = GsonHelper.getAsInt(json, "count");
+            if (Grind.current() == Grind.LITE) {
+                count = GsonHelper.getAsInt(json, "lite_count", count);
+            }
+            return new CompressorRecipe(id, Ingredient.fromJson(json.get("ingredient")), count,
                     ShapedRecipe.itemStackFromJson(GsonHelper.getAsJsonObject(json, "result")));
         }
 

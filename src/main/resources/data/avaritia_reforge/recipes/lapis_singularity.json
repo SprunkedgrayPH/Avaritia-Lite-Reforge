@@ -3,7 +3,8 @@
   "ingredient": {
     "item": "minecraft:lapis_block"
   },
-  "count": 48,
+  "count": 400,
+  "lite_count": 48,
   "result": {
     "item": "avaritia_reforge:lapis_singularity"
   }

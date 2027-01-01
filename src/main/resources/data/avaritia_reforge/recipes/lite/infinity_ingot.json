@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "avaritia_reforge:grind",
+      "mode": "LITE"
+    }
+  ],
+  "pattern": [
+    "NNNNNNN",
+    "NCXXXCN",
+    "NNNNNNN"
+  ],
+  "key": {
+    "N": {
+      "item": "avaritia_reforge:neutronium_ingot"
+    },
+    "C": {
+      "item": "avaritia_reforge:crystal_matrix_ingot"
+    },
+    "X": {
+      "item": "avaritia_reforge:infinity_catalyst"
+    }
+  },
+  "result": {
+    "item": "avaritia_reforge:infinity_ingot",
+    "count": 1
+  }
+}

@@ -1,5 +1,7 @@
 package reforge;
 
+import com.mojang.serialization.Codec;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,9 +31,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.common.loot.IGlobalLootModifier;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -50,6 +55,9 @@ public class Reforge {
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES = DeferredRegister.create(ForgeRegistries.RECIPE_TYPES, MOD_ID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+
+    private static final DeferredRegister<Codec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
+            DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MOD_ID);
 
     public static final Rarity COSMIC = Rarity.create("COSMIC", ChatFormatting.RED);
 
@@ -146,14 +154,17 @@ public class Reforge {
             .icon(() -> INFINITY_CATALYST.get().getDefaultInstance())
             .displayItems((parameters, output) -> ITEMS.getEntries().stream()
                     .filter(item -> item != MATTER_CLUSTER)
-                    .forEach(item -> output.accept(item.get())))
+                    .forEach(item -> output.accept(item.get().getDefaultInstance())))
             .build());
 
     public Reforge(FMLJavaModLoadingContext context) {
         // Lets ordinary shaped recipes be up to 9x9. The big ones only fit in the Extreme Crafting Table.
         ShapedRecipe.setCraftingSize(ExtremeTableMenu.GRID_SIZE, ExtremeTableMenu.GRID_SIZE);
+        CraftingHelper.register(new Grind.Condition.Serializer());
+        context.registerConfig(ModConfig.Type.COMMON, Grind.CONFIG);
+        LOOT_MODIFIERS.register("world_breaker_luck", () -> WorldBreakerLuck.CODEC);
         IEventBus modEventBus = context.getModEventBus();
-        List.of(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_TYPES, RECIPE_SERIALIZERS, CREATIVE_TABS).forEach(register -> register.register(modEventBus));
+        List.of(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_TYPES, RECIPE_SERIALIZERS, CREATIVE_TABS, LOOT_MODIFIERS).forEach(register -> register.register(modEventBus));
     }
 
     private static Item.Properties infinity() {

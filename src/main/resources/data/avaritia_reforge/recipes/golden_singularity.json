@@ -3,7 +3,8 @@
   "ingredient": {
     "item": "minecraft:gold_block"
   },
-  "count": 48,
+  "count": 200,
+  "lite_count": 48,
   "result": {
     "item": "avaritia_reforge:golden_singularity"
   }

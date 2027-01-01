@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,7 +30,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import reforge.CompressorBlockEntity;
 import reforge.CompressorRecipe;
-import reforge.NeutronCollectorBlockEntity;
+import reforge.Grind;
 import reforge.Reforge;
 
 @GameTestHolder(Reforge.MOD_ID)
@@ -59,15 +60,27 @@ public class MachineTests {
         }
     }
 
+    /** Puts blocks in a stack at a time, like a hopper, and lets the machine swallow them. */
+    private static void feed(BlockEntity compressor, ItemStack block, int amount) {
+        for (int left = amount; left > 0; left -= 64) {
+            ItemStack rest = automation(compressor).insertItem(INPUT, block.copyWithCount(Math.min(left, 64)), false);
+            if (!rest.isEmpty()) {
+                throw new AssertionError("compressor refused " + rest);
+            }
+            run(compressor, 1);
+        }
+    }
+
     @GameTest(template = "empty")
     public static void collectorMakesPilesUntilFull(GameTestHelper helper) {
         BlockEntity collector = place(helper, Reforge.NEUTRON_COLLECTOR.get());
         IItemHandler slots = automation(collector);
-        run(collector, NeutronCollectorBlockEntity.TICKS_PER_PILE - 1);
+        int ticksPerPile = Grind.current().ticksPerPile;
+        run(collector, ticksPerPile - 1);
         helper.assertTrue(slots.getStackInSlot(OUTPUT).isEmpty(), "made a pile too early");
         run(collector, 1);
         helper.assertTrue(slots.getStackInSlot(OUTPUT).is(Reforge.NEUTRON_PILE.get()), "made no pile");
-        run(collector, NeutronCollectorBlockEntity.TICKS_PER_PILE * 70);
+        run(collector, ticksPerPile * 70);
         helper.assertTrue(slots.getStackInSlot(OUTPUT).getCount() == 64, "did not stop at a full stack");
         helper.succeed();
     }
@@ -80,11 +93,10 @@ public class MachineTests {
             helper.setBlock(CENTER, Blocks.AIR);
             BlockEntity compressor = place(helper, Reforge.COMPRESSOR.get());
             IItemHandler slots = automation(compressor);
-            ItemStack input = recipe.ingredient().getItems()[0].copyWithCount(recipe.count());
-            helper.assertTrue(slots.insertItem(INPUT, input, false).isEmpty(), recipe.id() + " refused its input");
-            run(compressor, recipe.count() - 1);
+            ItemStack input = recipe.ingredient().getItems()[0];
+            feed(compressor, input, recipe.count() - 1);
             helper.assertTrue(slots.getStackInSlot(OUTPUT).isEmpty(), recipe.id() + " finished early");
-            run(compressor, 1);
+            feed(compressor, input, 1);
             helper.assertTrue(slots.getStackInSlot(OUTPUT).is(recipe.result().getItem()), recipe.id() + " did not finish");
         }
         helper.succeed();
@@ -98,19 +110,40 @@ public class MachineTests {
         helper.assertFalse(slots.insertItem(OUTPUT, new ItemStack(Items.IRON_BLOCK), false).isEmpty(), "filled the output");
         slots.insertItem(INPUT, new ItemStack(Items.IRON_BLOCK, 40), false);
         helper.assertTrue(slots.extractItem(INPUT, 1, false).isEmpty(), "a hopper can steal the input");
-        run(compressor, 40);
+        run(compressor, 1);
         helper.assertFalse(slots.insertItem(INPUT, new ItemStack(Items.GOLD_BLOCK), false).isEmpty(), "mixed materials");
 
         CompressorBlockEntity reloaded = new CompressorBlockEntity(compressor.getBlockPos(), compressor.getBlockState());
         reloaded.load(compressor.saveWithoutMetadata());
         reloaded.setLevel(helper.getLevel());
-        automation(reloaded).insertItem(INPUT, new ItemStack(Items.IRON_BLOCK, 24), false);
-        run(reloaded, 24);
+        int needed = ironBlocksNeeded(helper);
+        feed(reloaded, new ItemStack(Items.IRON_BLOCK), needed - 40);
         helper.assertTrue(automation(reloaded).getStackInSlot(OUTPUT).is(Reforge.SINGULARITIES.get("iron").get()), "progress was lost on save");
 
         helper.setBlock(CENTER, Blocks.AIR);
         helper.assertItemEntityCountIs(Items.IRON_BLOCK, CENTER, 3.0, 40);
         helper.succeed();
+    }
+
+    /** In whichever mode is configured, the numbers match that mode. */
+    @GameTest(template = "empty")
+    public static void costsFollowTheGrindSetting(GameTestHelper helper) {
+        boolean original = Grind.current() == Grind.ORIGINAL;
+        int iron = ironBlocksNeeded(helper);
+        helper.assertTrue(iron == (original ? 400 : 64), "iron singularity takes " + iron);
+        Recipe<?> collector = helper.getLevel().getRecipeManager().getRecipes().stream()
+                .filter(recipe -> recipe.getId().getNamespace().equals(Reforge.MOD_ID) && recipe instanceof ShapedRecipe
+                        && recipe.getResultItem(helper.getLevel().registryAccess()).is(Reforge.NEUTRON_COLLECTOR.get().asItem())).reduce((first, second) -> {
+                            throw new AssertionError("both modes' recipes are loaded");
+                        }).orElseThrow();
+        int width = ((ShapedRecipe) collector).getWidth();
+        helper.assertTrue(width == (original ? 9 : 5), "collector recipe is " + width + " wide");
+        helper.succeed();
+    }
+
+    private static int ironBlocksNeeded(GameTestHelper helper) {
+        return helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get()).stream()
+                .filter(recipe -> recipe.ingredient().test(new ItemStack(Items.IRON_BLOCK))).findFirst().orElseThrow().count();
     }
 
     @GameTest(template = "empty")

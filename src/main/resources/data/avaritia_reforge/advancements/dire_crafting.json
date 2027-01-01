@@ -1,0 +1,29 @@
+{
+  "parent": "avaritia_reforge:crystal_matrix",
+  "display": {
+    "icon": {
+      "item": "avaritia_reforge:extreme_crafting_table"
+    },
+    "title": {
+      "translate": "advancements.avaritia_reforge.dire_crafting.title"
+    },
+    "description": {
+      "translate": "advancements.avaritia_reforge.dire_crafting.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "got_it": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "avaritia_reforge:extreme_crafting_table"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

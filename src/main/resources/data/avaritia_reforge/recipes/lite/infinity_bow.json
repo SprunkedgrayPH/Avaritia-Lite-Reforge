@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "avaritia_reforge:grind",
+      "mode": "LITE"
+    }
+  ],
+  "pattern": [
+    "   II    ",
+    "  I W    ",
+    " I  W    ",
+    "I   W    ",
+    "X   WNNNN",
+    "I   W    ",
+    " I  W    ",
+    "  I W    ",
+    "   II    "
+  ],
+  "key": {
+    "I": {
+      "item": "avaritia_reforge:infinity_ingot"
+    },
+    "W": {
+      "item": "minecraft:string"
+    },
+    "X": {
+      "item": "avaritia_reforge:crystal_matrix"
+    },
+    "N": {
+      "item": "avaritia_reforge:neutronium_ingot"
+    }
+  },
+  "result": {
+    "item": "avaritia_reforge:infinity_bow",
+    "count": 1
+  }
+}
