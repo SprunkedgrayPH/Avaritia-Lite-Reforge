@@ -5,16 +5,16 @@ Avaritia's endgame, rebuilt with a pet black hole, for Minecraft 1.20.1 (Forge 4
 ## Play
 
 1. Install [Forge 1.20.1 (47.4.32)](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html).
-2. Put `avaritia_reforge-<version>.jar` in the `mods` folder (macOS: `~/Library/Application Support/minecraft/mods`). Remove any old `entropy-*.jar`.
-3. Optional: for cheaper recipes and faster machines, start the game once, then set `grind = "LITE"` in `config/avaritia_reforge-common.toml`.
-4. Start the Forge profile. Everything is in the **Avaritia Lite Reforge** creative tab.
+2. Put `avaritia-<version>.jar` in the `mods` folder (macOS: `~/Library/Application Support/minecraft/mods`). Remove any old `avaritia_reforge-*.jar` or `entropy-*.jar`.
+3. Optional: for cheaper recipes and faster machines, start the game once, then set `grind = "LITE"` in `config/avaritia-common.toml`.
+4. Start the Forge profile. Everything is in the **Avaritia** creative tab.
 
 ## Develop
 
 Needs Java 17. Point `JAVA_HOME` at it if it isn't the default.
 
 ```bash
-./gradlew build                        # build/libs/avaritia_reforge-<version>.jar (ignore the -unobfuscated one)
+./gradlew build                        # build/libs/avaritia-<version>.jar (ignore the -unobfuscated one)
 ./gradlew runClient                    # start the game with the mod
 ./gradlew runTestGameTestServer        # run the in-game tests
 SCREENSHOTS=1 ./gradlew runTestClient  # save pictures of the mod to run/screenshots, then quit

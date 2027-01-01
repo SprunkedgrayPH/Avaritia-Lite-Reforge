@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "avaritia:grind",
+      "mode": "LITE"
+    }
+  ],
+  "pattern": [
+    "IIIII",
+    "IQRQI",
+    "I L I",
+    "IQRQI",
+    "IIIII"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "Q": {
+      "item": "minecraft:quartz_block"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "L": {
+      "item": "avaritia:diamond_lattice"
+    }
+  },
+  "result": {
+    "item": "avaritia:neutron_collector",
+    "count": 1
+  }
+}

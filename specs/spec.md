@@ -8,14 +8,14 @@ The sword, bow, armor and Matter Cluster show a moving starfield. Infinity tools
 
 ## Grind
 
-`config/avaritia_reforge-common.toml` has one setting, `grind`. It switches machine recipes, Infinity recipes, singularity costs and the Neutron Collector's speed together, and needs a restart.
+`config/avaritia-common.toml` has one setting, `grind`. It switches machine recipes, Infinity recipes, singularity costs and the Neutron Collector's speed together, and needs a restart.
 
 - **ORIGINAL** (default): the original Avaritia's numbers.
 - **LITE**: this mod's own cheaper balance.
 
 ## Crafting
 
-Nine crafting tables make a Compressed Crafting Table, and nine of those a Double Compressed one. Surrounded by Crystal Matrix Ingots, that becomes the **Dire Crafting Table**: a 9x9 grid that keeps its contents when closed. One player can use it at a time.
+Nine crafting tables make a Compressed Crafting Table, and nine of those a Double Compressed one. Surrounded by Crystal Matrix Ingots, that becomes the **Extreme Crafting Table**: a 9x9 grid that keeps its contents when closed. One player can use it at a time.
 
 Materials: Diamond Lattice, Crystal Matrix, Neutronium (pile, nugget, ingot, block), Record Fragment, Infinity Catalyst, Infinity (ingot, block).
 

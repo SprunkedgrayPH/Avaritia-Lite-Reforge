@@ -174,7 +174,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         playSound(SoundEvents.PLAYER_BURP, 0.6F, 1.6F - mass() / (float) MAX_MASS);
         if (fullness > FULL) {
             entityData.set(COLLAPSING, COLLAPSE_TICKS);
-            tellOwner("tip.avaritia_reforge.pet.collapsing");
+            tellOwner("tip.avaritia.pet.collapsing");
             return;
         }
         towardsSingularity += amount;
@@ -232,7 +232,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         playSound(SoundEvents.CAT_PURR, 1.0F, 1.5F);
         if (isCollapsing() && fullness <= CALM) {
             entityData.set(COLLAPSING, 0);
-            tellOwner("tip.avaritia_reforge.pet.calm");
+            tellOwner("tip.avaritia.pet.calm");
         }
         return InteractionResult.CONSUME;
     }

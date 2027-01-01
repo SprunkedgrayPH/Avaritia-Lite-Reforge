@@ -40,7 +40,7 @@ public final class AreaMode {
         if (!level.isClientSide) {
             boolean turnedOn = !isOn(stack);
             stack.getOrCreateTag().putBoolean(TAG, turnedOn);
-            player.displayClientMessage(Component.translatable(turnedOn ? "tip.avaritia_reforge.mode.area" : "tip.avaritia_reforge.mode.single"), true);
+            player.displayClientMessage(Component.translatable(turnedOn ? "tip.avaritia.mode.area" : "tip.avaritia.mode.single"), true);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

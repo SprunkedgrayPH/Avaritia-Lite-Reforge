@@ -1,0 +1,11 @@
+{
+  "type": "avaritia:compressing",
+  "ingredient": {
+    "item": "minecraft:iron_block"
+  },
+  "count": 400,
+  "lite_count": 64,
+  "result": {
+    "item": "avaritia:iron_singularity"
+  }
+}

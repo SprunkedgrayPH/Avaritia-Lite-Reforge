@@ -44,7 +44,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 @Mod(Reforge.MOD_ID)
 public class Reforge {
-    public static final String MOD_ID = "avaritia_reforge";
+    public static final String MOD_ID = "avaritia";
 
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
@@ -150,7 +150,7 @@ public class Reforge {
     public static final RegistryObject<RecipeSerializer<CompressorRecipe>> COMPRESSING_SERIALIZER = RECIPE_SERIALIZERS.register("compressing", CompressorRecipe.Serializer::new);
 
     public static final RegistryObject<CreativeModeTab> TAB = CREATIVE_TABS.register("main", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.avaritia_reforge"))
+            .title(Component.translatable("itemGroup.avaritia"))
             .icon(() -> INFINITY_CATALYST.get().getDefaultInstance())
             .displayItems((parameters, output) -> ITEMS.getEntries().stream()
                     .filter(item -> item != MATTER_CLUSTER)
@@ -165,6 +165,7 @@ public class Reforge {
         LOOT_MODIFIERS.register("world_breaker_luck", () -> WorldBreakerLuck.CODEC);
         IEventBus modEventBus = context.getModEventBus();
         List.of(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_TYPES, RECIPE_SERIALIZERS, CREATIVE_TABS, LOOT_MODIFIERS).forEach(register -> register.register(modEventBus));
+        OldWorlds.register(modEventBus);
     }
 
     private static Item.Properties infinity() {

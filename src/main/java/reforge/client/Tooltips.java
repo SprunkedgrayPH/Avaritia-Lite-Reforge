@@ -39,14 +39,14 @@ public class Tooltips {
         if (stack.getItem() instanceof InfinitySwordItem) {
             String damage = I18n.get("attribute.name.generic.attack_damage");
             lines.replaceAll(line -> line.getString().contains(damage)
-                    ? Component.literal(" +").withStyle(ChatFormatting.BLUE).append(moving(I18n.get("tip.avaritia_reforge.infinity"), RAINBOW, MILLIS_PER_STEP)).append(" " + damage)
+                    ? Component.literal(" +").withStyle(ChatFormatting.BLUE).append(moving(I18n.get("tip.avaritia.infinity"), RAINBOW, MILLIS_PER_STEP)).append(" " + damage)
                     : line);
         }
         if (stack.is(Reforge.INFINITY_BOOTS.get())) {
             lines.add(Component.empty());
             lines.add(Component.literal("+").withStyle(ChatFormatting.BLUE)
                     .append(moving("SANIC", SANIC, SANIC_MILLIS_PER_STEP).withStyle(ChatFormatting.ITALIC))
-                    .append(Component.translatable("tip.avaritia_reforge.speed")));
+                    .append(Component.translatable("tip.avaritia.speed")));
         }
     }
 

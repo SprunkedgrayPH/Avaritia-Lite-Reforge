@@ -152,7 +152,7 @@ public class MatterClusterItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        return countItems(stack) >= FULL_LOOK ? Component.translatable("item.avaritia_reforge.matter_cluster.critical") : super.getName(stack);
+        return countItems(stack) >= FULL_LOOK ? Component.translatable("item.avaritia.matter_cluster.critical") : super.getName(stack);
     }
 
     public static int countItems(ItemStack cluster) {
@@ -205,7 +205,7 @@ public class MatterClusterItem extends Item {
             return InteractionResultHolder.consume(ItemStack.EMPTY);
         }
         write(cluster, leftover);
-        player.displayClientMessage(Component.translatable("item.avaritia_reforge.matter_cluster.full"), true);
+        player.displayClientMessage(Component.translatable("item.avaritia.matter_cluster.full"), true);
         return InteractionResultHolder.consume(cluster);
     }
 
@@ -220,7 +220,7 @@ public class MatterClusterItem extends Item {
             tooltip.add(Component.literal(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
         }
         if (entries.size() > TOOLTIP_LINES) {
-            tooltip.add(Component.translatable("item.avaritia_reforge.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(Component.translatable("item.avaritia.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }

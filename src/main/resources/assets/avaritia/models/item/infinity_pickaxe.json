@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "avaritia:item/infinity_pickaxe"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "avaritia:area_mode": 1
+      },
+      "model": "avaritia:item/infinity_hammer"
+    }
+  ]
+}

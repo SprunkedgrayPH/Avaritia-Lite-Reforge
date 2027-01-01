@@ -1,10 +1,10 @@
 {
   "values": [
-    "avaritia_reforge:extreme_crafting_table",
-    "avaritia_reforge:neutron_collector",
-    "avaritia_reforge:neutronium_compressor",
-    "avaritia_reforge:crystal_matrix",
-    "avaritia_reforge:neutronium_block",
-    "avaritia_reforge:infinity_block"
+    "avaritia:extreme_crafting_table",
+    "avaritia:neutron_collector",
+    "avaritia:neutronium_compressor",
+    "avaritia:crystal_matrix",
+    "avaritia:neutronium_block",
+    "avaritia:infinity_block"
   ]
 }

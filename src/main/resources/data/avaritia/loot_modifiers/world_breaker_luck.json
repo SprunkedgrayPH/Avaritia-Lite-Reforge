@@ -1,0 +1,13 @@
+{
+  "type": "avaritia:world_breaker_luck",
+  "conditions": [
+    {
+      "condition": "minecraft:match_tool",
+      "predicate": {
+        "items": [
+          "avaritia:infinity_pickaxe"
+        ]
+      }
+    }
+  ]
+}
