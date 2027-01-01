@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/infinity_helmet",
+    "picture": "avaritia:item/infinity_helmet_base",
+    "stars": "avaritia:item/infinity_helmet_mask"
+  }
+}

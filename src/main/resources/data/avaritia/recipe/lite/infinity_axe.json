@@ -18,15 +18,9 @@
     "      X  "
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    },
-    "X": {
-      "item": "avaritia:infinity_catalyst"
-    }
+    "I": "avaritia:infinity_ingot",
+    "N": "avaritia:neutronium_ingot",
+    "X": "avaritia:infinity_catalyst"
   },
   "result": {
     "id": "avaritia:infinity_axe",

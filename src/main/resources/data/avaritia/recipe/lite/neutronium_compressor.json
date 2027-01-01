@@ -14,24 +14,12 @@
     "IIIII"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_block"
-    },
-    "H": {
-      "item": "minecraft:hopper"
-    },
-    "R": {
-      "item": "minecraft:redstone_block"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    },
-    "C": {
-      "item": "avaritia:crystal_matrix_ingot"
-    },
-    "L": {
-      "item": "avaritia:diamond_lattice"
-    }
+    "I": "minecraft:iron_block",
+    "H": "minecraft:hopper",
+    "R": "minecraft:redstone_block",
+    "N": "avaritia:neutronium_ingot",
+    "C": "avaritia:crystal_matrix_ingot",
+    "L": "avaritia:diamond_lattice"
   },
   "result": {
     "id": "avaritia:neutronium_compressor",

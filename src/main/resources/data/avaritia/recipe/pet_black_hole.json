@@ -6,15 +6,9 @@
     "NON"
   ],
   "key": {
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    },
-    "O": {
-      "item": "minecraft:crying_obsidian"
-    },
-    "E": {
-      "item": "avaritia:endest_pearl"
-    }
+    "N": "avaritia:neutronium_ingot",
+    "O": "minecraft:crying_obsidian",
+    "E": "avaritia:endest_pearl"
   },
   "result": {
     "id": "avaritia:pet_black_hole",

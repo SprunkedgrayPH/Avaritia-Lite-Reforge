@@ -2,26 +2,26 @@ package reforge;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Sets targets on fire, and every skeleton it kills drops a wither skeleton skull. */
 @EventBusSubscriber(modid = Reforge.MOD_ID)
-public class SkullfireSwordItem extends SwordItem {
+public class SkullfireSwordItem extends Item {
     public SkullfireSwordItem(Properties properties) {
-        super(Tiers.DIAMOND, properties.attributes(createAttributes(Tiers.DIAMOND, 4, -2.4F)));
+        super(properties.sword(ToolMaterial.DIAMOND, 4, -2.4F));
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         target.igniteForSeconds(4.0F);
-        return super.hurtEnemy(stack, target, attacker);
+        super.hurtEnemy(stack, target, attacker);
     }
 
     @SubscribeEvent

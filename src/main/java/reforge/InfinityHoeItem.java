@@ -1,6 +1,9 @@
 package reforge;
 
-import net.minecraft.world.item.component.Unbreakable;
+import net.neoforged.neoforge.common.DataMapHooks;
+import net.minecraft.core.component.BlockTransformer;
+import net.minecraft.core.Holder;
+import net.minecraft.util.Unit;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -8,25 +11,25 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /** Tills a 9x9 field. Sneaking makes everything in that field grow instead. */
-public class InfinityHoeItem extends HoeItem {
+public class InfinityHoeItem extends Item {
     private static final int RADIUS = 4;
 
     public InfinityHoeItem(Properties properties) {
-        super(InfinityTier.INSTANCE, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)).attributes(createAttributes(InfinityTier.INSTANCE, 0, 0.0F)));
+        super(properties.hoe(InfinityTier.MATERIAL, 0.0F, 0.0F).component(DataComponents.UNBREAKABLE, Unit.INSTANCE));
     }
 
     @Override
@@ -51,21 +54,34 @@ public class InfinityHoeItem extends HoeItem {
                 continue;
             }
             UseOnContext tilling = new UseOnContext(level, player, context.getHand(), hoe, hit);
-            if (level.getBlockState(pos).getToolModifiedState(tilling, ItemAbilities.HOE_TILL, true) != null
-                    && (level.isClientSide || isAllowed(player, context.getHand(), hit))) {
+            if (canTill(level, pos, hoe)
+                    && (level.isClientSide() || isAllowed(player, context.getHand(), hit))) {
                 super.useOn(tilling);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
+    }
+
+    private static boolean canTill(Level level, BlockPos pos, ItemStack hoe) {
+        Holder<BlockTransformer> tilling = hoe.get(DataComponents.BLOCK_TRANSFORMER);
+        if (tilling == null) {
+            return false;
+        }
+        for (BlockTransformer.BlockTransformData change : DataMapHooks.appendDatamapTransformers(tilling, tilling.value().transforms())) {
+            if (!change.disallowedFaces().contains(Direction.UP) && change.blockStateProvider().value().getOptionalState(level, level.getRandom(), pos) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void grow(ServerLevel level, BlockPos pos, Player player, InteractionHand hand, ItemStack hoe, BlockHitResult hit) {
         BlockState state = level.getBlockState(pos);
         // Skips grass, which would otherwise cover the whole field in flowers.
-        if (state.getBlock() instanceof BonemealableBlock plant && !state.isSolidRender(level, pos)
-                && plant.isValidBonemealTarget(level, pos, state) && isAllowed(player, hand, hit)
-                && !EventHooks.fireBonemealEvent(player, level, pos, state, hoe.copy()).isCanceled()) {
-            plant.performBonemeal(level, level.random, pos, state);
+        if (state.getBlock() instanceof BonemealableBlock plant && !state.isSolidRender()
+                && plant.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION) && isAllowed(player, hand, hit)
+                && !EventHooks.fireBonemealEvent(player, level, pos, state, BonemealSource.INTERACTION, hoe.copy()).isCanceled()) {
+            plant.performBonemeal(level, level.getRandom(), pos, state, BonemealSource.INTERACTION);
         }
     }
 

@@ -1,45 +1,19 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "avaritia:neutron_pile"
-    },
-    {
-      "item": "minecraft:beef"
-    },
-    {
-      "item": "minecraft:beef"
-    },
-    {
-      "item": "minecraft:chicken"
-    },
-    {
-      "item": "minecraft:chicken"
-    },
-    {
-      "item": "minecraft:porkchop"
-    },
-    {
-      "item": "minecraft:porkchop"
-    },
-    {
-      "item": "minecraft:mutton"
-    },
-    {
-      "item": "minecraft:mutton"
-    },
-    {
-      "item": "minecraft:rabbit"
-    },
-    {
-      "item": "minecraft:rabbit"
-    },
-    {
-      "item": "minecraft:cod"
-    },
-    {
-      "item": "minecraft:cod"
-    }
+    "avaritia:neutron_pile",
+    "minecraft:beef",
+    "minecraft:beef",
+    "minecraft:chicken",
+    "minecraft:chicken",
+    "minecraft:porkchop",
+    "minecraft:porkchop",
+    "minecraft:mutton",
+    "minecraft:mutton",
+    "minecraft:rabbit",
+    "minecraft:rabbit",
+    "minecraft:cod",
+    "minecraft:cod"
   ],
   "result": {
     "id": "avaritia:cosmic_meatballs",

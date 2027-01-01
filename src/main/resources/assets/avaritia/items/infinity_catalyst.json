@@ -1,0 +1,14 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/infinity_catalyst",
+    "picture": "avaritia:item/infinity_catalyst_base",
+    "halo": {
+      "texture": "avaritia:item/halo",
+      "color": -16777216,
+      "size": 10,
+      "pulses": true
+    }
+  },
+  "oversized_in_gui": true
+}

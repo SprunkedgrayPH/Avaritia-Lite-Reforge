@@ -1,6 +1,6 @@
 package reforge;
 
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.util.Unit;
 import net.minecraft.core.component.DataComponents;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -12,26 +12,26 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Fells the whole tree when it breaks a log, unless its owner sneaks. Sneak + right-click clears all wood and plants around. */
-public class InfinityAxeItem extends AxeItem implements AreaMining.Tool {
+public class InfinityAxeItem extends Item implements AreaMining.Tool {
     private static final int MAX_TREE_BLOCKS = 2048;
     private static final int CLEAR_RANGE = 13;
 
     public InfinityAxeItem(Properties properties) {
-        super(InfinityTier.INSTANCE, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)).attributes(createAttributes(InfinityTier.INSTANCE, 5.0F, -3.0F)));
+        super(properties.axe(InfinityTier.MATERIAL, 5.0F, -3.0F).component(DataComponents.UNBREAKABLE, Unit.INSTANCE));
     }
 
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
-        return InfinityTier.INSTANCE.getSpeed();
+        return InfinityTier.SPEED;
     }
 
     @Override
@@ -44,19 +44,19 @@ public class InfinityAxeItem extends AxeItem implements AreaMining.Tool {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!player.isShiftKeyDown()) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer serverPlayer) {
             clear(stack, serverPlayer);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     private static void clear(ItemStack stack, ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         BlockPos center = player.blockPosition();
         Iterable<BlockPos> area = BlockPos.betweenClosed(center.offset(-CLEAR_RANGE, -3, -CLEAR_RANGE),
                 center.offset(CLEAR_RANGE - 1, CLEAR_RANGE * 2 - 4, CLEAR_RANGE - 1));

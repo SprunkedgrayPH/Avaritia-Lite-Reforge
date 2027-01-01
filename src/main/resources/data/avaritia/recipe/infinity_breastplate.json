@@ -12,15 +12,9 @@
     "  NNNNN  "
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "X": {
-      "item": "avaritia:crystal_matrix"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    }
+    "I": "avaritia:infinity_ingot",
+    "X": "avaritia:crystal_matrix",
+    "N": "avaritia:neutronium_ingot"
   },
   "result": {
     "id": "avaritia:infinity_breastplate",

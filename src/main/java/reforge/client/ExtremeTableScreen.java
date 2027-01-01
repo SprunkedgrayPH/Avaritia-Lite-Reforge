@@ -1,35 +1,29 @@
 package reforge.client;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import reforge.ExtremeTableMenu;
 import reforge.Reforge;
 
 public class ExtremeTableScreen extends AbstractContainerScreen<ExtremeTableMenu> {
-    private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/gui/extreme_crafting_table.png");
+    private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath(Reforge.MOD_ID, "textures/gui/extreme_crafting_table.png");
 
     public ExtremeTableScreen(ExtremeTableMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 238;
-        imageHeight = 256;
+        super(menu, inventory, title, 238, 256);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
-    }
-
-    @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
     }
 
     /** The grid fills the window, so there is no room for the usual titles. */
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
     }
 }

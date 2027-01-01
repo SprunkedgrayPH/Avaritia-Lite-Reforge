@@ -1,11 +1,12 @@
 package reforge;
 
 import net.minecraft.world.item.Items;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -40,7 +41,7 @@ public class HeavenArrow extends AbstractArrow {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
-        if (!level().isClientSide && !partOfBarrage && !landed) {
+        if (!level().isClientSide() && !partOfBarrage && !landed) {
             landed = true;
             for (int count = 0; count < BARRAGE_SIZE; count++) {
                 dropArrow();
@@ -76,16 +77,16 @@ public class HeavenArrow extends AbstractArrow {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putBoolean("PartOfBarrage", partOfBarrage);
-        tag.putBoolean("Landed", landed);
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("PartOfBarrage", partOfBarrage);
+        output.putBoolean("Landed", landed);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        partOfBarrage = tag.getBoolean("PartOfBarrage");
-        landed = tag.getBoolean("Landed");
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        partOfBarrage = input.getBooleanOr("PartOfBarrage", false);
+        landed = input.getBooleanOr("Landed", false);
     }
 }

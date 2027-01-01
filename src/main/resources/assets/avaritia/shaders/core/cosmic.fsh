@@ -1,11 +1,13 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
 // From Re:Avaritia, MIT License, Copyright (c) 2022 cnlimiter. See THIRD_PARTY.md.
-// Changed to read the stars from one texture (Sampler1) instead of the block atlas: a column per star, a row per tick.
+// Changed to read the stars from one texture (Stars) instead of the block atlas: a column per star, a row per tick.
 
 #define M_PI 3.1415926535897932384626433832795
 
-#moj_import <fog.glsl>
+#include <minecraft:fog.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
 const int cosmiccount = 10;
 const int cosmicticks = 64;
@@ -13,28 +15,21 @@ const int cosmicoutof = 101;
 const float lightmix = 0.2f;
 
 uniform sampler2D Sampler0;
-uniform sampler2D Sampler1;
+uniform sampler2D Stars;
 
-uniform vec4 ColorModulator;
-uniform float FogStart;
-uniform float FogEnd;
-uniform vec4 FogColor;
+// Filled in by CosmicRenderType.settings.
+#define yaw (TextureMat[0][0])
+#define pitch (TextureMat[0][1])
+#define time (TextureMat[0][2])
+#define externalScale (TextureMat[0][3])
 
-uniform float time;
+layout(location = 0) in float sphericalVertexDistance;
+layout(location = 1) in float cylindricalVertexDistance;
+layout(location = 2) in vec4 vertexColor;
+layout(location = 3) in vec2 texCoord0;
+layout(location = 4) in vec3 fPos;
 
-uniform float yaw;
-uniform float pitch;
-uniform float externalScale;
-
-uniform float opacity;
-
-in float vertexDistance;
-in vec4 vertexColor;
-in vec2 texCoord0;
-in vec4 normal;
-in vec3 fPos;
-
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 mat4 rotationMatrix(vec3 axis, float angle)
 {
@@ -155,7 +150,7 @@ void main (void)
 
             cosmictex = vec2((float(symbol) + oru) / float(cosmiccount), (floor(mod(time, float(cosmicticks))) + orv) / float(cosmicticks));
 
-            tcol = texture(Sampler1, cosmictex);
+            tcol = texture(Stars, cosmictex);
 
             // set the alpha, blending out at the bunched ends
             float a = tcol.r * (0.5 + (1.0/mult) * 1.0) * (1.0-smoothstep(0.15, 0.48, abs(rawv-0.5)));
@@ -176,9 +171,10 @@ void main (void)
     col.rgb *= shade;
 
     // apply mask
-    col.a *= mask.r * opacity;
+    col.a *= mask.r * vertexColor.a;
 
     col = clamp(col,0.0,1.0);
 
-    fragColor = linear_fog(col * ColorModulator, vertexDistance, FogStart, FogEnd, FogColor);
+    fragColor = apply_fog(col * ColorModulator, sphericalVertexDistance, cylindricalVertexDistance,
+            FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
 }

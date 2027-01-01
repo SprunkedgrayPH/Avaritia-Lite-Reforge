@@ -12,21 +12,11 @@
     "D        "
   ],
   "key": {
-    "I": {
-      "item": "avaritia:crystal_matrix_ingot"
-    },
-    "X": {
-      "item": "minecraft:blaze_powder"
-    },
-    "B": {
-      "item": "minecraft:bone"
-    },
-    "W": {
-      "tag": "minecraft:logs"
-    },
-    "D": {
-      "item": "minecraft:nether_star"
-    }
+    "I": "avaritia:crystal_matrix_ingot",
+    "X": "minecraft:blaze_powder",
+    "B": "minecraft:bone",
+    "W": "#minecraft:logs",
+    "D": "minecraft:nether_star"
   },
   "result": {
     "id": "avaritia:skullfire_sword",

@@ -1,51 +1,21 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "minecraft:emerald_block"
-    },
-    {
-      "item": "avaritia:iron_singularity"
-    },
-    {
-      "item": "avaritia:copper_singularity"
-    },
-    {
-      "item": "avaritia:golden_singularity"
-    },
-    {
-      "item": "avaritia:lapis_singularity"
-    },
-    {
-      "item": "avaritia:redstone_singularity"
-    },
-    {
-      "item": "avaritia:nether_quartz_singularity"
-    },
-    {
-      "item": "avaritia:amethyst_singularity"
-    },
-    {
-      "item": "avaritia:diamond_singularity"
-    },
-    {
-      "item": "avaritia:emerald_singularity"
-    },
-    {
-      "item": "avaritia:netherite_singularity"
-    },
-    {
-      "item": "avaritia:ultimate_stew"
-    },
-    {
-      "item": "avaritia:cosmic_meatballs"
-    },
-    {
-      "item": "avaritia:endest_pearl"
-    },
-    {
-      "item": "avaritia:record_fragment"
-    }
+    "minecraft:emerald_block",
+    "avaritia:iron_singularity",
+    "avaritia:copper_singularity",
+    "avaritia:golden_singularity",
+    "avaritia:lapis_singularity",
+    "avaritia:redstone_singularity",
+    "avaritia:nether_quartz_singularity",
+    "avaritia:amethyst_singularity",
+    "avaritia:diamond_singularity",
+    "avaritia:emerald_singularity",
+    "avaritia:netherite_singularity",
+    "avaritia:ultimate_stew",
+    "avaritia:cosmic_meatballs",
+    "avaritia:endest_pearl",
+    "avaritia:record_fragment"
   ],
   "result": {
     "id": "avaritia:infinity_catalyst",

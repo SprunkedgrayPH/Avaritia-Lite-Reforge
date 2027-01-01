@@ -6,9 +6,7 @@
     "XXX"
   ],
   "key": {
-    "X": {
-      "item": "avaritia:infinity_ingot"
-    }
+    "X": "avaritia:infinity_ingot"
   },
   "result": {
     "id": "avaritia:infinity_block",
