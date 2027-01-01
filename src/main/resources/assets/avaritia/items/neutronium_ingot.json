@@ -1,0 +1,13 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/neutronium_ingot",
+    "picture": "avaritia:item/neutronium_ingot_base",
+    "halo": {
+      "texture": "avaritia:item/halonoise",
+      "color": -1711276033,
+      "size": 8
+    }
+  },
+  "oversized_in_gui": true
+}

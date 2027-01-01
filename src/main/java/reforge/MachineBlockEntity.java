@@ -1,9 +1,17 @@
 package reforge;
 
 
-import net.minecraft.core.HolderLookup;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.DelegatingResourceHandler;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
@@ -12,36 +20,38 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 
 /** A machine with an output slot and maybe an input slot. Hoppers fill the input and empty the output. */
 public abstract class MachineBlockEntity extends BlockEntity implements MenuProvider {
     public static final int OUTPUT = 0;
     public static final int INPUT = 1;
 
-    final ItemStackHandler items;
+    final ItemStacksResourceHandler items;
     /** What hoppers and pipes may use. */
-    final IItemHandler automation;
+    final ResourceHandler<ItemResource> automation;
 
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int slots) {
         super(type, pos, state);
-        items = new ItemStackHandler(slots) {
+        items = new ItemStacksResourceHandler(slots) {
             @Override
-            public boolean isItemValid(int slot, ItemStack stack) {
-                return slot == INPUT && accepts(stack);
+            public boolean isValid(int slot, ItemResource resource) {
+                return slot == INPUT && accepts(resource.toStack());
             }
 
             @Override
-            protected void onContentsChanged(int slot) {
+            protected void onContentsChanged(int slot, ItemStack previous) {
                 setChanged();
             }
         };
-        automation = new CombinedInvWrapper(items) {
+        automation = new DelegatingResourceHandler<>(items) {
             @Override
-            public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                return slot == OUTPUT ? super.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+            public int extract(int slot, ItemResource resource, int amount, TransactionContext transaction) {
+                return slot == OUTPUT ? super.extract(slot, resource, amount, transaction) : 0;
+            }
+
+            @Override
+            public int extract(ItemResource resource, int amount, TransactionContext transaction) {
+                return extract(OUTPUT, resource, amount, transaction);
             }
         };
     }
@@ -55,22 +65,25 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     /** Adds to the output slot, or changes nothing if it doesn't fit. */
     protected boolean output(ItemStack result) {
-        ItemStack current = items.getStackInSlot(OUTPUT);
+        ItemStack current = ItemUtil.getStack(items, OUTPUT);
         if (!current.isEmpty() && (!ItemStack.isSameItemSameComponents(current, result) || current.getCount() + result.getCount() > current.getMaxStackSize())) {
             return false;
         }
-        items.setStackInSlot(OUTPUT, result.copyWithCount(current.getCount() + result.getCount()));
+        items.set(OUTPUT, ItemResource.of(result), current.getCount() + result.getCount());
         return true;
     }
 
     protected void dropContents() {
-        for (int slot = 0; slot < items.getSlots(); slot++) {
-            drop(items.getStackInSlot(slot));
-        }
+        items.copyToList().forEach(this::drop);
     }
 
     protected void drop(ItemStack stack) {
         Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        dropContents();
     }
 
     @Override
@@ -79,14 +92,18 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Items", items.serializeNBT(registries));
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output.child("Items"), items.copyToList());
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        items.deserializeNBT(registries, tag.getCompound("Items"));
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        NonNullList<ItemStack> saved = NonNullList.withSize(items.size(), ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(input.childOrEmpty("Items"), saved);
+        for (int slot = 0; slot < saved.size(); slot++) {
+            items.set(slot, ItemResource.of(saved.get(slot)), saved.get(slot).getCount());
+        }
     }
 }

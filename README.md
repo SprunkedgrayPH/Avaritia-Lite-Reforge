@@ -1,20 +1,20 @@
 # Avaritia Lite Reforge
 
-Avaritia's endgame, rebuilt with a pet black hole, for Minecraft 1.21.1 (NeoForge 21.1.269). What it does: [specs/spec.md](specs/spec.md). How it works: [specs/architecture.md](specs/architecture.md). Uses the original Avaritia's art under its MIT License, but is not affiliated with it or its ports; credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
+Avaritia's endgame, rebuilt with a pet black hole, for Minecraft 26.1.2 (NeoForge 26.1.2.132). What it does: [specs/spec.md](specs/spec.md). How it works: [specs/architecture.md](specs/architecture.md). Uses the original Avaritia's art under its MIT License, but is not affiliated with it or its ports; credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Play
 
-1. Install [NeoForge](https://neoforged.net) 21.1.269 or newer for Minecraft 1.21.1.
-2. Put `avaritia-neoforge-1.21.1-<version>.jar` in the `mods` folder (macOS: `~/Library/Application Support/minecraft/mods`).
+1. Install [NeoForge](https://neoforged.net) 26.1.2.132 or newer for Minecraft 26.1.2.
+2. Put `avaritia-neoforge-26.1.2-<version>.jar` in the `mods` folder (macOS: `~/Library/Application Support/minecraft/mods`).
 3. Optional: for cheaper recipes and faster machines, start the game once, then set `grind = "LITE"` in `config/avaritia-common.toml`.
 4. Start the NeoForge profile. Everything is in the **Avaritia** creative tab.
 
 ## Develop
 
-Needs Java 21. Point `JAVA_HOME` at it if it isn't the default.
+Needs Java 25. Point `JAVA_HOME` at it if it isn't the default.
 
 ```bash
-./gradlew build                        # build/libs/avaritia-neoforge-1.21.1-<version>.jar
+./gradlew build                        # build/libs/avaritia-neoforge-26.1.2-<version>.jar
 ./gradlew runClient                    # start the game with the mod
 ./gradlew runGameTestServer            # run the in-game tests
 SCREENSHOTS=1 ./gradlew runClient      # save pictures of the mod to run/screenshots, then quit

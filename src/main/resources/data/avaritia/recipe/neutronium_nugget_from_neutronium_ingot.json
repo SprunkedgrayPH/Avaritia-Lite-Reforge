@@ -1,9 +1,7 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "avaritia:neutronium_ingot"
-    }
+    "avaritia:neutronium_ingot"
   ],
   "result": {
     "id": "avaritia:neutronium_nugget",

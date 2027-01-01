@@ -3,18 +3,18 @@ package reforge;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Holder;
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.util.Unit;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -26,17 +26,17 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 @EventBusSubscriber(modid = Reforge.MOD_ID)
-public class InfinityPickaxeItem extends PickaxeItem implements AreaMining.Tool {
+public class InfinityPickaxeItem extends Item implements AreaMining.Tool {
     private static final int FORTUNE = 10;
     private static final double LAUNCH_SPEED = 5.0;
 
     public InfinityPickaxeItem(Properties properties) {
-        super(InfinityTier.INSTANCE, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)).attributes(createAttributes(InfinityTier.INSTANCE, 1, -2.8F)));
+        super(properties.pickaxe(InfinityTier.MATERIAL, 1, -2.8F).component(DataComponents.UNBREAKABLE, Unit.INSTANCE));
     }
 
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
-        return AreaMode.isOn(stack) ? AreaMode.DIG_SPEED : InfinityTier.INSTANCE.getSpeed();
+        return AreaMode.isOn(stack) ? AreaMode.DIG_SPEED : InfinityTier.SPEED;
     }
 
     @Override
@@ -45,8 +45,8 @@ public class InfinityPickaxeItem extends PickaxeItem implements AreaMining.Tool 
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        if (player.isShiftKeyDown() && !level.isClientSide) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (player.isShiftKeyDown() && !level.isClientSide()) {
             addFortune(player.getItemInHand(hand), level.registryAccess());
         }
         return AreaMode.use(level, player, hand);
@@ -72,13 +72,13 @@ public class InfinityPickaxeItem extends PickaxeItem implements AreaMining.Tool 
 
     /** In area mode it is a hammer, and sends whatever it hits flying. */
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity attacker) {
+    public void hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity attacker) {
         if (AreaMode.isOn(stack) && !InfinityArmorItem.hasFullSet(victim)) {
             float angle = attacker.getYRot() * Mth.DEG_TO_RAD;
             victim.push(-Mth.sin(angle) * LAUNCH_SPEED, 2.0, Mth.cos(angle) * LAUNCH_SPEED);
             victim.hurtMarked = true;
         }
-        return super.hurtEnemy(stack, victim, attacker);
+        super.hurtEnemy(stack, victim, attacker);
     }
 
     /** The game never lets a survival player break bedrock and similar blocks, so those are handled here. */
@@ -90,10 +90,10 @@ public class InfinityPickaxeItem extends PickaxeItem implements AreaMining.Tool 
                 || player.isCreative()) {
             return;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
-        if (!AreaMining.isUnbreakable(level, pos, state) || !player.canInteractWithBlock(pos, 1.0) || !level.mayInteract(player, pos)) {
+        if (!AreaMining.isUnbreakable(level, pos, state) || !player.isWithinBlockInteractionRange(pos, 1.0) || !level.mayInteract(player, pos)) {
             return;
         }
         event.setCanceled(true);

@@ -1,6 +1,6 @@
 package reforge;
 
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.util.Unit;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,7 +26,7 @@ public class InfinityHoeItem extends HoeItem {
     private static final int RADIUS = 4;
 
     public InfinityHoeItem(Properties properties) {
-        super(InfinityTier.INSTANCE, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)).attributes(createAttributes(InfinityTier.INSTANCE, 0, 0.0F)));
+        super(InfinityTier.MATERIAL, 0, 0.0F, properties.component(DataComponents.UNBREAKABLE, Unit.INSTANCE));
     }
 
     @Override
@@ -52,20 +52,20 @@ public class InfinityHoeItem extends HoeItem {
             }
             UseOnContext tilling = new UseOnContext(level, player, context.getHand(), hoe, hit);
             if (level.getBlockState(pos).getToolModifiedState(tilling, ItemAbilities.HOE_TILL, true) != null
-                    && (level.isClientSide || isAllowed(player, context.getHand(), hit))) {
+                    && (level.isClientSide() || isAllowed(player, context.getHand(), hit))) {
                 super.useOn(tilling);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     private static void grow(ServerLevel level, BlockPos pos, Player player, InteractionHand hand, ItemStack hoe, BlockHitResult hit) {
         BlockState state = level.getBlockState(pos);
         // Skips grass, which would otherwise cover the whole field in flowers.
-        if (state.getBlock() instanceof BonemealableBlock plant && !state.isSolidRender(level, pos)
+        if (state.getBlock() instanceof BonemealableBlock plant && !state.isSolidRender()
                 && plant.isValidBonemealTarget(level, pos, state) && isAllowed(player, hand, hit)
                 && !EventHooks.fireBonemealEvent(player, level, pos, state, hoe.copy()).isCanceled()) {
-            plant.performBonemeal(level, level.random, pos, state);
+            plant.performBonemeal(level, level.getRandom(), pos, state);
         }
     }
 

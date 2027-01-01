@@ -6,9 +6,7 @@
     "XXX"
   ],
   "key": {
-    "X": {
-      "item": "avaritia:neutron_pile"
-    }
+    "X": "avaritia:neutron_pile"
   },
   "result": {
     "id": "avaritia:neutronium_nugget",

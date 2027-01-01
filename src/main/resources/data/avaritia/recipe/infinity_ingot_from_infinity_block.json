@@ -1,9 +1,7 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "avaritia:infinity_block"
-    }
+    "avaritia:infinity_block"
   ],
   "result": {
     "id": "avaritia:infinity_ingot",

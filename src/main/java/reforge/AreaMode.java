@@ -2,7 +2,7 @@ package reforge;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -31,16 +31,16 @@ public final class AreaMode {
         }
     }
 
-    static InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    static InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!player.isShiftKeyDown()) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             boolean turnedOn = !isOn(stack);
             stack.set(Reforge.AREA_MODE.get(), turnedOn);
-            player.displayClientMessage(Component.translatable(turnedOn ? "tip.avaritia.mode.area" : "tip.avaritia.mode.single"), true);
+            player.sendOverlayMessage(Component.translatable(turnedOn ? "tip.avaritia.mode.area" : "tip.avaritia.mode.single"));
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

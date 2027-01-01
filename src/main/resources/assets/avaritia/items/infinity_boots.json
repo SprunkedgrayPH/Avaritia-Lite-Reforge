@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/infinity_boots",
+    "picture": "avaritia:item/infinity_boots_base",
+    "stars": "avaritia:item/infinity_boots_mask"
+  }
+}
