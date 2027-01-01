@@ -1,5 +1,8 @@
 package reforge.test;
 
+import reforge.MatterClusterItem;
+import java.util.stream.Stream;
+import java.util.stream.Collectors;
 import java.util.Set;
 import java.util.List;
 import java.util.function.Consumer;
@@ -67,6 +70,7 @@ public class Screenshots {
                     player.getInventory().items.set((slot + 9) % 36, new ItemStack(items.get(slot).get()));
                 }
                 player.getInventory().items.set(0, new ItemStack(Reforge.INFINITY_SWORD.get()));
+                player.getInventory().items.set(8, MatterClusterItem.bundle(Stream.generate(() -> new ItemStack(Items.COBBLESTONE, 64)).limit(32).collect(Collectors.toList()), player.level().registryAccess()).get(0));
                 // The mouse rests on this slot, so the inventory picture shows the rainbow name.
                 player.getInventory().items.set(13, new ItemStack(Reforge.INFINITY_SWORD.get()));
                 player.getInventory().selected = 0;
