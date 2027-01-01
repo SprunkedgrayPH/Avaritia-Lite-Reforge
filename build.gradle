@@ -38,9 +38,6 @@ neoForge {
             type = 'gameTestServer'
             sourceSet = sourceSets.test
         }
-        configureEach {
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-        }
     }
 }
 

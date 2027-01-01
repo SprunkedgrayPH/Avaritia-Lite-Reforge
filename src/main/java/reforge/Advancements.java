@@ -1,7 +1,7 @@
 package reforge;
 
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -17,7 +17,7 @@ final class Advancements {
 
     static void award(Player player, String name) {
         if (player instanceof ServerPlayer serverPlayer) {
-            AdvancementHolder advancement = serverPlayer.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, name));
+            AdvancementHolder advancement = serverPlayer.level().getServer().getAdvancements().get(Identifier.fromNamespaceAndPath(Reforge.MOD_ID, name));
             if (advancement != null) {
                 serverPlayer.getAdvancements().award(advancement, "done");
             }

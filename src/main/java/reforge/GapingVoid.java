@@ -1,12 +1,14 @@
 package reforge;
 
+import net.minecraft.core.UUIDUtil;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -79,7 +81,7 @@ public class GapingVoid extends Entity implements BlackHole {
             for (int count = 0; count < 50; count++) {
                 Vec3 direction = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
                 Vec3 start = position().add(direction.scale(Math.max(0.0, radius - 0.2)));
-                level().addParticle(ParticleTypes.PORTAL, true, start.x, start.y, start.z, direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
+                level().addParticle(ParticleTypes.PORTAL, true, false, start.x, start.y, start.z, direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
             }
         }
     }
@@ -131,7 +133,7 @@ public class GapingVoid extends Entity implements BlackHole {
         DamageSource source = damageSources().indirectMagic(this, ownerPlayer(level));
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(range))) {
             if (victim.distanceTo(this) <= range && mayHurt(level, victim)) {
-                victim.hurt(source, 3.0F);
+                victim.hurtServer(level, source, 3.0F);
             }
         }
     }
@@ -182,16 +184,19 @@ public class GapingVoid extends Entity implements BlackHole {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        entityData.set(AGE, tag.getInt("Age"));
-        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("Age", entityData.get(AGE));
-        if (owner != null) {
-            tag.putUUID("Owner", owner);
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        entityData.set(AGE, input.getIntOr("Age", 0));
+        owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("Age", entityData.get(AGE));
+        output.storeNullable("Owner", UUIDUtil.CODEC, owner);
     }
 }

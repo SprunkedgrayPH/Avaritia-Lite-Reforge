@@ -1,5 +1,4 @@
 {
-  "parent": "builtin/entity",
   "gui_light": "front",
   "display": {
     "firstperson_righthand": {
@@ -101,5 +100,8 @@
         0.85
       ]
     }
+  },
+  "textures": {
+    "particle": "avaritia:item/infinity_sword"
   }
 }

@@ -3,7 +3,6 @@ package reforge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -32,14 +31,6 @@ public class ExtremeTableBlock extends Block implements EntityBlock {
                 serverPlayer.openMenu(table);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof ExtremeTableBlockEntity table) {
-            Containers.dropContents(level, pos, table.items);
-        }
-        super.onRemove(state, level, pos, newState, moving);
+        return InteractionResult.SUCCESS;
     }
 }

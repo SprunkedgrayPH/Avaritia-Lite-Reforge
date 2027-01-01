@@ -1,6 +1,9 @@
 package reforge;
 
-import net.neoforged.neoforge.common.util.TriState;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.util.TriState;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -15,10 +18,9 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -28,7 +30,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Holds everything a tool's area mode dug up. Right-click moves it into the inventory. */
 @EventBusSubscriber(modid = Reforge.MOD_ID)
-public class MatterClusterItem extends Item {
+public class MatterClusterItem extends CosmicItem {
     private static final int MAX_KINDS = 64;
     private static final int MAX_BYTES = 64 * 1024;
     private static final int TOOLTIP_LINES = 8;
@@ -55,7 +57,7 @@ public class MatterClusterItem extends Item {
         }
 
         int bytes(HolderLookup.Provider registries) {
-            return stack.save(registries).sizeInBytes();
+            return ItemStack.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), stack).getOrThrow().sizeInBytes();
         }
     }
 
@@ -74,7 +76,7 @@ public class MatterClusterItem extends Item {
             if (drop.isEmpty()) {
                 continue;
             }
-            if (drop.canFitInsideContainerItems()) {
+            if (drop.getItem().canFitInsideContainerItems()) {
                 merge(merged, drop);
             } else {
                 result.add(drop);
@@ -127,7 +129,7 @@ public class MatterClusterItem extends Item {
         if (!(donor.getItem() instanceof MatterClusterItem) || read(donor).isEmpty()) {
             return;
         }
-        for (ItemStack carried : event.getPlayer().getInventory().items) {
+        for (ItemStack carried : event.getPlayer().getInventory().getNonEquipmentItems()) {
             if (carried.getItem() instanceof MatterClusterItem && !read(carried).isEmpty() && pour(donor, carried, event.getPlayer().registryAccess())) {
                 event.getPlayer().take(event.getItemEntity(), 1);
                 event.getItemEntity().discard();
@@ -189,10 +191,10 @@ public class MatterClusterItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack cluster = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            return InteractionResultHolder.success(cluster);
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
         }
         List<Entry> leftover = new ArrayList<>();
         for (Entry entry : read(cluster)) {
@@ -209,11 +211,11 @@ public class MatterClusterItem extends Item {
             }
         }
         if (leftover.isEmpty()) {
-            return InteractionResultHolder.consume(ItemStack.EMPTY);
+            return InteractionResult.CONSUME.heldItemTransformedTo(ItemStack.EMPTY);
         }
         write(cluster, leftover);
         player.displayClientMessage(Component.translatable("item.avaritia.matter_cluster.full"), true);
-        return InteractionResultHolder.consume(cluster);
+        return InteractionResult.CONSUME;
     }
 
     private static boolean hasRoomFor(Inventory inventory, ItemStack stack) {
@@ -221,13 +223,13 @@ public class MatterClusterItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
         List<Entry> entries = read(stack);
         for (Entry entry : entries.subList(0, Math.min(TOOLTIP_LINES, entries.size()))) {
-            tooltip.add(Component.literal(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.accept(Component.literal(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
         }
         if (entries.size() > TOOLTIP_LINES) {
-            tooltip.add(Component.translatable("item.avaritia.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.accept(Component.translatable("item.avaritia.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }

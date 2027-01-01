@@ -18,15 +18,9 @@
     "   II"
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "X": {
-      "item": "avaritia:crystal_matrix"
-    },
-    "W": {
-      "item": "minecraft:white_wool"
-    }
+    "I": "avaritia:infinity_ingot",
+    "X": "avaritia:crystal_matrix",
+    "W": "minecraft:white_wool"
   },
   "result": {
     "id": "avaritia:infinity_bow",

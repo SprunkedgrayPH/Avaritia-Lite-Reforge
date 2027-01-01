@@ -18,15 +18,9 @@
     "N        "
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "X": {
-      "item": "avaritia:infinity_block"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    }
+    "I": "avaritia:infinity_ingot",
+    "X": "avaritia:infinity_block",
+    "N": "avaritia:neutronium_ingot"
   },
   "result": {
     "id": "avaritia:infinity_shovel",

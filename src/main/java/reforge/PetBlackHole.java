@@ -1,5 +1,8 @@
 package reforge;
 
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.item.component.CustomData;
 import java.util.function.Supplier;
 import java.util.Comparator;
@@ -9,7 +12,8 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -26,7 +30,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -161,7 +165,7 @@ public class PetBlackHole extends Entity implements BlackHole {
             return true;
         }
         food.setDeltaMovement(toCenter.normalize().scale(Math.min(0.4, toCenter.length())));
-        food.hasImpulse = true;
+        food.needsSync = true;
         food.hurtMarked = true;
         return false;
     }
@@ -176,10 +180,10 @@ public class PetBlackHole extends Entity implements BlackHole {
             return;
         }
         towardsSingularity += amount;
-        if (towardsSingularity >= FOOD_PER_SINGULARITY) {
+        if (towardsSingularity >= FOOD_PER_SINGULARITY && level() instanceof ServerLevel serverLevel) {
             towardsSingularity -= FOOD_PER_SINGULARITY;
             List<Supplier<Item>> singularities = List.copyOf(Reforge.SINGULARITIES.values());
-            spawnAtLocation(new ItemStack(singularities.get(random.nextInt(singularities.size())).get()));
+            spawnAtLocation(serverLevel, new ItemStack(singularities.get(random.nextInt(singularities.size())).get()));
             playSound(SoundEvents.PLAYER_LEVELUP, 0.6F, 1.5F);
         }
     }
@@ -208,7 +212,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         if (!player.getUUID().equals(owner)) {
@@ -216,10 +220,10 @@ public class PetBlackHole extends Entity implements BlackHole {
         }
         if (player.isShiftKeyDown() && !isCollapsing()) {
             ItemStack stack = new ItemStack(Reforge.PET_BLACK_HOLE.get());
-            CompoundTag tag = new CompoundTag();
-            addAdditionalSaveData(tag);
-            tag.remove("Owner");
-            stack.set(Reforge.PET.get(), CustomData.of(tag));
+            TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registryAccess());
+            addAdditionalSaveData(output);
+            output.discard("Owner");
+            stack.set(Reforge.PET.get(), CustomData.of(output.buildResult()));
             player.setItemInHand(hand, stack);
             discard();
             return InteractionResult.CONSUME;
@@ -241,10 +245,10 @@ public class PetBlackHole extends Entity implements BlackHole {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        ServerLevel oldLevel = player.server.getLevel(event.getFrom());
+        ServerLevel oldLevel = player.level().getServer().getLevel(event.getFrom());
         for (PetBlackHole pet : oldLevel.getEntities(Reforge.PET_BLACK_HOLE_ENTITY.get(), pet -> player.getUUID().equals(pet.owner))) {
             Vec3 place = pet.restingPlace(player);
-            pet.teleportTo(player.serverLevel(), place.x, place.y, place.z, RelativeMovement.ALL, 0.0F, 0.0F);
+            pet.teleportTo(player.level(), place.x, place.y, place.z, Relative.ALL, 0.0F, 0.0F, false);
         }
     }
 
@@ -292,29 +296,25 @@ public class PetBlackHole extends Entity implements BlackHole {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         return false;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        if (owner != null) {
-            tag.putUUID("Owner", owner);
-        }
-        tag.putInt("Mass", mass());
-        tag.putInt("Fullness", fullness);
-        tag.putInt("TowardsSingularity", towardsSingularity);
-        tag.putInt("Collapsing", entityData.get(COLLAPSING));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.storeNullable("Owner", UUIDUtil.CODEC, owner);
+        output.putInt("Mass", mass());
+        output.putInt("Fullness", fullness);
+        output.putInt("TowardsSingularity", towardsSingularity);
+        output.putInt("Collapsing", entityData.get(COLLAPSING));
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.hasUUID("Owner")) {
-            owner = tag.getUUID("Owner");
-        }
-        entityData.set(MASS, Mth.clamp(tag.getInt("Mass"), 0, MAX_MASS));
-        fullness = tag.getInt("Fullness");
-        towardsSingularity = tag.getInt("TowardsSingularity");
-        entityData.set(COLLAPSING, tag.getInt("Collapsing"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        input.read("Owner", UUIDUtil.CODEC).ifPresent(saved -> owner = saved);
+        entityData.set(MASS, Mth.clamp(input.getIntOr("Mass", 0), 0, MAX_MASS));
+        fullness = input.getIntOr("Fullness", 0);
+        towardsSingularity = input.getIntOr("TowardsSingularity", 0);
+        entityData.set(COLLAPSING, input.getIntOr("Collapsing", 0));
     }
 }

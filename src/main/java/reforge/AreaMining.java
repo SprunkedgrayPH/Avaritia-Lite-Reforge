@@ -6,8 +6,7 @@ import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -47,7 +46,7 @@ final class AreaMining {
     /** The stone a Planet Eater digs through, although a shovel can't harvest it. */
     static final TagKey<Block> RUBBLE = blockTag("planet_eater_rubble");
     /** What a Planet Eater throws away. */
-    static final TagKey<Item> TRASH = ItemTags.create(ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "planet_eater_trash"));
+    static final TagKey<Item> TRASH = ItemTags.create(Identifier.fromNamespaceAndPath(Reforge.MOD_ID, "planet_eater_trash"));
     static final TagKey<Block> AXE_CLEARS = blockTag("natures_ruin_clears");
 
     private static final int RANGE = 8;
@@ -59,7 +58,7 @@ final class AreaMining {
     }
 
     private static TagKey<Block> blockTag(String name) {
-        return BlockTags.create(ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, name));
+        return BlockTags.create(Identifier.fromNamespaceAndPath(Reforge.MOD_ID, name));
     }
 
     /** 16x16x16 around a floor or ceiling. Hitting a wall digs a tunnel instead: one block below to thirteen above. */
@@ -102,7 +101,7 @@ final class AreaMining {
 
     static void mine(ItemStack tool, BlockPos center, Iterable<BlockPos> positions, ServerPlayer player,
             Predicate<BlockState> canMine, Predicate<ItemStack> isTrash) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         List<ItemStack> drops = new ArrayList<>();
         AABB mined = new AABB(center);
         int totalExperience = 0;
@@ -121,7 +120,7 @@ final class AreaMining {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             boolean unbreakable = isUnbreakable(level, pos, state);
             int experience = state.getExpDrop(level, pos, blockEntity, player, tool);
-            if (!state.onDestroyedByPlayer(level, pos, player, !player.isCreative(), level.getFluidState(pos))) {
+            if (!state.onDestroyedByPlayer(level, pos, player, tool, !player.isCreative(), level.getFluidState(pos))) {
                 continue;
             }
             state.getBlock().destroy(level, pos, state);

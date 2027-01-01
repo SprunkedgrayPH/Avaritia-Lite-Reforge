@@ -14,15 +14,9 @@
     "NNNNNNNNN"
   ],
   "key": {
-    "C": {
-      "item": "avaritia:crystal_matrix_ingot"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    },
-    "X": {
-      "item": "avaritia:infinity_catalyst"
-    }
+    "C": "avaritia:crystal_matrix_ingot",
+    "N": "avaritia:neutronium_ingot",
+    "X": "avaritia:infinity_catalyst"
   },
   "result": {
     "id": "avaritia:infinity_ingot",

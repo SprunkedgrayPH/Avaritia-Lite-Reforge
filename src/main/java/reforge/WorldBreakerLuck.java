@@ -6,7 +6,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -26,11 +25,11 @@ public class WorldBreakerLuck extends LootModifier {
 
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
-        BlockState state = context.getParamOrNull(LootContextParams.BLOCK_STATE);
+        BlockState state = context.getOptionalParameter(LootContextParams.BLOCK_STATE);
         if (state != null && state.is(BlockTags.MINEABLE_WITH_PICKAXE)) {
             for (ItemStack drop : loot) {
-                // Redstone dust counts as a block item too, because it can be placed.
-                boolean isBlock = drop.getItem() instanceof BlockItem && !(drop.getItem() instanceof ItemNameBlockItem);
+                // Redstone dust counts as a block item too, because it can be placed, but it has a name of its own.
+                boolean isBlock = drop.getItem() instanceof BlockItem item && item.getDescriptionId().equals(item.getBlock().getDescriptionId());
                 if (!isBlock && !drop.is(state.getBlock().asItem())) {
                     drop.setCount(Math.max(drop.getCount(), Math.min(drop.getCount() * MULTIPLIER, drop.getMaxStackSize())));
                 }

@@ -1,5 +1,8 @@
 package reforge;
 
+import net.neoforged.neoforge.transfer.item.ResourceHandlerSlot;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -14,8 +17,6 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 
 public class MachineMenu extends AbstractContainerMenu {
     private final int machineSlots;
@@ -26,15 +27,15 @@ public class MachineMenu extends AbstractContainerMenu {
         this(type, id, inventory, machine, machine.items, machine.progress());
     }
 
-    private MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable MachineBlockEntity machine, ItemStackHandler items, ContainerData progress) {
+    private MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable MachineBlockEntity machine, ItemStacksResourceHandler items, ContainerData progress) {
         super(type, id);
         this.machine = machine;
-        this.machineSlots = items.getSlots();
+        this.machineSlots = items.size();
         this.progress = progress;
 
-        addSlot(new SlotItemHandler(items, MachineBlockEntity.OUTPUT, hasInput() ? 116 : 80, hasInput() ? 27 : 35));
+        addSlot(new ResourceHandlerSlot(items, items::set, MachineBlockEntity.OUTPUT, hasInput() ? 116 : 80, hasInput() ? 27 : 35));
         if (hasInput()) {
-            addSlot(new SlotItemHandler(items, MachineBlockEntity.INPUT, 56, 27));
+            addSlot(new ResourceHandlerSlot(items, items::set, MachineBlockEntity.INPUT, 56, 27));
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
@@ -49,10 +50,10 @@ public class MachineMenu extends AbstractContainerMenu {
 
     /** Client side: the server fills in the slots. */
     static MachineMenu onClient(MenuType<?> type, int id, Inventory inventory, int slots) {
-        return new MachineMenu(type, id, inventory, null, new ItemStackHandler(slots) {
+        return new MachineMenu(type, id, inventory, null, new ItemStacksResourceHandler(slots) {
             @Override
-            public boolean isItemValid(int slot, ItemStack stack) {
-                return slot == MachineBlockEntity.INPUT && CompressorBlockEntity.findRecipe(inventory.player.level(), stack).isPresent();
+            public boolean isValid(int slot, ItemResource resource) {
+                return slot == MachineBlockEntity.INPUT && CompressorBlockEntity.findRecipe(inventory.player.level(), resource.toStack()).isPresent();
             }
         }, new SimpleContainerData(3));
     }

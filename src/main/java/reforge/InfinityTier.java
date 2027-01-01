@@ -1,19 +1,16 @@
 package reforge;
 
-import net.minecraft.world.level.block.Block;
-import net.minecraft.tags.TagKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ToolMaterial;
 
-/** Has no uses to count, because the tools are marked unbreakable. */
-public enum InfinityTier implements Tier {
-    INSTANCE;
+/** What the infinity tools are made of. Their one use never runs out, because they are marked unbreakable. */
+final class InfinityTier {
+    static final float SPEED = 1.0E9F;
+    static final ToolMaterial MATERIAL = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 1, SPEED, 20.0F, 30,
+            ItemTags.create(Identifier.fromNamespaceAndPath(Reforge.MOD_ID, "repairs_infinity")));
 
-    @Override public int getUses() { return 0; }
-    @Override public float getSpeed() { return 1.0E9F; }
-    @Override public float getAttackDamageBonus() { return 20.0F; }
-    @Override public TagKey<Block> getIncorrectBlocksForDrops() { return BlockTags.INCORRECT_FOR_NETHERITE_TOOL; }
-    @Override public int getEnchantmentValue() { return 30; }
-    @Override public Ingredient getRepairIngredient() { return Ingredient.EMPTY; }
+    private InfinityTier() {
+    }
 }

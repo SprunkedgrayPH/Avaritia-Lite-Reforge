@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/infinity_breastplate",
+    "picture": "avaritia:item/infinity_breastplate_base",
+    "stars": "avaritia:item/infinity_breastplate_mask"
+  }
+}

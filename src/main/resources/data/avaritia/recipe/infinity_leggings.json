@@ -12,18 +12,10 @@
     "NNN   NNN"
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "X": {
-      "item": "avaritia:infinity_catalyst"
-    },
-    "C": {
-      "item": "avaritia:crystal_matrix"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    }
+    "I": "avaritia:infinity_ingot",
+    "X": "avaritia:infinity_catalyst",
+    "C": "avaritia:crystal_matrix",
+    "N": "avaritia:neutronium_ingot"
   },
   "result": {
     "id": "avaritia:infinity_leggings",
