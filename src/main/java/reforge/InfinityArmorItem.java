@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,6 +31,10 @@ import reforge.client.InfinityArmorModel;
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 public class InfinityArmorItem extends ArmorItem {
     private static final String FLIGHT_GRANTED = Reforge.MOD_ID + ".flight";
+    private static final String NIGHT_VISION_GRANTED = Reforge.MOD_ID + ".night_vision";
+    private static final int NIGHT_VISION_TICKS = 400;
+    /** The screen starts to flicker when less than 200 ticks are left. */
+    private static final int NIGHT_VISION_RENEW = 220;
     private static final float BOOST = 0.15F;
     private static final double JUMP_BOOST = 0.4;
 
@@ -52,6 +57,9 @@ public class InfinityArmorItem extends ArmorItem {
             case HELMET -> {
                 player.setAirSupply(player.getMaxAirSupply());
                 player.getFoodData().eat(20, 20.0F);
+                if (!level.isClientSide) {
+                    giveNightVision(player);
+                }
             }
             case CHESTPLATE -> {
                 if (!level.isClientSide) {
@@ -70,6 +78,25 @@ public class InfinityArmorItem extends ArmorItem {
         }
     }
 
+    /** Leaves a longer potion alone. */
+    private static void giveNightVision(Player player) {
+        MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
+        if (current == null || current.endsWithin(NIGHT_VISION_RENEW)) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_TICKS, 0, true, false, false));
+            player.getPersistentData().putBoolean(NIGHT_VISION_GRANTED, true);
+        }
+    }
+
+    private static void takeNightVision(Player player) {
+        if (player.getPersistentData().getBoolean(NIGHT_VISION_GRANTED)) {
+            player.getPersistentData().remove(NIGHT_VISION_GRANTED);
+            MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
+            if (current != null && current.endsWithin(NIGHT_VISION_TICKS) && !current.isVisible()) {
+                player.removeEffect(MobEffects.NIGHT_VISION);
+            }
+        }
+    }
+
     private static void boost(Player player) {
         boolean flying = player.getAbilities().flying;
         if (!player.onGround() && !flying && !player.isInWater()) {
@@ -84,12 +111,15 @@ public class InfinityArmorItem extends ArmorItem {
         }
     }
 
-    /** Runs without the breastplate too, because flight has to be taken away again. */
+    /** Runs without the armor too, because flight and night vision have to be taken away again. */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
         if (event.phase != TickEvent.Phase.END || player.level().isClientSide) {
             return;
+        }
+        if (!isWearing(player, EquipmentSlot.HEAD)) {
+            takeNightVision(player);
         }
         boolean granted = player.getPersistentData().getBoolean(FLIGHT_GRANTED);
         if (isWearing(player, EquipmentSlot.CHEST)) {

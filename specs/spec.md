@@ -62,7 +62,7 @@ A full set of Infinity armor stops all damage, except 2 hearts per hit from the 
 
 | Piece | What it does |
 |---|---|
-| **Helmet** | Never hungry, never out of air |
+| **Helmet** | Never hungry, never out of air, and sees in the dark (our own addition) |
 | **Breastplate** | Flight, with wings, and no harmful effects |
 | **Pants** | Puts out fire |
 | **Boots** | Faster and higher jumps |

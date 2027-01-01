@@ -207,6 +207,33 @@ public class ArmorAndVoidTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void helmetGivesNightVisionOnlyWhileWorn(GameTestHelper helper) {
+        ServerPlayer player = survivor(helper);
+        ItemStack helmet = new ItemStack(Reforge.INFINITY_HELMET.get());
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
+        helmet.onArmorTick(helper.getLevel(), player);
+        MobEffectInstance given = player.getEffect(MobEffects.NIGHT_VISION);
+        helper.assertTrue(given != null && !given.endsWithin(200) && !given.isVisible(), "no steady night vision");
+        for (int tick = 0; tick < 1000; tick++) {
+            given.tick(player, () -> { });
+            helmet.onArmorTick(helper.getLevel(), player);
+            given = player.getEffect(MobEffects.NIGHT_VISION);
+            helper.assertFalse(given.endsWithin(200), "night vision flickers");
+        }
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        helper.assertFalse(player.hasEffect(MobEffects.NIGHT_VISION), "night vision stayed without the helmet");
+
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 3600));
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
+        helmet.onArmorTick(helper.getLevel(), player);
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        helper.assertTrue(player.hasEffect(MobEffects.NIGHT_VISION), "the helmet took a potion's effect away");
+        helper.succeed();
+    }
+
     private static PetBlackHole letOut(GameTestHelper helper, ServerPlayer owner) {
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.PET_BLACK_HOLE.get()));
         owner.getMainHandItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
