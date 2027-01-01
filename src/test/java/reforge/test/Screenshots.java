@@ -56,6 +56,9 @@ public class Screenshots {
         if (minecraft.player == null || minecraft.getSingleplayerServer() == null) {
             return;
         }
+        // So that nothing covers the pictures.
+        minecraft.getToasts().clear();
+        minecraft.gui.getChat().clearMessages(true);
         switch (ticks++) {
             case 40 -> onServer(player -> {
                 List<Supplier<? extends Item>> items = List.copyOf(Reforge.ITEMS.getEntries());

@@ -18,7 +18,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -28,7 +27,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Holds everything a tool's area mode dug up. Right-click moves it into the inventory. */
 @EventBusSubscriber(modid = Reforge.MOD_ID)
-public class MatterClusterItem extends Item {
+public class MatterClusterItem extends CosmicItem {
     private static final int MAX_KINDS = 64;
     private static final int MAX_BYTES = 64 * 1024;
     private static final int TOOLTIP_LINES = 8;

@@ -1,6 +1,5 @@
 package reforge.client;
 
-import reforge.MatterClusterItem;
 import reforge.InfinitySwordItem;
 import reforge.InfinityBowItem;
 import reforge.InfinityArmorItem;
@@ -74,7 +73,7 @@ public class ClientSetup {
             Item item = entry.get();
             if (item instanceof InfinityArmorItem) {
                 event.registerItem(InfinityArmorModel.EXTENSIONS, item);
-            } else if (item instanceof CosmicItem || item instanceof InfinityBowItem || item instanceof InfinitySwordItem || item instanceof MatterClusterItem) {
+            } else if (item instanceof CosmicItem || item instanceof InfinityBowItem || item instanceof InfinitySwordItem) {
                 event.registerItem(CosmicRenderer.EXTENSIONS, item);
             }
         }
