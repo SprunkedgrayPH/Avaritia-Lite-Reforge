@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -59,6 +60,8 @@ public class TestServer {
         ModLoader.get().finishMods(ModWorkManager.syncExecutor(), ModWorkManager.parallelExecutor(), () -> { });
         MinecraftForge.EVENT_BUS.start();
 
+        // Tests only advance while this is on.
+        SharedConstants.IS_RUNNING_IN_IDE = true;
         RegistryAccess.RegistryHolder registries = RegistryAccess.builtin();
         LevelStorageSource.LevelStorageAccess world = LevelStorageSource.createDefault(Path.of(".")).createAccess("world");
         PackRepository packs = new PackRepository(PackType.SERVER_DATA, new ServerPacksSource(),
