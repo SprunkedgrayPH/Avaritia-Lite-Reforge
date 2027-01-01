@@ -355,22 +355,34 @@ public class ToolTests {
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);
         target.setHealth(1000.0F);
         bow.finishUsingItem(helper.getLevel(), player);
-        HeavenArrow arrow = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).get(0);
-        for (int tick = 0; tick < 10 && !arrow.isRemoved(); tick++) {
-            arrow.tick();
+        List<HeavenArrow> shot = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area);
+        helper.assertTrue(shot.size() == 5, "fired " + shot.size() + " arrows");
+        double[] sideways = shot.stream().mapToDouble(arrow -> arrow.getDeltaMovement().x).sorted().toArray();
+        for (int index = 1; index < sideways.length; index++) {
+            // 0.26 apart, give or take 0.1 of random spread.
+            helper.assertTrue(sideways[index] - sideways[index - 1] > 0.1, "the arrows do not fan out");
+        }
+        for (HeavenArrow arrow : shot) {
+            for (int tick = 0; tick < 10 && !arrow.isRemoved(); tick++) {
+                arrow.tick();
+            }
         }
         helper.assertTrue(target.getHealth() <= 850.0F, "golem still has " + target.getHealth());
         target.discard();
+        helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).forEach(HeavenArrow::discard);
 
-        helper.setBlock(8, 7, 4, Blocks.STONE);
+        for (BlockPos pos : BlockPos.betweenClosed(6, 7, 1, 10, 7, 6)) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
         player.setXRot(60.0F);
         bow.finishUsingItem(helper.getLevel(), player);
-        HeavenArrow second = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).get(0);
-        for (int tick = 0; tick < 30 && helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).size() == 1; tick++) {
-            second.tick();
+        for (HeavenArrow arrow : helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area)) {
+            for (int tick = 0; tick < 10; tick++) {
+                arrow.tick();
+            }
         }
         List<HeavenArrow> barrage = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area, HeavenArrow::isPartOfBarrage);
-        helper.assertTrue(barrage.size() == HeavenArrow.BARRAGE_SIZE, "barrage had " + barrage.size());
+        helper.assertTrue(barrage.size() == 5 * HeavenArrow.BARRAGE_SIZE, "barrage had " + barrage.size());
         helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area).forEach(HeavenArrow::discard);
         helper.succeed();
     }

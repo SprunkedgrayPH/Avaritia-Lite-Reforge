@@ -51,7 +51,7 @@ Infinity tools never break and don't burn in lava.
 | **Planet Eater** (shovel) | Digs instantly. Sneak + right-click switches to digging a 16x16 area. That throws away dirt, sand, gravel, cobblestone and netherrack, and leaves ores in place. |
 | **Nature's Ruin** (axe) | Fells the whole tree, leaves included. Sneak to chop one log. Sneak + right-click clears all wood and plants 13 blocks around, wooden builds included. |
 | **Hoe of the Green Earth** | Tills 9x9. Sneak to make the crops in that field grow. |
-| **Longbow of the Heavens** | Hold right-click: it draws and fires by itself, with no arrows. Where a shot lands on a block, 35 more arrows rain down. |
+| **Longbow of the Heavens** | Hold right-click: it draws and fires five arrows at once in a fan (our own addition), using no ammunition. Where each one lands on a block, 35 more rain down. |
 | **Skullfire Sword** | Sets targets on fire. Skeletons it kills drop a wither skeleton skull. Not an Infinity tool, so it wears out. |
 
 **Matter Cluster:** mining many blocks at once packs all drops, chest contents included, into a Matter Cluster. Right-click unpacks it into the inventory; whatever doesn't fit stays inside. Picked-up clusters merge, up to 4096 items. Very large hauls make more than one, and shulker boxes drop loose. Liquids and command blocks are left alone.
