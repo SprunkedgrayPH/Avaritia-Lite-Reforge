@@ -470,6 +470,16 @@ public class ToolTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void endestPearlsStackTo64(GameTestHelper helper) {
+        ServerPlayer player = playerHolding(helper, Items.AIR);
+        for (int count = 0; count < 64; count++) {
+            player.getInventory().add(new ItemStack(Reforge.ENDEST_PEARL.get()));
+        }
+        helper.assertTrue(player.getInventory().items.stream().anyMatch(stack -> stack.is(Reforge.ENDEST_PEARL.get()) && stack.getCount() == 64), "64 pearls did not make one stack");
+        helper.succeed();
+    }
+
     /** Lays every one of our 9x9 recipes out on a real table and takes the result. */
     @GameTest(template = "empty")
     public static void extremeTableCraftsEveryRecipe(GameTestHelper helper) {

@@ -94,7 +94,7 @@ public class Reforge {
     // Food and the pearl
     public static final RegistryObject<Item> ULTIMATE_STEW = food("ultimate_stew", MobEffects.REGENERATION);
     public static final RegistryObject<Item> COSMIC_MEATBALLS = food("cosmic_meatballs", MobEffects.DAMAGE_BOOST);
-    public static final RegistryObject<Item> ENDEST_PEARL = ITEMS.register("endest_pearl", () -> new EndestPearlItem(new Item.Properties().rarity(Rarity.RARE).stacksTo(16)));
+    public static final RegistryObject<Item> ENDEST_PEARL = ITEMS.register("endest_pearl", () -> new EndestPearlItem(new Item.Properties().rarity(Rarity.RARE)));
 
     /** Our own idea, not from Avaritia. */
     public static final RegistryObject<Item> PET_BLACK_HOLE = ITEMS.register("pet_black_hole", () -> new PetBlackHoleItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));

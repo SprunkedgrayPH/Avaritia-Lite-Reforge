@@ -74,7 +74,7 @@ The original's achievements, as a page of advancements: from The First Seal to I
 ## Food and the Endest Pearl
 
 - **Ultimate Stew** and **Cosmic Meatballs** fill the whole hunger bar and give 15 seconds of Regeneration II or Strength II.
-- **Endest Pearl:** opens a black hole where it lands. It grows to 10 blocks wide in about 9 seconds, pulls in everything within 20 blocks, eats weak blocks, then explodes. It hurts its thrower too. Turning the `mobGriefing` game rule off protects blocks.
+- **Endest Pearl:** stacks to 64. It opens a black hole where it lands. It grows to 10 blocks wide in about 9 seconds, pulls in everything within 20 blocks, eats weak blocks, then explodes. It hurts its thrower too. Turning the `mobGriefing` game rule off protects blocks.
 
 ## Pet black hole
 
