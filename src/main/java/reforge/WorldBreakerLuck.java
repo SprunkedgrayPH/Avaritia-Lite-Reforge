@@ -1,9 +1,10 @@
 package reforge;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.List;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import com.google.gson.JsonObject;
+
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemNameBlockItem;
@@ -12,12 +13,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraftforge.common.loot.IGlobalLootModifier;
+import net.minecraftforge.common.loot.GlobalLootModifierSerializer;
 import net.minecraftforge.common.loot.LootModifier;
 
 /** The World Breaker gets four times as much from ores, on top of its Fortune. Blocks that drop as blocks are not multiplied. */
 public class WorldBreakerLuck extends LootModifier {
-    public static final Codec<WorldBreakerLuck> CODEC = RecordCodecBuilder.create(instance -> codecStart(instance).apply(instance, WorldBreakerLuck::new));
     private static final int MULTIPLIER = 4;
 
     public WorldBreakerLuck(LootItemCondition[] conditions) {
@@ -25,7 +25,7 @@ public class WorldBreakerLuck extends LootModifier {
     }
 
     @Override
-    protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
+    protected List<ItemStack> doApply(List<ItemStack> loot, LootContext context) {
         BlockState state = context.getParamOrNull(LootContextParams.BLOCK_STATE);
         if (state != null && state.is(BlockTags.MINEABLE_WITH_PICKAXE)) {
             for (ItemStack drop : loot) {
@@ -39,8 +39,15 @@ public class WorldBreakerLuck extends LootModifier {
         return loot;
     }
 
-    @Override
-    public Codec<? extends IGlobalLootModifier> codec() {
-        return CODEC;
+    public static class Serializer extends GlobalLootModifierSerializer<WorldBreakerLuck> {
+        @Override
+        public WorldBreakerLuck read(ResourceLocation id, JsonObject json, LootItemCondition[] conditions) {
+            return new WorldBreakerLuck(conditions);
+        }
+
+        @Override
+        public JsonObject write(WorldBreakerLuck modifier) {
+            return makeConditions(modifier.conditions);
+        }
     }
 }

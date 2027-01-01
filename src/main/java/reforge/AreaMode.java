@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -27,7 +28,7 @@ public final class AreaMode {
     /** Flying or falling doesn't slow these tools down. */
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (!event.getEntity().isOnGround() && isOn(event.getEntity().getMainHandItem())) {
+        if (!event.getPlayer().isOnGround() && isOn(event.getPlayer().getMainHandItem())) {
             event.setNewSpeed(event.getNewSpeed() * 5.0F);
         }
     }
@@ -40,7 +41,7 @@ public final class AreaMode {
         if (!level.isClientSide) {
             boolean turnedOn = !isOn(stack);
             stack.getOrCreateTag().putBoolean(TAG, turnedOn);
-            player.displayClientMessage(Component.translatable(turnedOn ? "tip.avaritia.mode.area" : "tip.avaritia.mode.single"), true);
+            player.displayClientMessage(new TranslatableComponent(turnedOn ? "tip.avaritia.mode.area" : "tip.avaritia.mode.single"), true);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

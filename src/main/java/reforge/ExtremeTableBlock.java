@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +29,7 @@ public class ExtremeTableBlock extends Block implements EntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof ExtremeTableBlockEntity table) {
             if (table.isInUse()) {
-                player.displayClientMessage(Component.translatable("block.avaritia.extreme_crafting_table.in_use"), true);
+                player.displayClientMessage(new TranslatableComponent("block.avaritia.extreme_crafting_table.in_use"), true);
             } else {
                 serverPlayer.openMenu(table);
             }

@@ -3,7 +3,7 @@ package reforge;
 import java.util.function.Consumer;
 
 import net.minecraft.world.item.Item;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.client.IItemRenderProperties;
 import reforge.client.CosmicRenderer;
 
 /** A plain item drawn by {@link CosmicRenderer}. */
@@ -13,7 +13,7 @@ public class CosmicItem extends Item {
     }
 
     @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+    public void initializeClient(Consumer<IItemRenderProperties> consumer) {
         consumer.accept(CosmicRenderer.EXTENSIONS);
     }
 }

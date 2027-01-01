@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
@@ -84,7 +84,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        return !isRemoved() && capability == ForgeCapabilities.ITEM_HANDLER ? automation.cast() : super.getCapability(capability, side);
+        return !isRemoved() && capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY ? automation.cast() : super.getCapability(capability, side);
     }
 
     @Override

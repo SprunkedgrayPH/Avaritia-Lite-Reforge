@@ -18,11 +18,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.client.IItemRenderProperties;
 import net.minecraftforge.registries.ForgeRegistries;
 import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
@@ -33,9 +33,9 @@ import reforge.Reforge;
  * cosmic items the starfield wherever the mask ("name_mask") is white.
  */
 public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
-    public static final IClientItemExtensions EXTENSIONS = new IClientItemExtensions() {
+    public static final IItemRenderProperties EXTENSIONS = new IItemRenderProperties() {
         @Override
-        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+        public BlockEntityWithoutLevelRenderer getItemStackRenderer() {
             return instance();
         }
     };
@@ -58,7 +58,7 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     static final Set<String> PLAIN_MODELS = Set.of("singularity", "neutron_pile", "neutronium_nugget", "neutronium_ingot", "infinity_catalyst",
             "infinity_ingot", "endest_pearl");
 
-    private static final RandomSource RANDOM = RandomSource.create();
+    private static final Random RANDOM = new Random();
     static ShaderInstance shader;
     private static CosmicRenderer instance;
 
@@ -144,7 +144,7 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     /** Draws a flat item texture over the slot, growing it by the given share of the slot on every side. */
     private static void drawSprite(String texture, int argb, float growth, float depth, PoseStack pose, MultiBufferSource buffers) {
         TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(model(texture));
-        RenderType type = RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS);
+        RenderType type = CosmicRenderType.BRIGHT.apply(InventoryMenu.BLOCK_ATLAS);
         VertexConsumer consumer = buffers.getBuffer(type);
         float low = -growth;
         float high = 1.0F + growth;

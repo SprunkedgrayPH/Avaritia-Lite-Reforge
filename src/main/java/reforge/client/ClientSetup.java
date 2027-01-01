@@ -19,8 +19,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.model.ForgeModelBakery;
+import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -69,13 +70,13 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void registerModels(ModelEvent.RegisterAdditional event) {
+    public static void registerModels(ModelRegistryEvent event) {
         for (String name : CosmicRenderer.PLAIN_MODELS) {
-            event.register(CosmicRenderer.model(name + "_base"));
+            ForgeModelBakery.addSpecialModel(CosmicRenderer.model(name + "_base"));
         }
         for (String name : CosmicRenderer.COSMIC_MODELS) {
-            event.register(CosmicRenderer.model(name + "_base"));
-            event.register(CosmicRenderer.model(name + "_mask"));
+            ForgeModelBakery.addSpecialModel(CosmicRenderer.model(name + "_base"));
+            ForgeModelBakery.addSpecialModel(CosmicRenderer.model(name + "_mask"));
         }
     }
 
@@ -93,9 +94,9 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void registerColors(RegisterColorHandlersEvent.Item event) {
+    public static void registerColors(ColorHandlerEvent.Item event) {
         SINGULARITY_COLORS.forEach((material, colors) ->
-                event.register((stack, layer) -> layer == 0 ? colors.outer() : colors.inner(), Reforge.SINGULARITIES.get(material).get()));
+                event.getItemColors().register((stack, layer) -> layer == 0 ? colors.outer() : colors.inner(), Reforge.SINGULARITIES.get(material).get()));
     }
 
     @SubscribeEvent

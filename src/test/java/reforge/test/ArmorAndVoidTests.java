@@ -10,8 +10,9 @@ import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.lang.reflect.Field;
+import io.netty.util.AttributeKey;
+import net.minecraftforge.network.NetworkConstants;
 import net.minecraft.server.players.GameProfileCache;
-import net.minecraft.server.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -41,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -56,7 +57,7 @@ import reforge.Reforge;
 public class ArmorAndVoidTests {
     private static ServerPlayer survivor(GameTestHelper helper) {
         // Fake players shrug off all damage, which would hide whether the armor works.
-        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester")) {
+        StandIn player = new StandIn(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester")) {
             @Override
             public boolean isInvulnerableTo(DamageSource source) {
                 return false;
@@ -122,10 +123,12 @@ public class ArmorAndVoidTests {
 
     private static ServerPlayer joinedPlayer(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"), null);
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"));
         // Minecraft's own mock player has no channel, which Forge needs.
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        EmbeddedChannel channel = new EmbeddedChannel(connection);
+        // What the handshake would have left behind.
+        channel.attr(AttributeKey.<String>valueOf("fml:netversion")).set(NetworkConstants.NETVERSION);
         giveProfileCache(server);
         server.getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(GameType.SURVIVAL);
@@ -246,11 +249,9 @@ public class ArmorAndVoidTests {
         }
         try {
             for (Field field : MinecraftServer.class.getDeclaredFields()) {
-                if (field.getType() == Services.class) {
+                if (field.getType() == GameProfileCache.class) {
                     field.setAccessible(true);
-                    Services old = (Services) field.get(server);
-                    field.set(server, new Services(old.sessionService(), old.serviceSignatureValidator(), old.profileRepository(),
-                            new GameProfileCache((names, agent, callback) -> { }, new File("usercache.json"))));
+                    field.set(server, new GameProfileCache((names, agent, callback) -> { }, new File("usercache.json")));
                 }
             }
         } catch (IllegalAccessException exception) {

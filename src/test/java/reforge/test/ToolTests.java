@@ -35,6 +35,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -66,7 +67,7 @@ public class ToolTests {
     private static final BlockPos CENTER = new BlockPos(8, 8, 8);
 
     private static ServerPlayer playerHolding(GameTestHelper helper, Item item, Vec3 relativePosition) {
-        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester"));
+        StandIn player = new StandIn(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester"));
         player.setGameMode(GameType.SURVIVAL);
         Vec3 position = helper.absoluteVec(relativePosition);
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
@@ -79,7 +80,7 @@ public class ToolTests {
     }
 
     private static Player survivalPlayer(GameTestHelper helper) {
-        return new Player(helper.getLevel(), BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "survivor"), null) {
+        return new Player(helper.getLevel(), BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "survivor")) {
             @Override
             public boolean isSpectator() {
                 return false;
@@ -94,7 +95,7 @@ public class ToolTests {
 
     private static void startMining(GameTestHelper helper, ServerPlayer player, BlockPos relativePos) {
         player.gameMode.handleBlockBreakAction(helper.absolutePos(relativePos),
-                ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP, helper.getLevel().getMaxBuildHeight(), 0);
+                ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP, helper.getLevel().getMaxBuildHeight());
     }
 
     private static int amountOf(ItemStack cluster, Item item) {
@@ -260,7 +261,7 @@ public class ToolTests {
         helper.setBlock(CENTER, Blocks.DIAMOND_ORE);
         ServerPlayer player = playerHolding(helper, Items.AIR);
         player.setItemInHand(InteractionHand.MAIN_HAND, Reforge.INFINITY_PICKAXE.get().getDefaultInstance());
-        Check.that(player.getMainHandItem().getEnchantmentLevel(Enchantments.BLOCK_FORTUNE) == 10, "no Fortune X");
+        Check.that(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, player.getMainHandItem()) == 10, "no Fortune X");
         player.gameMode.destroyBlock(helper.absolutePos(CENTER));
         int diamonds = itemsAround(helper).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
         Check.that(diamonds >= 4 && diamonds % 4 == 0, "diamonds: " + diamonds);
@@ -533,7 +534,7 @@ public class ToolTests {
             menu.quickMoveStack(player, 0);
             Check.that(player.getInventory().countItem(expected.getItem()) == expected.getCount(), recipe.getId() + " was not collected");
             if (expected.is(Reforge.INFINITY_PICKAXE.get())) {
-                Check.that(player.getInventory().items.stream().anyMatch(stack -> stack.getEnchantmentLevel(Enchantments.BLOCK_FORTUNE) == 10), "crafted without Fortune X");
+                Check.that(player.getInventory().items.stream().anyMatch(stack -> EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, stack) == 10), "crafted without Fortune X");
             }
             for (int slot = 1; slot <= 81; slot++) {
                 Check.that(!(menu.getSlot(slot).hasItem()), recipe.getId() + " left ingredients behind");

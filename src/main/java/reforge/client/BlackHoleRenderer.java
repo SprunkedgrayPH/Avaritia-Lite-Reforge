@@ -39,7 +39,7 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         pose.translate(0.0F, hole.centerHeight(partialTick), 0.0F);
         pose.pushPose();
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
-        RenderType haloType = RenderType.entityTranslucentEmissive(HALO);
+        RenderType haloType = CosmicRenderType.BRIGHT.apply(HALO);
         VertexConsumer halo = buffers.getBuffer(haloType);
         float reach = 0.58F * diameter;
         CosmicRenderer.corner(halo, pose, -reach, -reach, 0.0F, argb, 0.0F, 1.0F);

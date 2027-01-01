@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.client.IItemRenderProperties;
 import reforge.client.CosmicRenderer;
 
 /** Fires a fan of arrows by itself as soon as it is fully drawn, and needs no ammunition. */
@@ -69,7 +69,7 @@ public class InfinityBowItem extends Item {
     }
 
     @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+    public void initializeClient(Consumer<IItemRenderProperties> consumer) {
         consumer.accept(CosmicRenderer.EXTENSIONS);
     }
 }

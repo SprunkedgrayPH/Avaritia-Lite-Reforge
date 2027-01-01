@@ -26,7 +26,7 @@ public class SkullfireSwordItem extends SwordItem {
 
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
-        LivingEntity victim = event.getEntity();
+        LivingEntity victim = event.getEntityLiving();
         if (victim instanceof AbstractSkeleton && event.getSource().getDirectEntity() instanceof LivingEntity attacker
                 && attacker.getMainHandItem().getItem() instanceof SkullfireSwordItem
                 && event.getDrops().stream().noneMatch(drop -> drop.getItem().is(Items.WITHER_SKELETON_SKULL))) {

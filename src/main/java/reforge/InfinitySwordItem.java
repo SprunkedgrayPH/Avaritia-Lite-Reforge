@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.damagesource.EntityDamageSource;
 import java.util.function.Consumer;
 
@@ -18,7 +19,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.entity.PartEntity;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.client.IItemRenderProperties;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -114,19 +115,18 @@ public class InfinitySwordItem extends SwordItem {
             bypassArmor();
             bypassInvul();
             bypassMagic();
-            bypassEnchantments();
             message = attacker.getRandom().nextInt(MESSAGES);
         }
 
         @Override
         public Component getLocalizedDeathMessage(LivingEntity victim) {
             String key = "death.attack." + getMsgId() + (message == 0 ? "" : "." + message);
-            return Component.translatable(key, victim.getDisplayName(), getEntity().getDisplayName());
+            return new TranslatableComponent(key, victim.getDisplayName(), getEntity().getDisplayName());
         }
     }
 
     @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+    public void initializeClient(Consumer<IItemRenderProperties> consumer) {
         consumer.accept(CosmicRenderer.EXTENSIONS);
     }
 }

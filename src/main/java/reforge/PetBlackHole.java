@@ -1,5 +1,6 @@
 package reforge;
 
+import net.minecraft.network.chat.TranslatableComponent;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -188,7 +189,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         int left = entityData.get(COLLAPSING) - 1;
         entityData.set(COLLAPSING, left);
         if (left % 20 == 0) {
-            playSound(SoundEvents.WARDEN_HEARTBEAT, 2.0F, 2.0F - left / (float) COLLAPSE_TICKS);
+            playSound(SoundEvents.NOTE_BLOCK_BASEDRUM, 2.0F, 2.0F - left / (float) COLLAPSE_TICKS);
         }
         if (left == 0) {
             discard();
@@ -199,7 +200,7 @@ public class PetBlackHole extends Entity implements BlackHole {
     private void tellOwner(String message) {
         Player player = owner == null ? null : level.getPlayerByUUID(owner);
         if (player != null) {
-            player.displayClientMessage(Component.translatable(message), true);
+            player.displayClientMessage(new TranslatableComponent(message), true);
         }
     }
 

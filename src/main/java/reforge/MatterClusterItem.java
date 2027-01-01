@@ -1,5 +1,7 @@
 package reforge;
 
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.ArrayList;
 import java.util.List;
@@ -108,7 +110,7 @@ public class MatterClusterItem extends Item {
         if (!(donor.getItem() instanceof MatterClusterItem) || read(donor).isEmpty()) {
             return;
         }
-        for (ItemStack carried : event.getEntity().getInventory().items) {
+        for (ItemStack carried : event.getPlayer().getInventory().items) {
             if (carried.getItem() instanceof MatterClusterItem && !read(carried).isEmpty() && pour(donor, carried)) {
                 donor.setCount(0);
                 event.setResult(Event.Result.ALLOW);
@@ -153,7 +155,7 @@ public class MatterClusterItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        return countItems(stack) >= FULL_LOOK ? Component.translatable("item.avaritia.matter_cluster.critical") : super.getName(stack);
+        return countItems(stack) >= FULL_LOOK ? new TranslatableComponent("item.avaritia.matter_cluster.critical") : super.getName(stack);
     }
 
     public static int countItems(ItemStack cluster) {
@@ -206,7 +208,7 @@ public class MatterClusterItem extends Item {
             return InteractionResultHolder.consume(ItemStack.EMPTY);
         }
         write(cluster, leftover);
-        player.displayClientMessage(Component.translatable("item.avaritia.matter_cluster.full"), true);
+        player.displayClientMessage(new TranslatableComponent("item.avaritia.matter_cluster.full"), true);
         return InteractionResultHolder.consume(cluster);
     }
 
@@ -218,10 +220,10 @@ public class MatterClusterItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         List<Entry> entries = read(stack);
         for (Entry entry : entries.subList(0, Math.min(TOOLTIP_LINES, entries.size()))) {
-            tooltip.add(Component.literal(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(new TextComponent(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
         }
         if (entries.size() > TOOLTIP_LINES) {
-            tooltip.add(Component.translatable("item.avaritia.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(new TranslatableComponent("item.avaritia.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }

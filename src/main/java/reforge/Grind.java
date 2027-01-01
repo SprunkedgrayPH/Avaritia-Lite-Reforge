@@ -45,7 +45,7 @@ public enum Grind {
         }
 
         @Override
-        public boolean test(IContext context) {
+        public boolean test() {
             return grind == current();
         }
 

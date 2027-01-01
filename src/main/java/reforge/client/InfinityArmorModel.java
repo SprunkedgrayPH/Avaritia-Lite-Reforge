@@ -19,25 +19,25 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.client.IItemRenderProperties;
 import reforge.InfinityArmorItem;
 import reforge.Reforge;
 
 /** Infinity armor on the body: stars, pulsing gems, wings in flight, and a starry sheen with flashing eyes for a full set. */
 public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
-    public static final IClientItemExtensions EXTENSIONS = new IClientItemExtensions() {
+    public static final IItemRenderProperties EXTENSIONS = new IItemRenderProperties() {
         @Override
-        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+        public BlockEntityWithoutLevelRenderer getItemStackRenderer() {
             return CosmicRenderer.instance();
         }
 
         @Override
-        public HumanoidModel<?> getHumanoidArmorModel(LivingEntity wearer, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
+        public HumanoidModel<?> getArmorModel(LivingEntity wearer, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
             InfinityArmorModel model = slot == EquipmentSlot.LEGS ? LEGGINGS : ARMOR;
             model.wearer = wearer;
             model.slot = slot;
@@ -112,8 +112,8 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
             draw(CosmicRenderType.GLOW.apply(EYES), buffers, gems -> renderParts(pose, gems, LightTexture.FULL_BRIGHT, 0.84F, 1.0F, 0.95F, glow));
         }
         if (fullSet) {
-            int color = Mth.hsvToRgb(RandomSource.create(time / 3 * 1723609L).nextFloat(), 1.0F, 1.0F);
-            draw(RenderType.entityTranslucentEmissive(EYES), buffers, eyes -> hat.render(pose, eyes, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+            int color = Mth.hsvToRgb(new Random(time / 3 * 1723609L).nextFloat(), 1.0F, 1.0F);
+            draw(CosmicRenderType.BRIGHT.apply(EYES), buffers, eyes -> hat.render(pose, eyes, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     (color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, 1.0F));
         }
         if (slot == EquipmentSlot.CHEST && wearer instanceof Player player && player.getAbilities().flying) {

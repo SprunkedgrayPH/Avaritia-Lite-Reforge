@@ -1,7 +1,7 @@
 package reforge;
 
-import com.mojang.serialization.Codec;
-
+import net.minecraftforge.fml.ModLoadingContext;
+import com.google.common.base.Suppliers;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.Material;
 import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.common.loot.IGlobalLootModifier;
+import net.minecraftforge.common.loot.GlobalLootModifierSerializer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -48,15 +48,14 @@ public class Reforge {
 
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
-    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(ForgeRegistries.ENTITIES, MOD_ID);
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MOD_ID);
-    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MOD_ID);
-    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, MOD_ID);
-    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES = DeferredRegister.create(ForgeRegistries.RECIPE_TYPES, MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITIES, MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.CONTAINERS, MOD_ID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
 
-    private static final DeferredRegister<Codec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
-            DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MOD_ID);
+    private static final DeferredRegister<GlobalLootModifierSerializer<?>> LOOT_MODIFIERS =
+            DeferredRegister.create(ForgeRegistries.Keys.LOOT_MODIFIER_SERIALIZERS, MOD_ID);
 
     private static final CreativeModeTab TAB = new CreativeModeTab(MOD_ID) {
         @Override
@@ -151,18 +150,21 @@ public class Reforge {
     public static final RegistryObject<MenuType<MachineMenu>> COMPRESSOR_MENU = MENUS.register("neutronium_compressor",
             () -> IForgeMenuType.create((id, inventory, data) -> MachineMenu.onClient(Reforge.COMPRESSOR_MENU.get(), id, inventory, 2)));
 
-    public static final RegistryObject<RecipeType<CompressorRecipe>> COMPRESSING = RECIPE_TYPES.register("compressing",
-            () -> RecipeType.simple(new ResourceLocation(MOD_ID, "compressing")));
-    public static final RegistryObject<RecipeSerializer<CompressorRecipe>> COMPRESSING_SERIALIZER = RECIPE_SERIALIZERS.register("compressing", CompressorRecipe.Serializer::new);
+    public static final Supplier<RecipeType<CompressorRecipe>> COMPRESSING = Suppliers.memoize(() -> RecipeType.register(MOD_ID + ":compressing"));
+    public static final RegistryObject<RecipeSerializer<CompressorRecipe>> COMPRESSING_SERIALIZER = RECIPE_SERIALIZERS.register("compressing", () -> {
+        // Recipe types have no registration of their own in this version, so this one goes along with its serializer.
+        COMPRESSING.get();
+        return new CompressorRecipe.Serializer();
+    });
 
-    public Reforge(FMLJavaModLoadingContext context) {
+    public Reforge() {
         // Lets ordinary shaped recipes be up to 9x9. The big ones only fit in the Extreme Crafting Table.
         ShapedRecipe.setCraftingSize(ExtremeTableMenu.GRID_SIZE, ExtremeTableMenu.GRID_SIZE);
         CraftingHelper.register(new Grind.Condition.Serializer());
-        context.registerConfig(ModConfig.Type.COMMON, Grind.CONFIG);
-        LOOT_MODIFIERS.register("world_breaker_luck", () -> WorldBreakerLuck.CODEC);
-        IEventBus modEventBus = context.getModEventBus();
-        List.of(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_TYPES, RECIPE_SERIALIZERS, LOOT_MODIFIERS).forEach(register -> register.register(modEventBus));
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Grind.CONFIG);
+        LOOT_MODIFIERS.register("world_breaker_luck", WorldBreakerLuck.Serializer::new);
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        List.of(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_SERIALIZERS, LOOT_MODIFIERS).forEach(register -> register.register(modEventBus));
     }
 
     private static Item.Properties properties() {
