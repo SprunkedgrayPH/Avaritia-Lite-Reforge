@@ -1,8 +1,6 @@
 {
   "type": "avaritia:compressing",
-  "ingredient": {
-    "item": "minecraft:gold_block"
-  },
+  "ingredient": "minecraft:gold_block",
   "count": 200,
   "lite_count": 48,
   "result": {

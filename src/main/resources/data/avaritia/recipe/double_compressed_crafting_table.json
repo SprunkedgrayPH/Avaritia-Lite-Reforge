@@ -6,9 +6,7 @@
     "XXX"
   ],
   "key": {
-    "X": {
-      "item": "avaritia:compressed_crafting_table"
-    }
+    "X": "avaritia:compressed_crafting_table"
   },
   "result": {
     "id": "avaritia:double_compressed_crafting_table",

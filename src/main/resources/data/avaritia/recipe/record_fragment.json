@@ -1,9 +1,7 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "tag": "minecraft:music_discs"
-    }
+    "#c:music_discs"
   ],
   "result": {
     "id": "avaritia:record_fragment",

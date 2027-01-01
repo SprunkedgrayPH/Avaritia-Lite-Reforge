@@ -18,27 +18,17 @@
     "    X    "
   ],
   "key": {
-    "I": {
-      "item": "avaritia:infinity_ingot"
-    },
-    "C": {
-      "item": "avaritia:crystal_matrix"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    },
-    "X": {
-      "item": "avaritia:infinity_catalyst"
-    }
+    "I": "avaritia:infinity_ingot",
+    "C": "avaritia:crystal_matrix",
+    "N": "avaritia:neutronium_ingot",
+    "X": "avaritia:infinity_catalyst"
   },
   "result": {
     "id": "avaritia:infinity_pickaxe",
     "count": 1,
     "components": {
       "minecraft:enchantments": {
-        "levels": {
-          "minecraft:fortune": 10
-        }
+        "minecraft:fortune": 10
       }
     }
   }

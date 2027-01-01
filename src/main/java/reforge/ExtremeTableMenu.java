@@ -1,5 +1,7 @@
 package reforge;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.NonNullList;
@@ -16,7 +18,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
 
 public class ExtremeTableMenu extends AbstractContainerMenu {
     public static final int GRID_SIZE = 9;
@@ -65,10 +66,10 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         }
         // Not slotsChanged: the client doesn't know this screen yet, so the result can't be sent on its own.
         if (table != null && player instanceof ServerPlayer serverPlayer) {
-            Level level = player.level();
-            level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), level)
-                    .filter(recipe -> result.setRecipeUsed(level, serverPlayer, recipe))
-                    .map(recipe -> recipe.value().assemble(grid.asCraftInput(), level.registryAccess()))
+            ServerLevel level = serverPlayer.level();
+            level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), level)
+                    .filter(recipe -> result.setRecipeUsed(serverPlayer, recipe))
+                    .map(recipe -> recipe.value().assemble(grid.asCraftInput()))
                     .filter(stack -> stack.isItemEnabled(level.enabledFeatures()))
                     .ifPresent(stack -> result.setItem(0, stack));
         }
@@ -88,7 +89,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return table == null || !table.isRemoved() && player.distanceToSqr(table.getBlockPos().getCenter()) <= 64.0;
+        return table == null || !table.isRemoved() && player.distanceToSqr(Vec3.atCenterOf(table.getBlockPos())) <= 64.0;
     }
 
     @Override
@@ -106,7 +107,7 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         ItemStack original = stack.copy();
         boolean moved;
         if (index == 0) {
-            stack.getItem().onCraftedBy(stack, player.level(), player);
+            stack.getItem().onCraftedBy(stack, player);
             moved = moveItemStackTo(stack, GRID_END, INVENTORY_END, true);
             slot.onQuickCraft(stack, original);
         } else if (index < GRID_END) {
@@ -136,7 +137,9 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         }
 
         static void update(AbstractContainerMenu menu, Player player, CraftingContainer grid, ResultContainer result) {
-            slotChangedCraftingGrid(menu, player.level(), player, grid, result, null);
+            if (player.level() instanceof ServerLevel level) {
+                slotChangedCraftingGrid(menu, level, player, grid, result, null);
+            }
         }
     }
 }

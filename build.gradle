@@ -8,8 +8,8 @@ version = mod_version
 group = mod_group_id
 base.archivesName = "$mod_id-neoforge-$minecraft_version"
 
-// Minecraft 1.21 runs on Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+// Minecraft 26 runs on Java 25.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
     version = neo_version
@@ -37,9 +37,6 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             sourceSet = sourceSets.test
-        }
-        configureEach {
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
         }
     }
 }

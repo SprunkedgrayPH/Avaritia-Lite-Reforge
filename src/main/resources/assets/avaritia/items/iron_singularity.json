@@ -1,0 +1,17 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/iron_singularity",
+    "picture": "avaritia:item/singularity_base",
+    "tints": [
+      -8421505,
+      -4210753
+    ],
+    "halo": {
+      "texture": "avaritia:item/halo",
+      "color": -16777216,
+      "size": 4
+    }
+  },
+  "oversized_in_gui": true
+}

@@ -12,18 +12,10 @@
     "   EEE   "
   ],
   "key": {
-    "E": {
-      "item": "minecraft:end_stone"
-    },
-    "P": {
-      "item": "minecraft:ender_pearl"
-    },
-    "S": {
-      "item": "minecraft:nether_star"
-    },
-    "N": {
-      "item": "avaritia:neutronium_ingot"
-    }
+    "E": "minecraft:end_stone",
+    "P": "minecraft:ender_pearl",
+    "S": "minecraft:nether_star",
+    "N": "avaritia:neutronium_ingot"
   },
   "result": {
     "id": "avaritia:endest_pearl",

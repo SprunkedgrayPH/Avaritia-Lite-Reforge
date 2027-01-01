@@ -1,8 +1,6 @@
 {
   "type": "avaritia:compressing",
-  "ingredient": {
-    "item": "minecraft:diamond_block"
-  },
+  "ingredient": "minecraft:diamond_block",
   "count": 100,
   "lite_count": 16,
   "result": {
