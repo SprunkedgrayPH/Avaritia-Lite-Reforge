@@ -7,7 +7,6 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.World;
 import net.minecraft.block.Block;
@@ -31,7 +30,7 @@ public class ExtremeTableBlock extends Block {
     }
 
     @Override
-    public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
+    public boolean use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
         if (player instanceof ServerPlayerEntity && level.getBlockEntity(pos) instanceof ExtremeTableBlockEntity) {
             ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) level.getBlockEntity(pos);
             ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
@@ -41,7 +40,7 @@ public class ExtremeTableBlock extends Block {
                 serverPlayer.openMenu(table);
             }
         }
-        return ActionResultType.SUCCESS;
+        return true;
     }
 
     @Override

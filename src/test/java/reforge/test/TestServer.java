@@ -2,7 +2,6 @@ package reforge.test;
 
 import java.io.File;
 import java.net.Proxy;
-import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 import com.google.gson.JsonArray;
@@ -138,11 +137,6 @@ public class TestServer extends MinecraftServer {
     @Override
     public boolean shouldInformAdmins() {
         return false;
-    }
-
-    @Override
-    public Optional<String> getModdedStatus() {
-        return Optional.empty();
     }
 
     @Override

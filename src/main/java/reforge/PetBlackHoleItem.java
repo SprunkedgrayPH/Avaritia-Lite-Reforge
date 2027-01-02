@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -30,6 +31,6 @@ public class PetBlackHoleItem extends Item {
             level.addFreshEntity(pet);
             stack.shrink(1);
         }
-        return ActionResult.success(stack);
+        return new ActionResult<>(ActionResultType.SUCCESS, stack);
     }
 }

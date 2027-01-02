@@ -76,7 +76,7 @@ public class GapingVoid extends Entity implements BlackHole {
             if (age >= LIFETIME) {
                 remove();
                 exploding = this;
-                serverLevel.explode(this, DamageSource.explosion(ownerPlayer(serverLevel)), getX(), getY(), getZ(), 6.0F, true,
+                serverLevel.explode(this, DamageSource.explosion(ownerPlayer(serverLevel)), x, y, z, 6.0F, true,
                         ForgeEventFactory.getMobGriefingEvent(serverLevel, this) ? Explosion.Mode.DESTROY : Explosion.Mode.NONE);
                 exploding = null;
                 return;
@@ -163,7 +163,7 @@ public class GapingVoid extends Entity implements BlackHole {
             }
             BlockPos pos = cursor.immutable();
             if (mayBreak(level, pos)) {
-                level.destroyBlock(pos, true, this);
+                level.destroyBlock(pos, true);
             }
         }
     }

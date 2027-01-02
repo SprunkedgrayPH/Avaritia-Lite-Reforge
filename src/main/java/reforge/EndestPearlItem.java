@@ -5,6 +5,7 @@ import net.minecraft.util.SoundEvents;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
@@ -18,7 +19,7 @@ public class EndestPearlItem extends Item {
     @Override
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundCategory.PLAYERS, 0.5F, 0.4F);
+        level.playSound(null, player.x, player.y, player.z, SoundEvents.ENDER_PEARL_THROW, SoundCategory.PLAYERS, 0.5F, 0.4F);
         if (!level.isClientSide) {
             EndestPearl pearl = new EndestPearl(level, player);
             pearl.setItem(stack);
@@ -28,6 +29,6 @@ public class EndestPearlItem extends Item {
         if (!player.abilities.instabuild) {
             stack.shrink(1);
         }
-        return ActionResult.success(stack);
+        return new ActionResult<>(ActionResultType.SUCCESS, stack);
     }
 }

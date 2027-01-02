@@ -1,6 +1,6 @@
 package reforge.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.ResourceLocation;
@@ -28,7 +28,7 @@ public class MachineScreen extends ContainerScreen<MachineMenu> {
     @Override
     protected void renderBg(float partialTick, int mouseX, int mouseY) {
         ResourceLocation background = menu.hasInput() ? COMPRESSOR : COLLECTOR;
-        RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
         minecraft.getTextureManager().bind(background);
         blit(leftPos, topPos, 0, 0, imageWidth, imageHeight);
         if (menu.hasInput() && menu.needed() > 0) {

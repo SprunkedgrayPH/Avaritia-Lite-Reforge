@@ -47,16 +47,16 @@ import net.minecraftforge.fml.RegistryObject;
 public class Reforge {
     public static final String MOD_ID = "avaritia";
 
-    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
-    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(ForgeRegistries.ENTITIES, MOD_ID);
-    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MOD_ID);
-    public static final DeferredRegister<TileEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.TILE_ENTITIES, MOD_ID);
-    public static final DeferredRegister<ContainerType<?>> MENUS = DeferredRegister.create(ForgeRegistries.CONTAINERS, MOD_ID);
-    public static final DeferredRegister<IRecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
+    public static final DeferredRegister<Block> BLOCKS = new DeferredRegister<>(ForgeRegistries.BLOCKS, MOD_ID);
+    public static final DeferredRegister<Item> ITEMS = new DeferredRegister<>(ForgeRegistries.ITEMS, MOD_ID);
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = new DeferredRegister<>(ForgeRegistries.ENTITIES, MOD_ID);
+    public static final DeferredRegister<SoundEvent> SOUNDS = new DeferredRegister<>(ForgeRegistries.SOUND_EVENTS, MOD_ID);
+    public static final DeferredRegister<TileEntityType<?>> BLOCK_ENTITIES = new DeferredRegister<>(ForgeRegistries.TILE_ENTITIES, MOD_ID);
+    public static final DeferredRegister<ContainerType<?>> MENUS = new DeferredRegister<>(ForgeRegistries.CONTAINERS, MOD_ID);
+    public static final DeferredRegister<IRecipeSerializer<?>> RECIPE_SERIALIZERS = new DeferredRegister<>(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
 
     private static final DeferredRegister<GlobalLootModifierSerializer<?>> LOOT_MODIFIERS =
-            DeferredRegister.create(ForgeRegistries.LOOT_MODIFIER_SERIALIZERS, MOD_ID);
+            new DeferredRegister<>(ForgeRegistries.LOOT_MODIFIER_SERIALIZERS, MOD_ID);
 
     private static final ItemGroup TAB = new ItemGroup(MOD_ID) {
         @Override
@@ -178,7 +178,7 @@ public class Reforge {
 
     /** Lets {@link CosmicRenderer} draw the item, if its model asks for that. */
     private static Item.Properties cosmic(Item.Properties properties) {
-        return properties.setISTER(() -> CosmicRenderer::instance);
+        return properties.setTEISR(() -> CosmicRenderer::instance);
     }
 
     private static RegistryObject<Item> material(String name, Rarity rarity) {
@@ -191,7 +191,7 @@ public class Reforge {
 
     private static RegistryObject<Item> food(String name, Effect effect) {
         return ITEMS.register(name, () -> new Item(properties().rarity(Rarity.RARE).food(new Food.Builder()
-                .nutrition(20).saturationMod(20.0F).effect(() -> new EffectInstance(effect, 300, 1), 1.0F).build())));
+                .nutrition(20).saturationMod(20.0F).effect(new EffectInstance(effect, 300, 1), 1.0F).build())));
     }
 
     private static Map<String, RegistryObject<Item>> singularities(String... materials) {

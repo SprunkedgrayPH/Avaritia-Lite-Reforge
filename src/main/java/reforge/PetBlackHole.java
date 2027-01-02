@@ -219,7 +219,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         if (!player.getUUID().equals(owner)) {
             return false;
         }
-        if (player.isShiftKeyDown() && !isCollapsing()) {
+        if (player.isSneaking() && !isCollapsing()) {
             ItemStack stack = new ItemStack(Reforge.PET_BLACK_HOLE.get());
             CompoundNBT tag = new CompoundNBT();
             addAdditionalSaveData(tag);

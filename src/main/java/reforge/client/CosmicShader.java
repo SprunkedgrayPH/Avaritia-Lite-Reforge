@@ -19,21 +19,13 @@ import reforge.Reforge;
 final class CosmicShader {
     private static final ResourceLocation STARS = new ResourceLocation(Reforge.MOD_ID, "textures/misc/stars.png");
     private static final int MASK_UNIT = 0;
-    private static final int LIGHT_UNIT = 2;
+    private static final int LIGHT_UNIT = 1;
     private static final int STARS_UNIT = 3;
 
     private static int program;
     private static boolean failed;
-    private static boolean inGui;
-    private static float opacity;
 
     private CosmicShader() {
-    }
-
-    /** Applies to everything drawn from now on. */
-    static void prepare(boolean gui, float visible) {
-        inGui = gui;
-        opacity = visible;
     }
 
     /** False on graphics cards that can't run it. Items then simply have no stars. */
@@ -74,10 +66,10 @@ final class CosmicShader {
         return linked;
     }
 
-    static void start() {
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + STARS_UNIT);
+    static void start(boolean inGui, float opacity) {
+        GlStateManager.activeTexture(GL13.GL_TEXTURE0 + STARS_UNIT);
         Minecraft.getInstance().getTextureManager().bind(STARS);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager.activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUseProgram(program);
         GL20.glUniform1i(GL20.glGetUniformLocation(program, "mask"), MASK_UNIT);
@@ -91,8 +83,8 @@ final class CosmicShader {
         set("externalScale", inGui ? 100.0F : 1.0F);
         set("time", (System.currentTimeMillis() % 20_000_000L) / 50.0F);
         set("opacity", opacity);
-        // The game uses another kind of fog, with no strength, for menus.
-        set("fog", GL11.glGetInteger(GL11.GL_FOG_MODE) == GL11.GL_LINEAR ? 1.0F : 0.0F);
+        // Under water and in lava the game uses another kind of fog.
+        set("fog", GL11.glIsEnabled(GL11.GL_FOG) && GL11.glGetInteger(GL11.GL_FOG_MODE) == GL11.GL_LINEAR ? 1.0F : 0.0F);
     }
 
     static void stop() {

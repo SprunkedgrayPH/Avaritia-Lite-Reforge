@@ -24,6 +24,6 @@ class StandIn extends FakePlayer {
 
     @Override
     public Vec3d getCommandSenderWorldPosition() {
-        return new Vec3d(getX(), getY(), getZ());
+        return new Vec3d(x, y, z);
     }
 }

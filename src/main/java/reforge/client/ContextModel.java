@@ -1,9 +1,10 @@
 package reforge.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
+import javax.vecmath.Matrix4f;
 import net.minecraft.client.renderer.model.IBakedModel;
 import net.minecraft.client.renderer.model.ItemCameraTransforms;
 import net.minecraftforge.client.model.BakedModelWrapper;
+import org.apache.commons.lang3.tuple.Pair;
 
 /** Tells {@link CosmicRenderer} whether the item it draws next is in a slot. */
 class ContextModel extends BakedModelWrapper<IBakedModel> {
@@ -12,8 +13,8 @@ class ContextModel extends BakedModelWrapper<IBakedModel> {
     }
 
     @Override
-    public IBakedModel handlePerspective(ItemCameraTransforms.TransformType context, MatrixStack pose) {
+    public Pair<? extends IBakedModel, Matrix4f> handlePerspective(ItemCameraTransforms.TransformType context) {
         CosmicRenderer.inGui = context == ItemCameraTransforms.TransformType.GUI;
-        return super.handlePerspective(context, pose);
+        return super.handlePerspective(context);
     }
 }

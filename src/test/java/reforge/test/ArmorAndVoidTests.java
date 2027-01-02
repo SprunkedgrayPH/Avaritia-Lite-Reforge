@@ -219,7 +219,7 @@ public class ArmorAndVoidTests {
         EffectInstance given = player.getEffect(Effects.NIGHT_VISION);
         Check.that(given != null && given.getDuration() > 200 && !given.isVisible(), "no steady night vision");
         for (int tick = 0; tick < 1000; tick++) {
-            given.tick(player, () -> { });
+            given.tick(player);
             helmet.onArmorTick(helper.getLevel(), player);
             given = player.getEffect(Effects.NIGHT_VISION);
             Check.that(!(given.getDuration() <= 200), "night vision flickers");
@@ -295,7 +295,7 @@ public class ArmorAndVoidTests {
         Check.that(!(pet.isCollapsing()), "petting did not calm it");
 
         int mass = pet.mass();
-        owner.setShiftKeyDown(true);
+        owner.setSneaking(true);
         pet.interact(owner, Hand.MAIN_HAND);
         Check.that(pet.removed && owner.getMainHandItem().getItem() == Reforge.PET_BLACK_HOLE.get(), "could not pick it up");
         owner.getMainHandItem().use(helper.getLevel(), owner, Hand.MAIN_HAND);

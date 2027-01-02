@@ -4,6 +4,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
@@ -35,14 +36,14 @@ public final class AreaMode {
 
     static ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!player.isShiftKeyDown()) {
-            return ActionResult.pass(stack);
+        if (!player.isSneaking()) {
+            return new ActionResult<>(ActionResultType.PASS, stack);
         }
         if (!level.isClientSide) {
             boolean turnedOn = !isOn(stack);
             stack.getOrCreateTag().putBoolean(TAG, turnedOn);
             player.displayClientMessage(new TranslationTextComponent(turnedOn ? "tip.avaritia.mode.area" : "tip.avaritia.mode.single"), true);
         }
-        return ActionResult.success(stack);
+        return new ActionResult<>(ActionResultType.SUCCESS, stack);
     }
 }

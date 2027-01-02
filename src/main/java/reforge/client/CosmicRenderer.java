@@ -1,26 +1,21 @@
 package reforge.client;
 
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.Tessellator;
+import org.lwjgl.opengl.GL11;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import java.util.Map;
 import java.util.Set;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.tileentity.ItemStackTileEntityRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Atlases;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.model.IBakedModel;
 import net.minecraft.util.ResourceLocation;
 import java.util.Random;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.container.PlayerContainer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 import reforge.InfinityBowItem;
@@ -62,7 +57,6 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
     static final Set<String> PLAIN_MODELS = ImmutableSet.of("singularity", "neutron_pile", "neutronium_nugget", "neutronium_ingot", "infinity_catalyst",
             "infinity_ingot", "endest_pearl");
 
-    static final int FULL_BRIGHT = LightTexture.pack(15, 15);
     private static final Random RANDOM = new Random();
     private static CosmicRenderer instance;
     /** See {@link ContextModel}. */
@@ -83,7 +77,7 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
     }
 
     @Override
-    public void renderByItem(ItemStack stack, MatrixStack pose, IRenderTypeBuffer buffers, int light, int overlay) {
+    public void renderByItem(ItemStack stack) {
         String name = ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
         boolean isSingularity = name.endsWith("_singularity");
         float opacity = 1.0F;
@@ -99,16 +93,21 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
 
         Halo halo = isSingularity ? SINGULARITY_HALO : HALOS.get(name);
         if (inGui && halo != null) {
-            drawSprite(halo.texture, halo.argb, halo.size / 16.0F, 0.0F, pose, buffers);
+            drawSprite(halo.texture, halo.argb, halo.size / 16.0F, 0.0F);
             if (halo.pulses) {
                 float growth = (float) (RANDOM.nextGaussian() * 0.15 - 0.05) / 2.0F;
-                drawSprite(name, 0x99FFFFFF, growth, 0.3F, pose, buffers);
+                drawSprite(name, 0x99FFFFFF, growth, 0.3F);
             }
         }
-        drawModel(modelName + "_base", Atlases.cutoutBlockSheet(), stack, pose, buffers, light, overlay);
-        if (COSMIC_MODELS.contains(modelName) && CosmicShader.isWorking()) {
-            CosmicShader.prepare(inGui, opacity);
-            drawModel(modelName + "_mask", CosmicRenderType.COSMIC.apply(PlayerContainer.BLOCK_ATLAS), stack, pose, buffers, light, overlay);
+        String base = modelName + "_base";
+        if (inGui) {
+            Layers.unshaded(() -> drawModel(base, stack));
+        } else {
+            drawModel(base, stack);
+        }
+        if (COSMIC_MODELS.contains(modelName)) {
+            String mask = modelName + "_mask";
+            Layers.stars(inGui, opacity, () -> drawModel(mask, stack));
         }
     }
 
@@ -126,43 +125,37 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
         return "";
     }
 
-    private static void drawModel(String name, RenderType type, ItemStack stack, MatrixStack pose, IRenderTypeBuffer buffers, int light, int overlay) {
+    private static void drawModel(String name, ItemStack stack) {
         Minecraft minecraft = Minecraft.getInstance();
         IBakedModel model = minecraft.getModelManager().getModel(model(name));
-        IVertexBuilder consumer = buffers.getBuffer(type);
+        Tessellator tessellator = Tessellator.getInstance();
+        tessellator.getBuilder().begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK_NORMALS);
         // No side and no block state: that is how the game asks for an item's picture.
-        minecraft.getItemRenderer().renderQuadList(pose, consumer, model.getQuads(null, null, RANDOM), stack, light, overlay);
-        finish(buffers, type);
+        minecraft.getItemRenderer().renderQuadList(tessellator.getBuilder(), model.getQuads(null, null, RANDOM), -1, stack);
+        tessellator.end();
     }
 
     /** Draws a flat item texture over the slot, growing it by the given share of the slot on every side. */
-    private static void drawSprite(String texture, int argb, float growth, float depth, MatrixStack pose, IRenderTypeBuffer buffers) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(PlayerContainer.BLOCK_ATLAS).apply(model(texture));
-        RenderType type = CosmicRenderType.BRIGHT.apply(PlayerContainer.BLOCK_ATLAS);
-        IVertexBuilder consumer = buffers.getBuffer(type);
+    private static void drawSprite(String texture, int argb, float growth, float depth) {
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas().getSprite(model(texture));
         float low = -growth;
         float high = 1.0F + growth;
-        corner(consumer, pose, low, low, depth, argb, sprite.getU0(), sprite.getV1());
-        corner(consumer, pose, high, low, depth, argb, sprite.getU1(), sprite.getV1());
-        corner(consumer, pose, high, high, depth, argb, sprite.getU1(), sprite.getV0());
-        corner(consumer, pose, low, high, depth, argb, sprite.getU0(), sprite.getV0());
-        finish(buffers, type);
+        Layers.bright(() -> {
+            BufferBuilder builder = Tessellator.getInstance().getBuilder();
+            builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+            corner(builder, low, low, depth, argb, sprite.getU0(), sprite.getV1());
+            corner(builder, high, low, depth, argb, sprite.getU1(), sprite.getV1());
+            corner(builder, high, high, depth, argb, sprite.getU1(), sprite.getV0());
+            corner(builder, low, high, depth, argb, sprite.getU0(), sprite.getV0());
+            Tessellator.getInstance().end();
+        });
     }
 
-    static void corner(IVertexBuilder consumer, MatrixStack pose, float x, float y, float z, int argb, float u, float v) {
-        tint(consumer.vertex(pose.last().pose(), x, y, z), argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(FULL_BRIGHT).normal(pose.last().normal(), 0.0F, 0.0F, 1.0F).endVertex();
+    static void corner(BufferBuilder builder, float x, float y, float z, int argb, float u, float v) {
+        tint(builder.vertex(x, y, z).uv(u, v), argb).endVertex();
     }
 
-    static IVertexBuilder tint(IVertexBuilder vertex, int argb) {
+    static BufferBuilder tint(BufferBuilder vertex, int argb) {
         return vertex.color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24);
-    }
-
-    /** Each layer has to be on screen before the next one draws over it. */
-    static void finish(IRenderTypeBuffer buffers, RenderType type) {
-        if (buffers instanceof IRenderTypeBuffer.Impl) {
-            IRenderTypeBuffer.Impl source = (IRenderTypeBuffer.Impl) buffers;
-            source.endBatch(type);
-        }
     }
 }

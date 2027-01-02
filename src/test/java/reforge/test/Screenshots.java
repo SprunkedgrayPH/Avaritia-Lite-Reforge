@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.client.gui.screen.MainMenuScreen;
@@ -75,7 +76,7 @@ public class Screenshots {
                 player.level.setBlockAndUpdate(pos.west(2), Reforge.INFINITY_BLOCK.get().defaultBlockState());
                 player.level.setBlockAndUpdate(pos.above(), Reforge.COMPRESSOR.get().defaultBlockState());
                 player.level.setBlockAndUpdate(pos.east().above(), Reforge.NEUTRON_COLLECTOR.get().defaultBlockState());
-                player.teleportTo(player.getLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 25.0F);
+                player.teleportTo(player.getLevel(), player.x, player.y, player.z, 0.0F, 25.0F);
             });
                 break;
             case 100:
@@ -131,14 +132,14 @@ public class Screenshots {
                     player.setItemSlot(EquipmentSlotType.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
                     player.setItemSlot(EquipmentSlotType.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
                     player.getLevel().setDayTime(14000L);
-                    player.teleportTo(player.getLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
+                    player.teleportTo(player.getLevel(), player.x, player.y, player.z, 0.0F, 0.0F);
                 });
                 break;
             case 250:
                 save(minecraft, "7-armor.png");
                 break;
             case 252:
-                onServer(player -> player.teleportTo(player.getLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, 180.0F, 0.0F));
+                onServer(player -> player.teleportTo(player.getLevel(), player.x, player.y + 3.0, player.z - 8.0, 180.0F, 0.0F));
                 minecraft.options.thirdPersonView = 1;
                 break;
             case 256:
@@ -157,18 +158,18 @@ public class Screenshots {
                 });
                 break;
             case 280:
-                minecraft.options.keyUse.setDown(true);
+                KeyBinding.set(minecraft.options.keyUse.getKey(), true);
                 break;
             case 313:
                 save(minecraft, "9-bow-and-void.png");
                 break;
             case 316:
-                minecraft.options.keyUse.setDown(false);
+                KeyBinding.set(minecraft.options.keyUse.getKey(), false);
                 break;
             case 320:
                 onServer(player -> {
                 player.getLevel().getEntitiesOfClass(GapingVoid.class, player.getBoundingBox().inflate(40.0)).forEach(GapingVoid::remove);
-                player.teleportTo(player.getLevel(), player.getX(), player.getY(), player.getZ() - 40.0, 180.0F, 5.0F);
+                player.teleportTo(player.getLevel(), player.x, player.y, player.z - 40.0, 180.0F, 5.0F);
                 PetBlackHole pet = new PetBlackHole(player);
                 pet.feed(300);
                 player.level.addFreshEntity(pet);
@@ -194,6 +195,6 @@ public class Screenshots {
     }
 
     private static void save(Minecraft minecraft, String name) {
-        ScreenShotHelper.grab(minecraft.gameDirectory, name, minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(), minecraft.getMainRenderTarget(), message -> { });
+        ScreenShotHelper.grab(minecraft.gameDirectory, name, minecraft.window.getWidth(), minecraft.window.getHeight(), minecraft.getMainRenderTarget(), message -> { });
     }
 }

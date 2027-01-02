@@ -1,16 +1,13 @@
 package reforge.client;
 
+import com.mojang.blaze3d.platform.GLX;
 import net.minecraft.client.renderer.entity.EntityRendererManager;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import com.google.common.collect.ImmutableMap;
 import java.util.Arrays;
-import net.minecraft.inventory.container.PlayerContainer;
 import net.minecraftforge.client.event.TextureStitchEvent;
-import java.util.List;
 import java.util.Map;
-
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 
 import net.minecraft.client.gui.ScreenManager;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
@@ -28,7 +25,10 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.RegistryObject;
 import reforge.AreaMode;
+import reforge.EndestPearl;
+import reforge.GapingVoid;
 import reforge.HeavenArrow;
+import reforge.PetBlackHole;
 import reforge.Reforge;
 
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -55,11 +55,11 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        RenderingRegistry.registerEntityRenderingHandler(Reforge.HEAVEN_ARROW.get(), HeavenArrowRenderer::new);
-        RenderingRegistry.registerEntityRenderingHandler(Reforge.ENDEST_PEARL_ENTITY.get(),
+        RenderingRegistry.registerEntityRenderingHandler(HeavenArrow.class, HeavenArrowRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(EndestPearl.class,
                 manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
-        RenderingRegistry.registerEntityRenderingHandler(Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
-        RenderingRegistry.registerEntityRenderingHandler(Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(GapingVoid.class, BlackHoleRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(PetBlackHole.class, BlackHoleRenderer::new);
         DeferredWorkQueue.runLater(() -> {
             ScreenManager.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
             ScreenManager.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
@@ -92,7 +92,7 @@ public class ClientSetup {
     /** Drawn directly, so no model asks for these. */
     @SubscribeEvent
     public static void registerSprites(TextureStitchEvent.Pre event) {
-        if (event.getMap().location().equals(PlayerContainer.BLOCK_ATLAS)) {
+        if (event.getMap() == Minecraft.getInstance().getTextureAtlas()) {
             CosmicRenderer.HALOS.forEach((item, halo) -> {
                 event.addSprite(CosmicRenderer.model(halo.texture));
                 if (halo.pulses) {
@@ -122,8 +122,9 @@ public class ClientSetup {
 
         /** It glows in the dark. */
         @Override
-        protected int getBlockLightLevel(HeavenArrow arrow, float partialTick) {
-            return 15;
+        public void render(HeavenArrow arrow, double x, double y, double z, float yaw, float partialTick) {
+            GLX.glMultiTexCoord2f(GLX.GL_TEXTURE1, 240.0F, 240.0F);
+            super.render(arrow, x, y, z, yaw, partialTick);
         }
     }
 }

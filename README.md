@@ -1,10 +1,10 @@
 # Avaritia Lite Reforge
 
-Avaritia's endgame, rebuilt with a pet black hole, for Minecraft 1.15.2 (Forge 31.2.57). What it does: [specs/spec.md](specs/spec.md). How it works: [specs/architecture.md](specs/architecture.md). Uses the original Avaritia's art under its MIT License, but is not affiliated with it or its ports; credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
+Avaritia's endgame, rebuilt with a pet black hole, for Minecraft 1.14.4 (Forge 28.2.26). What it does: [specs/spec.md](specs/spec.md). How it works: [specs/architecture.md](specs/architecture.md). Uses the original Avaritia's art under its MIT License, but is not affiliated with it or its ports; credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Play
 
-1. Install [Forge 1.15.2 (31.2.57)](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.15.2.html).
+1. Install [Forge 1.14.4 (28.2.26)](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.14.4.html).
 2. Put `avaritia-<version>.jar` in the `mods` folder (macOS: `~/Library/Application Support/minecraft/mods`). Remove any old `avaritia_reforge-*.jar` or `entropy-*.jar`.
 3. Optional: for cheaper recipes and faster machines, start the game once, then set `grind = "LITE"` in `config/avaritia-common.toml`.
 4. Start the Forge profile. Everything is in the **Avaritia** creative tab.

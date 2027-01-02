@@ -108,7 +108,7 @@ public class InfinityArmorItem extends ArmorItem {
         if (!player.onGround && !flying && !player.isInWater()) {
             return;
         }
-        float speed = BOOST * (flying ? 1.1F : 1.0F) * (player.isShiftKeyDown() ? 0.1F : 1.0F);
+        float speed = BOOST * (flying ? 1.1F : 1.0F) * (player.isSneaking() ? 0.1F : 1.0F);
         if (player.zza != 0.0F) {
             player.moveRelative(player.zza > 0.0F ? speed : speed * 0.3F, new Vec3d(0.0, 0.0, Math.signum(player.zza)));
         }

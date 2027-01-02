@@ -201,9 +201,9 @@ public class ToolTests {
     }
 
     private static void switchMode(TestHelper helper, ServerPlayerEntity player) {
-        player.setShiftKeyDown(true);
+        player.setSneaking(true);
         player.getMainHandItem().use(helper.getLevel(), player, Hand.MAIN_HAND);
-        player.setShiftKeyDown(false);
+        player.setSneaking(false);
         Check.that(AreaMode.isOn(player.getMainHandItem()), "area mode did not turn on");
     }
 
@@ -262,9 +262,9 @@ public class ToolTests {
     @GameTest
     public static void onlyTheWorldBreakerIsLucky(TestHelper helper) {
         BlockState ore = Blocks.DIAMOND_ORE.defaultBlockState();
-        List<ItemStack> drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(CENTER), null, null, new ItemStack(Items.DIAMOND_PICKAXE));
+        List<ItemStack> drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(CENTER), null, survivalPlayer(helper), new ItemStack(Items.DIAMOND_PICKAXE));
         Check.that(drops.size() == 1 && drops.get(0).getCount() == 1, "an ordinary pickaxe got " + drops);
-        drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(CENTER), null, null, new ItemStack(Reforge.INFINITY_PICKAXE.get()));
+        drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(CENTER), null, survivalPlayer(helper), new ItemStack(Reforge.INFINITY_PICKAXE.get()));
         Check.that(drops.size() == 1 && drops.get(0).getCount() == 4, "the World Breaker got " + drops);
         helper.succeed();
     }
@@ -492,7 +492,7 @@ public class ToolTests {
         helper.setBlock(CENTER.west(6), Blocks.BIRCH_LEAVES);
         helper.setBlock(CENTER.north(6), Blocks.STONE);
         ServerPlayerEntity player = playerHolding(helper, Reforge.INFINITY_AXE.get());
-        player.setShiftKeyDown(true);
+        player.setSneaking(true);
         player.getMainHandItem().use(helper.getLevel(), player, Hand.MAIN_HAND);
         helper.assertBlockPresent(Blocks.DIRT, CENTER);
         helper.assertBlockPresent(Blocks.AIR, CENTER.above());
@@ -512,7 +512,7 @@ public class ToolTests {
         useOn(helper, player, CENTER);
         helper.assertBlockPresent(Blocks.FARMLAND, corner);
         helper.setBlock(corner.above(), Blocks.WHEAT);
-        player.setShiftKeyDown(true);
+        player.setSneaking(true);
         useOn(helper, player, CENTER);
         Check.that(helper.getBlockState(corner.above()).getValue(CropsBlock.AGE) > 0, "wheat did not grow");
         helper.succeed();
@@ -616,7 +616,7 @@ public class ToolTests {
             helper.assertBlockPresent(Blocks.DIRT, claimed);
             helper.setBlock(CENTER.above(), Blocks.WHEAT);
             helper.setBlock(claimedPlant, Blocks.WHEAT);
-            player.setShiftKeyDown(true);
+            player.setSneaking(true);
             useOn(helper, player, CENTER);
             Check.that(helper.getBlockState(CENTER.above()).getValue(CropsBlock.AGE) > 0, "wheat did not grow");
             Check.that(helper.getBlockState(claimedPlant).getValue(CropsBlock.AGE) == 0, "protected wheat grew");

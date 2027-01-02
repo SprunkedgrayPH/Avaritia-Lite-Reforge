@@ -107,7 +107,8 @@ public class MachineTests {
 
         CompressorBlockEntity reloaded = new CompressorBlockEntity();
         reloaded.load(compressor.save(new CompoundNBT()));
-        reloaded.setLevelAndPosition(helper.getLevel(), compressor.getBlockPos());
+        reloaded.setLevel(helper.getLevel());
+        reloaded.setPosition(compressor.getBlockPos());
         int needed = ironBlocksNeeded(helper);
         feed(reloaded, new ItemStack(Items.IRON_BLOCK), needed - 40);
         Check.that(automation(reloaded).getStackInSlot(OUTPUT).getItem() == Reforge.SINGULARITIES.get("iron").get(), "progress was lost on save");

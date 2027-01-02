@@ -30,7 +30,7 @@ public class SkullfireSwordItem extends SwordItem {
         if (victim instanceof AbstractSkeletonEntity && event.getSource().getDirectEntity() instanceof LivingEntity
                 && ((LivingEntity) event.getSource().getDirectEntity()).getMainHandItem().getItem() instanceof SkullfireSwordItem
                 && event.getDrops().stream().noneMatch(drop -> drop.getItem().getItem() == Items.WITHER_SKELETON_SKULL)) {
-            event.getDrops().add(new ItemEntity(victim.level, victim.getX(), victim.getY(), victim.getZ(), new ItemStack(Items.WITHER_SKELETON_SKULL)));
+            event.getDrops().add(new ItemEntity(victim.level, victim.x, victim.y, victim.z, new ItemStack(Items.WITHER_SKELETON_SKULL)));
         }
     }
 }

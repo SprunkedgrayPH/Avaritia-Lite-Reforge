@@ -19,6 +19,7 @@ import net.minecraft.nbt.INBT;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -205,7 +206,7 @@ public class MatterClusterItem extends Item {
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack cluster = player.getItemInHand(hand);
         if (level.isClientSide) {
-            return ActionResult.success(cluster);
+            return new ActionResult<>(ActionResultType.SUCCESS, cluster);
         }
         List<Entry> leftover = new ArrayList<>();
         for (Entry entry : read(cluster)) {
@@ -222,11 +223,11 @@ public class MatterClusterItem extends Item {
             }
         }
         if (leftover.isEmpty()) {
-            return ActionResult.consume(ItemStack.EMPTY);
+            return new ActionResult<>(ActionResultType.SUCCESS, ItemStack.EMPTY);
         }
         write(cluster, leftover);
         player.displayClientMessage(new TranslationTextComponent("item.avaritia.matter_cluster.full"), true);
-        return ActionResult.consume(cluster);
+        return new ActionResult<>(ActionResultType.SUCCESS, cluster);
     }
 
     private static boolean hasRoomFor(PlayerInventory inventory, ItemStack stack) {

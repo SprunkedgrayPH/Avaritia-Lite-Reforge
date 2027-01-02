@@ -6,6 +6,7 @@ import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -79,7 +80,7 @@ public class InfinitySwordItem extends SwordItem {
     @Override
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         player.startUsingItem(hand);
-        return ActionResult.consume(player.getItemInHand(hand));
+        return new ActionResult<>(ActionResultType.SUCCESS, player.getItemInHand(hand));
     }
 
     @Override

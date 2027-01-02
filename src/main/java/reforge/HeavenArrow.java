@@ -28,7 +28,7 @@ public class HeavenArrow extends AbstractArrowEntity {
 
     public HeavenArrow(World level, LivingEntity shooter) {
         this(Reforge.HEAVEN_ARROW.get(), level);
-        setPos(shooter.getX(), shooter.getEyeY() - 0.1, shooter.getZ());
+        setPos(shooter.x, shooter.getEyePosition(1.0F).y - 0.1, shooter.z);
         setOwner(shooter);
     }
 
@@ -53,7 +53,7 @@ public class HeavenArrow extends AbstractArrowEntity {
         arrow.setOwner(getOwner());
         float angle = random.nextFloat() * (float) (Math.PI * 2.0);
         double distance = random.nextGaussian() * 0.75;
-        arrow.setPos(getX() + MathHelper.sin(angle) * distance, getY() + BARRAGE_HEIGHT, getZ() + MathHelper.cos(angle) * distance);
+        arrow.setPos(x + MathHelper.sin(angle) * distance, y + BARRAGE_HEIGHT, z + MathHelper.cos(angle) * distance);
         float driftAngle = random.nextFloat() * (float) (Math.PI * 2.0);
         double drift = random.nextDouble() * 0.35;
         arrow.setDeltaMovement(MathHelper.sin(driftAngle) * drift, -(random.nextDouble() * 1.85 + 0.15), MathHelper.cos(driftAngle) * drift);
@@ -61,7 +61,7 @@ public class HeavenArrow extends AbstractArrowEntity {
     }
 
     @Override
-    protected void tickDespawn() {
+    protected void checkDespawn() {
         ticksInGround++;
         if (ticksInGround >= (partOfBarrage ? 20 : 100)) {
             remove();

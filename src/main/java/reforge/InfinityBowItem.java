@@ -7,6 +7,7 @@ import net.minecraft.util.SoundEvents;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -30,7 +31,7 @@ public class InfinityBowItem extends Item {
     @Override
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         player.startUsingItem(hand);
-        return ActionResult.consume(player.getItemInHand(hand));
+        return new ActionResult<>(ActionResultType.SUCCESS, player.getItemInHand(hand));
     }
 
     @Override
@@ -49,7 +50,7 @@ public class InfinityBowItem extends Item {
             for (int index = 0; index < ARROWS_PER_SHOT; index++) {
                 fire(level, shooter, (index - ARROWS_PER_SHOT / 2) * DEGREES_BETWEEN_ARROWS);
             }
-            level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.ARROW_SHOOT, SoundCategory.PLAYERS, 1.0F, 1.2F);
+            level.playSound(null, shooter.x, shooter.y, shooter.z, SoundEvents.ARROW_SHOOT, SoundCategory.PLAYERS, 1.0F, 1.2F);
         }
         return stack;
     }

@@ -44,7 +44,7 @@ public class InfinityPickaxeItem extends PickaxeItem {
 
     @Override
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
-        if (player.isShiftKeyDown() && !level.isClientSide) {
+        if (player.isSneaking() && !level.isClientSide) {
             addFortune(player.getItemInHand(hand));
         }
         return AreaMode.use(level, player, hand);

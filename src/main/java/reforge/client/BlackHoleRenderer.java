@@ -1,17 +1,17 @@
 package reforge.client;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
+import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.BufferBuilder;
+import org.lwjgl.opengl.GL11;
 
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.culling.ClippingHelperImpl;
+import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererManager;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.Entity;
-import net.minecraft.client.renderer.Matrix4f;
 import reforge.BlackHole;
 import reforge.Reforge;
 
@@ -25,66 +25,77 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
     }
 
     @Override
-    public boolean shouldRender(T hole, ClippingHelperImpl frustum, double cameraX, double cameraY, double cameraZ) {
+    public boolean shouldRender(T hole, ICamera frustum, double cameraX, double cameraY, double cameraZ) {
         return true;
     }
 
     @Override
-    public void render(T hole, float yaw, float partialTick, MatrixStack pose, IRenderTypeBuffer buffers, int light) {
+    public void render(T hole, double x, double y, double z, float yaw, float partialTick) {
         float diameter = hole.diameter(partialTick);
         int shade = (int) (hole.whiteness(partialTick) * 255.0F);
         int argb = 0xFF000000 | shade << 16 | shade << 8 | shade;
+        BufferBuilder builder = Tessellator.getInstance().getBuilder();
 
-        pose.pushPose();
-        pose.translate(0.0F, hole.centerHeight(partialTick), 0.0F);
-        pose.pushPose();
-        pose.mulPose(entityRenderDispatcher.cameraOrientation());
-        RenderType haloType = CosmicRenderType.BRIGHT.apply(HALO);
-        IVertexBuilder halo = buffers.getBuffer(haloType);
-        float reach = 0.58F * diameter;
-        CosmicRenderer.corner(halo, pose, -reach, -reach, 0.0F, argb, 0.0F, 1.0F);
-        CosmicRenderer.corner(halo, pose, reach, -reach, 0.0F, argb, 1.0F, 1.0F);
-        CosmicRenderer.corner(halo, pose, reach, reach, 0.0F, argb, 1.0F, 0.0F);
-        CosmicRenderer.corner(halo, pose, -reach, reach, 0.0F, argb, 0.0F, 0.0F);
-        CosmicRenderer.finish(buffers, haloType);
-        pose.popPose();
+        GlStateManager.pushMatrix();
+        GlStateManager.translated(x, y + hole.centerHeight(partialTick), z);
+        GlStateManager.pushMatrix();
+        faceCamera();
+        bindTexture(hole);
+        Layers.bright(() -> {
+            float reach = 0.58F * diameter;
+            builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+            CosmicRenderer.corner(builder, -reach, -reach, 0.0F, argb, 0.0F, 1.0F);
+            CosmicRenderer.corner(builder, reach, -reach, 0.0F, argb, 1.0F, 1.0F);
+            CosmicRenderer.corner(builder, reach, reach, 0.0F, argb, 1.0F, 0.0F);
+            CosmicRenderer.corner(builder, -reach, reach, 0.0F, argb, 0.0F, 0.0F);
+            Tessellator.getInstance().end();
+        });
+        GlStateManager.popMatrix();
 
-        IVertexBuilder ball = buffers.getBuffer(CosmicRenderType.VOID);
-        Matrix4f matrix = pose.last().pose();
-        for (int ring = 0; ring < SEGMENTS / 2; ring++) {
-            for (int segment = 0; segment < SEGMENTS; segment++) {
-                point(ball, matrix, diameter / 2.0F, ring, segment, argb);
-                point(ball, matrix, diameter / 2.0F, ring + 1, segment, argb);
-                point(ball, matrix, diameter / 2.0F, ring + 1, segment + 1, argb);
-                point(ball, matrix, diameter / 2.0F, ring, segment + 1, argb);
+        Layers.solid(() -> {
+            builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+            for (int ring = 0; ring < SEGMENTS / 2; ring++) {
+                for (int segment = 0; segment < SEGMENTS; segment++) {
+                    point(builder, diameter / 2.0F, ring, segment, argb);
+                    point(builder, diameter / 2.0F, ring + 1, segment, argb);
+                    point(builder, diameter / 2.0F, ring + 1, segment + 1, argb);
+                    point(builder, diameter / 2.0F, ring, segment + 1, argb);
+                }
             }
-        }
-        if (hole.hasEyes()) {
-            pose.mulPose(entityRenderDispatcher.cameraOrientation());
-            boolean blinking = hole.tickCount % 80 < 4;
-            drawEye(ball, pose.last().pose(), -0.16F * diameter, diameter, blinking);
-            drawEye(ball, pose.last().pose(), 0.16F * diameter, diameter, blinking);
-        }
-        CosmicRenderer.finish(buffers, CosmicRenderType.VOID);
-        pose.popPose();
-        super.render(hole, yaw, partialTick, pose, buffers, light);
+            Tessellator.getInstance().end();
+            if (hole.hasEyes()) {
+                faceCamera();
+                boolean blinking = hole.tickCount % 80 < 4;
+                builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+                drawEye(builder, -0.16F * diameter, diameter, blinking);
+                drawEye(builder, 0.16F * diameter, diameter, blinking);
+                Tessellator.getInstance().end();
+            }
+        });
+        GlStateManager.popMatrix();
+        super.render(hole, x, y, z, yaw, partialTick);
     }
 
-    private static void drawEye(IVertexBuilder consumer, Matrix4f matrix, float x, float diameter, boolean blinking) {
+    private void faceCamera() {
+        GlStateManager.rotatef(-entityRenderDispatcher.playerRotY, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotatef((entityRenderDispatcher.options.thirdPersonView == 2 ? -1 : 1) * entityRenderDispatcher.playerRotX, 1.0F, 0.0F, 0.0F);
+    }
+
+    private static void drawEye(BufferBuilder builder, float x, float diameter, boolean blinking) {
         float halfWidth = 0.05F * diameter;
         float halfHeight = blinking ? 0.01F * diameter : 0.09F * diameter;
         float y = 0.05F * diameter;
         float z = -0.51F * diameter;
-        CosmicRenderer.tint(consumer.vertex(matrix, x - halfWidth, y - halfHeight, z), 0xFFFFFFFF).endVertex();
-        CosmicRenderer.tint(consumer.vertex(matrix, x + halfWidth, y - halfHeight, z), 0xFFFFFFFF).endVertex();
-        CosmicRenderer.tint(consumer.vertex(matrix, x + halfWidth, y + halfHeight, z), 0xFFFFFFFF).endVertex();
-        CosmicRenderer.tint(consumer.vertex(matrix, x - halfWidth, y + halfHeight, z), 0xFFFFFFFF).endVertex();
+        CosmicRenderer.tint(builder.vertex(x - halfWidth, y - halfHeight, z), 0xFFFFFFFF).endVertex();
+        CosmicRenderer.tint(builder.vertex(x + halfWidth, y - halfHeight, z), 0xFFFFFFFF).endVertex();
+        CosmicRenderer.tint(builder.vertex(x + halfWidth, y + halfHeight, z), 0xFFFFFFFF).endVertex();
+        CosmicRenderer.tint(builder.vertex(x - halfWidth, y + halfHeight, z), 0xFFFFFFFF).endVertex();
     }
 
-    private static void point(IVertexBuilder consumer, Matrix4f matrix, float radius, int ring, int segment, int argb) {
+    private static void point(BufferBuilder builder, float radius, int ring, int segment, int argb) {
         float down = (float) (Math.PI * 2.0) * ring / SEGMENTS;
         float around = (float) (Math.PI * 2.0) * segment / SEGMENTS;
-        CosmicRenderer.tint(consumer.vertex(matrix, radius * MathHelper.sin(down) * MathHelper.cos(around), radius * MathHelper.cos(down), radius * MathHelper.sin(down) * MathHelper.sin(around)), argb).endVertex();
+        CosmicRenderer.tint(builder.vertex(radius * MathHelper.sin(down) * MathHelper.cos(around), radius * MathHelper.cos(down), radius * MathHelper.sin(down) * MathHelper.sin(around)), argb).endVertex();
     }
 
     @Override

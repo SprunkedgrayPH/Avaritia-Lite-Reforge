@@ -8,7 +8,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.Direction;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItemUseContext;
 import net.minecraft.world.World;
@@ -66,13 +65,13 @@ public class MachineBlock extends Block {
     }
 
     @Override
-    public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
+    public boolean use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
         if (player instanceof ServerPlayerEntity && level.getBlockEntity(pos) instanceof MachineBlockEntity) {
             MachineBlockEntity machine = (MachineBlockEntity) level.getBlockEntity(pos);
             ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
             serverPlayer.openMenu(machine);
         }
-        return ActionResultType.SUCCESS;
+        return true;
     }
 
     @Override

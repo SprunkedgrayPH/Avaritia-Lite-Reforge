@@ -42,7 +42,7 @@ public class InfinityHoeItem extends HoeItem {
                 continue;
             }
             BlockRayTraceResult hit = new BlockRayTraceResult(new Vec3d(pos).add(0.5, 0.5, 0.5), Direction.UP, pos, false);
-            if (context.isSecondaryUseActive()) {
+            if (context.isSneaking()) {
                 if (level instanceof ServerWorld) {
                     ServerWorld serverLevel = (ServerWorld) level;
                     grow(serverLevel, pos, player, context.getHand(), hoe, hit);

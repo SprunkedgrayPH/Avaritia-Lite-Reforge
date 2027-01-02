@@ -12,6 +12,7 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.AxeItem;
 import net.minecraft.item.ItemStack;
@@ -36,7 +37,7 @@ public class InfinityAxeItem extends AxeItem {
 
     @Override
     public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, PlayerEntity player) {
-        if (player.isShiftKeyDown() || !player.level.getBlockState(pos).is(BlockTags.LOGS)) {
+        if (player.isSneaking() || !player.level.getBlockState(pos).is(BlockTags.LOGS)) {
             return false;
         }
         if (player instanceof ServerPlayerEntity) {
@@ -49,14 +50,14 @@ public class InfinityAxeItem extends AxeItem {
     @Override
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!player.isShiftKeyDown()) {
-            return ActionResult.pass(stack);
+        if (!player.isSneaking()) {
+            return new ActionResult<>(ActionResultType.PASS, stack);
         }
         if (player instanceof ServerPlayerEntity) {
             ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
             clear(stack, serverPlayer);
         }
-        return ActionResult.success(stack);
+        return new ActionResult<>(ActionResultType.SUCCESS, stack);
     }
 
     private static void clear(ItemStack stack, ServerPlayerEntity player) {
