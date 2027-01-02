@@ -44,6 +44,7 @@ import net.minecraftforge.fml.ModWorkManager;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.GatherDataEvent;
 import net.minecraftforge.fml.server.ServerLifecycleHooks;
+import org.apache.commons.io.FileUtils;
 import reforge.Reforge;
 
 /**
@@ -72,7 +73,9 @@ public class TestServer extends MinecraftServer {
         MinecraftForge.EVENT_BUS.start();
 
         DynamicRegistries.Impl registries = DynamicRegistries.builtin();
-        SaveFormat.LevelSave world = SaveFormat.createDefault(Paths.get(".")).createAccess("world");
+        // Blocks left from the last run would get in the way.
+        FileUtils.deleteDirectory(new File("test-world"));
+        SaveFormat.LevelSave world = SaveFormat.createDefault(Paths.get(".")).createAccess("test-world");
         ResourcePackList packs = new ResourcePackList(new ServerPackFinder(),
                 new FolderPackFinder(world.getLevelPath(FolderName.DATAPACK_DIR).toFile(), IPackNameDecorator.WORLD));
         DatapackCodec chosenPacks = MinecraftServer.configurePackRepository(packs, DatapackCodec.DEFAULT, false);
