@@ -1,38 +1,43 @@
 package reforge.client;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import java.util.Map;
-import java.util.Set;
-
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.fabricmc.fabric.api.client.model.BakedModelManagerHelper;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
-import java.util.Random;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
 import reforge.Reforge;
+import reforge.Registered;
 
 /**
  * Draws an item in layers: a halo behind some when they are in a slot, then the normal picture ("name_base"), then for
  * cosmic items the starfield wherever the mask ("name_mask") is white.
  */
-public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
+final class CosmicRenderer {
     /** Size is in pixels past each edge of the slot. A pulsing item also has a jittering ghost of itself behind it. */
     static class Halo {
         final String texture;
@@ -60,30 +65,37 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     static final Set<String> COSMIC_MODELS = ImmutableSet.of("infinity_sword", "infinity_bow", "infinity_bow_pulling_0", "infinity_bow_pulling_1",
             "infinity_bow_pulling_2", "infinity_helmet", "infinity_breastplate", "infinity_leggings", "infinity_boots", "matter_cluster",
             "matter_cluster_full");
-    static final Set<String> PLAIN_MODELS = ImmutableSet.of("singularity", "neutron_pile", "neutronium_nugget", "neutronium_ingot", "infinity_catalyst",
+    private static final Set<String> PLAIN_MODELS = ImmutableSet.of("singularity", "neutron_pile", "neutronium_nugget", "neutronium_ingot", "infinity_catalyst",
             "infinity_ingot", "endest_pearl");
 
     static final int FULL_BRIGHT = LightTexture.pack(15, 15);
     private static final Random RANDOM = new Random();
-    private static CosmicRenderer instance;
 
     private CosmicRenderer() {
     }
 
-    public static CosmicRenderer instance() {
-        if (instance == null) {
-            instance = new CosmicRenderer();
-        }
-        return instance;
+    /** Every item drawn by this class. */
+    static List<Item> items() {
+        return Reforge.ITEMS.getEntries().stream().filter(item -> {
+            String name = item.getId().getPath();
+            return PLAIN_MODELS.contains(name) || COSMIC_MODELS.contains(name) || name.endsWith("_singularity");
+        }).map(Registered::get).collect(Collectors.toList());
+    }
+
+    static List<ResourceLocation> models() {
+        List<ResourceLocation> models = new ArrayList<>();
+        PLAIN_MODELS.forEach(name -> models.add(model(name + "_base")));
+        COSMIC_MODELS.forEach(name -> models.add(model(name + "_base")));
+        COSMIC_MODELS.forEach(name -> models.add(model(name + "_mask")));
+        return models;
     }
 
     static ResourceLocation model(String name) {
         return new ResourceLocation(Reforge.MOD_ID, "item/" + name);
     }
 
-    @Override
-    public void renderByItem(ItemStack stack, ItemTransforms.TransformType context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        String name = ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
+    static void render(ItemStack stack, ItemTransforms.TransformType context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        String name = Registry.ITEM.getKey(stack.getItem()).getPath();
         boolean inGui = context == ItemTransforms.TransformType.GUI;
         boolean isSingularity = name.endsWith("_singularity");
         float opacity = 1.0F;
@@ -128,7 +140,7 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
 
     private static void drawModel(String name, RenderType type, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
-        BakedModel model = minecraft.getModelManager().getModel(model(name));
+        BakedModel model = BakedModelManagerHelper.getModel(minecraft.getModelManager(), model(name));
         minecraft.getItemRenderer().renderModelLists(model, stack, light, overlay, pose, buffers.getBuffer(type));
         finish(buffers, type);
     }

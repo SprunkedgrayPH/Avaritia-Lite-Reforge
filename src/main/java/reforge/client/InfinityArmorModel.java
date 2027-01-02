@@ -1,33 +1,32 @@
 package reforge.client;
 
+import java.util.Random;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import java.util.Random;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import reforge.InfinityArmorItem;
 import reforge.Reforge;
 
 /** Infinity armor on the body: stars, pulsing gems, wings in flight, and a starry sheen with flashing eyes for a full set. */
 public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
-
     private static final InfinityArmorModel ARMOR = new InfinityArmorModel(1.0F, 0);
     private static final InfinityArmorModel LEGGINGS = new InfinityArmorModel(0.5F, 32);
     private static final InfinityArmorModel SHEEN = new InfinityArmorModel(0.0F, 0);
     private static final ModelPart WINGS = wings();
 
+    static final ResourceLocation TEXTURE = texture("infinity_armor");
     private static final ResourceLocation MASK = texture("infinity_armor_mask");
     private static final ResourceLocation SHEEN_MASK = texture("infinity_armor_mask2");
     private static final ResourceLocation EYES = texture("infinity_armor_eyes");
@@ -55,12 +54,11 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
         leftLeg.setPos(1.9F, 12.0F, 0.0F);
     }
 
-    @SuppressWarnings("unchecked")
-    public static <A extends HumanoidModel<?>> A of(LivingEntity wearer, EquipmentSlot slot) {
+    static InfinityArmorModel of(LivingEntity wearer, EquipmentSlot slot) {
         InfinityArmorModel model = slot == EquipmentSlot.LEGS ? LEGGINGS : ARMOR;
         model.wearer = wearer;
         model.slot = slot;
-        return (A) model;
+        return model;
     }
 
     private static ResourceLocation texture(String name) {

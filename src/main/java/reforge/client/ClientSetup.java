@@ -1,38 +1,33 @@
 package reforge.client;
 
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.Minecraft;
-import net.minecraftforge.fml.client.registry.RenderingRegistry;
-import com.google.common.collect.ImmutableMap;
 import java.util.Arrays;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraftforge.client.event.TextureStitchEvent;
-import java.util.List;
 import java.util.Map;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.google.common.collect.ImmutableMap;
 
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
+import net.fabricmc.fabric.api.client.rendereregistry.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderingRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
+import net.fabricmc.fabric.api.event.client.ClientSpriteRegistryCallback;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ModelRegistryEvent;
-import net.minecraftforge.client.model.ModelLoader;
-import net.minecraftforge.client.event.ColorHandlerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.RegistryObject;
 import reforge.AreaMode;
 import reforge.HeavenArrow;
 import reforge.Reforge;
+import reforge.Registered;
 
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-public class ClientSetup {
+public class ClientSetup implements ClientModInitializer {
     private static class SingularityColors {
         final int inner;
         final int outer;
@@ -54,52 +49,40 @@ public class ClientSetup {
             .put("netherite", new SingularityColors(0x6B5F63, 0x2F282B))
             .build();
 
-    @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
-        RenderingRegistry.registerEntityRenderingHandler(Reforge.HEAVEN_ARROW.get(), HeavenArrowRenderer::new);
-        RenderingRegistry.registerEntityRenderingHandler(Reforge.ENDEST_PEARL_ENTITY.get(),
-                manager -> new ThrownItemRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
-        RenderingRegistry.registerEntityRenderingHandler(Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
-        RenderingRegistry.registerEntityRenderingHandler(Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
-        event.enqueueWork(() -> {
-            MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
-            MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
-            MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
-            for (RegistryObject<Item> tool : Arrays.asList(Reforge.INFINITY_PICKAXE, Reforge.INFINITY_SHOVEL)) {
-                ItemProperties.register(tool.get(), new ResourceLocation(Reforge.MOD_ID, "area_mode"),
-                        (stack, level, entity) -> AreaMode.isOn(stack) ? 1.0F : 0.0F);
-            }
-        });
-    }
+    @Override
+    public void onInitializeClient() {
+        MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
+        MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
+        MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
 
-    @SubscribeEvent
-    public static void registerModels(ModelRegistryEvent event) {
-        for (String name : CosmicRenderer.PLAIN_MODELS) {
-            ModelLoader.addSpecialModel(CosmicRenderer.model(name + "_base"));
-        }
-        for (String name : CosmicRenderer.COSMIC_MODELS) {
-            ModelLoader.addSpecialModel(CosmicRenderer.model(name + "_base"));
-            ModelLoader.addSpecialModel(CosmicRenderer.model(name + "_mask"));
-        }
-    }
+        EntityRendererRegistry.INSTANCE.register(Reforge.HEAVEN_ARROW.get(), (manager, context) -> new HeavenArrowRenderer(manager));
+        EntityRendererRegistry.INSTANCE.register(Reforge.ENDEST_PEARL_ENTITY.get(), (manager, context) -> new ThrownItemRenderer<>(manager, context.getItemRenderer()));
+        EntityRendererRegistry.INSTANCE.register(Reforge.GAPING_VOID.get(), (manager, context) -> new BlackHoleRenderer(manager));
+        EntityRendererRegistry.INSTANCE.register(Reforge.PET_BLACK_HOLE_ENTITY.get(), (manager, context) -> new BlackHoleRenderer(manager));
 
-    /** Drawn directly, so no model asks for these. */
-    @SubscribeEvent
-    public static void registerSprites(TextureStitchEvent.Pre event) {
-        if (event.getMap().location().equals(InventoryMenu.BLOCK_ATLAS)) {
-            CosmicRenderer.HALOS.forEach((item, halo) -> {
-                event.addSprite(CosmicRenderer.model(halo.texture));
-                if (halo.pulses) {
-                    event.addSprite(CosmicRenderer.model(item));
-                }
-            });
+        for (Registered<Item> tool : Arrays.asList(Reforge.INFINITY_PICKAXE, Reforge.INFINITY_SHOVEL)) {
+            ItemProperties.register(tool.get(), new ResourceLocation(Reforge.MOD_ID, "area_mode"),
+                    (stack, level, entity) -> AreaMode.isOn(stack) ? 1.0F : 0.0F);
         }
-    }
-
-    @SubscribeEvent
-    public static void registerColors(ColorHandlerEvent.Item event) {
         SINGULARITY_COLORS.forEach((material, colors) ->
-                event.getItemColors().register((stack, layer) -> layer == 0 ? colors.outer : colors.inner, Reforge.SINGULARITIES.get(material).get()));
+                ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 ? colors.outer : colors.inner, Reforge.SINGULARITIES.get(material).get()));
+
+        ModelLoadingRegistry.INSTANCE.registerModelProvider((resources, models) -> CosmicRenderer.models().forEach(models));
+        // Drawn directly, so no model asks for these.
+        ClientSpriteRegistryCallback.event(InventoryMenu.BLOCK_ATLAS).register((atlas, sprites) -> CosmicRenderer.HALOS.forEach((item, halo) -> {
+            sprites.register(CosmicRenderer.model(halo.texture));
+            if (halo.pulses) {
+                sprites.register(CosmicRenderer.model(item));
+            }
+        }));
+        for (Item item : CosmicRenderer.items()) {
+            BuiltinItemRendererRegistry.INSTANCE.register(item, CosmicRenderer::render);
+        }
+        ArmorRenderingRegistry.registerModel((wearer, stack, slot, model) -> InfinityArmorModel.of(wearer, slot), Reforge.INFINITY_HELMET.get(), Reforge.INFINITY_BREASTPLATE.get(),
+                Reforge.INFINITY_LEGGINGS.get(), Reforge.INFINITY_BOOTS.get());
+        ArmorRenderingRegistry.registerTexture((wearer, stack, slot, inner, suffix, texture) -> InfinityArmorModel.TEXTURE, Reforge.INFINITY_HELMET.get(), Reforge.INFINITY_BREASTPLATE.get(),
+                Reforge.INFINITY_LEGGINGS.get(), Reforge.INFINITY_BOOTS.get());
+        ItemTooltipCallback.EVENT.register(Tooltips::add);
     }
 
     private static class HeavenArrowRenderer extends ArrowRenderer<HeavenArrow> {

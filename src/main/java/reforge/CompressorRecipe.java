@@ -1,6 +1,5 @@
 package reforge;
 
-import net.minecraftforge.registries.ForgeRegistryEntry;
 import com.google.gson.JsonObject;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -86,7 +85,7 @@ public class CompressorRecipe implements Recipe<Container> {
         return true;
     }
 
-    public static class Serializer extends ForgeRegistryEntry<RecipeSerializer<?>> implements RecipeSerializer<CompressorRecipe> {
+    public static class Serializer implements RecipeSerializer<CompressorRecipe> {
         @Override
         public CompressorRecipe fromJson(ResourceLocation id, JsonObject json) {
             int count = GsonHelper.getAsInt(json, "count");

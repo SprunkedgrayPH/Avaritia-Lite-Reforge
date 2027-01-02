@@ -1,17 +1,15 @@
 package reforge;
 
 import java.util.ArrayList;
-import net.minecraft.network.chat.TranslatableComponent;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-import javax.annotation.Nullable;
-
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -34,14 +32,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.network.NetworkHooks;
-import net.minecraftforge.fml.RegistryObject;
+import org.jetbrains.annotations.Nullable;
 
 /** A black hole that follows its owner, grows on what the owner throws to it, and collapses if overfed and not calmed. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 public class PetBlackHole extends Entity implements BlackHole {
     public static final int MAX_MASS = 4096;
     /** From this mass on it also hunts monsters. */
@@ -183,7 +176,7 @@ public class PetBlackHole extends Entity implements BlackHole {
         towardsSingularity += amount;
         if (towardsSingularity >= FOOD_PER_SINGULARITY) {
             towardsSingularity -= FOOD_PER_SINGULARITY;
-            List<RegistryObject<Item>> singularities = new ArrayList<>(Reforge.SINGULARITIES.values());
+            List<Registered<Item>> singularities = new ArrayList<>(Reforge.SINGULARITIES.values());
             spawnAtLocation(new ItemStack(singularities.get(random.nextInt(singularities.size())).get()));
             playSound(SoundEvents.PLAYER_LEVELUP, 0.6F, 1.5F);
         }
@@ -241,20 +234,14 @@ public class PetBlackHole extends Entity implements BlackHole {
     }
 
     /** Portals leave the pet behind, so bring it along. */
-    @SubscribeEvent
-    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer)) {
-            return;
-        }
-        ServerPlayer player = (ServerPlayer) event.getEntity();
-        ServerLevel oldLevel = player.server.getLevel(event.getFrom());
+    static void onChangedDimension(ServerPlayer player, ServerLevel oldLevel, ServerLevel newLevel) {
         for (Entity entity : oldLevel.getEntities(Reforge.PET_BLACK_HOLE_ENTITY.get(), pet -> player.getUUID().equals(((PetBlackHole) pet).owner))) {
             PetBlackHole pet = (PetBlackHole) entity;
             Vec3 place = pet.restingPlace(player);
             PetBlackHole moved = Reforge.PET_BLACK_HOLE_ENTITY.get().create(player.getLevel());
             moved.restoreFrom(pet);
             moved.moveTo(place);
-            pet.remove(false);
+            pet.remove();
             player.getLevel().addFromAnotherDimension(moved);
         }
     }
@@ -331,6 +318,6 @@ public class PetBlackHole extends Entity implements BlackHole {
 
     @Override
     public Packet<?> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
+        return new ClientboundAddEntityPacket(this);
     }
 }
