@@ -3,16 +3,15 @@ package reforge;
 import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.Optional;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.container.Container;
+import net.minecraft.util.IIntArray;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraft.block.BlockState;
 
 /** Swallows one kind of block until it has enough to make a singularity. */
 public class CompressorBlockEntity extends MachineBlockEntity {
@@ -20,23 +19,23 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     private ItemStack material = ItemStack.EMPTY;
     private int amount;
 
-    public CompressorBlockEntity(BlockPos pos, BlockState state) {
-        super(Reforge.COMPRESSOR_ENTITY.get(), pos, state, 2);
+    public CompressorBlockEntity() {
+        super(Reforge.COMPRESSOR_ENTITY.get(), 2);
     }
 
-    static Optional<CompressorRecipe> findRecipe(Level level, ItemStack stack) {
-        return level.getRecipeManager().getRecipeFor(Reforge.COMPRESSING.get(), new SimpleContainer(stack), level);
+    static Optional<CompressorRecipe> findRecipe(World level, ItemStack stack) {
+        return level.getRecipeManager().getRecipeFor(Reforge.COMPRESSING.get(), new Inventory(stack), level);
     }
 
     @Override
-    protected void tick() {
+    protected void work() {
         ItemStack input = items.getStackInSlot(INPUT);
         ItemStack wanted = material.isEmpty() ? input : material;
         if (wanted.isEmpty()) {
             return;
         }
         findRecipe(level, wanted).ifPresent(recipe -> {
-            if (amount < recipe.count() && ItemStack.isSameItemSameTags(input, wanted)) {
+            if (amount < recipe.count() && ItemHandlerHelper.canItemStacksStack(input, wanted)) {
                 ItemStack swallowed = items.extractItem(INPUT, recipe.count() - amount, false);
                 amount += swallowed.getCount();
                 material = ItemHandlerHelper.copyStackWithSize(swallowed, 1);
@@ -52,11 +51,11 @@ public class CompressorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected boolean accepts(ItemStack stack) {
-        return material.isEmpty() ? findRecipe(level, stack).isPresent() : ItemStack.isSameItemSameTags(stack, material);
+        return material.isEmpty() ? findRecipe(level, stack).isPresent() : ItemHandlerHelper.canItemStacksStack(stack, material);
     }
 
     @Override
-    protected ContainerData progress() {
+    protected IIntArray progress() {
         return new MachineMenu.Progress(() -> amount, () -> material.isEmpty() ? 0 : findRecipe(level, material).map(CompressorRecipe::count).orElse(0), () -> material.getItem());
     }
 
@@ -70,21 +69,21 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+    public Container createMenu(int id, PlayerInventory inventory, PlayerEntity player) {
         return new MachineMenu(Reforge.COMPRESSOR_MENU.get(), id, inventory, this);
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundNBT save(CompoundNBT tag) {
         super.save(tag);
-        tag.put("Material", material.save(new CompoundTag()));
+        tag.put("Material", material.save(new CompoundNBT()));
         tag.putInt("Amount", amount);
         return tag;
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    public void load(BlockState state, CompoundNBT tag) {
+        super.load(state, tag);
         material = ItemStack.of(tag.getCompound("Material"));
         amount = material.isEmpty() ? 0 : tag.getInt("Amount");
     }

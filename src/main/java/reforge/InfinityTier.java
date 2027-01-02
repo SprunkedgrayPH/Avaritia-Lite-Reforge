@@ -1,10 +1,10 @@
 package reforge;
 
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.item.IItemTier;
+import net.minecraft.item.crafting.Ingredient;
 
 /** Zero uses means the game treats the tool as unbreakable. */
-public enum InfinityTier implements Tier {
+public enum InfinityTier implements IItemTier {
     INSTANCE;
 
     @Override public int getUses() { return 0; }

@@ -1,22 +1,23 @@
 package reforge;
 
+import com.google.common.collect.ImmutableSet;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResult;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.BlockState;
 import net.minecraftforge.common.ForgeHooks;
 
 /** Fells the whole tree when it breaks a log, unless its owner sneaks. Sneak + right-click clears all wood and plants around. */
@@ -34,34 +35,36 @@ public class InfinityAxeItem extends AxeItem {
     }
 
     @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
+    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, PlayerEntity player) {
         if (player.isShiftKeyDown() || !player.level.getBlockState(pos).is(BlockTags.LOGS)) {
             return false;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
+        if (player instanceof ServerPlayerEntity) {
+            ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
             AreaMining.mine(stack, pos, findTree(player.level, pos), serverPlayer, state -> true, drop -> false);
         }
         return true;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!player.isShiftKeyDown()) {
-            return InteractionResultHolder.pass(stack);
+            return ActionResult.pass(stack);
         }
-        if (player instanceof ServerPlayer serverPlayer) {
+        if (player instanceof ServerPlayerEntity) {
+            ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
             clear(stack, serverPlayer);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return ActionResult.sidedSuccess(stack, level.isClientSide);
     }
 
-    private static void clear(ItemStack stack, ServerPlayer player) {
-        ServerLevel level = player.getLevel();
+    private static void clear(ItemStack stack, ServerPlayerEntity player) {
+        ServerWorld level = player.getLevel();
         BlockPos center = player.blockPosition();
         Iterable<BlockPos> area = BlockPos.betweenClosed(center.offset(-CLEAR_RANGE, -3, -CLEAR_RANGE),
                 center.offset(CLEAR_RANGE - 1, CLEAR_RANGE * 2 - 4, CLEAR_RANGE - 1));
-        AreaMining.mine(stack, center, area, player, state -> state.is(AreaMining.AXE_CLEARS), drop -> false);
+        AreaMining.mine(stack, center, area, player, AreaMining::isClearedByAxe, drop -> false);
         for (BlockPos cursor : area) {
             BlockPos pos = cursor.immutable();
             if (AreaMining.mayMine(level, player, pos) && level.getBlockState(pos).is(Blocks.GRASS_BLOCK)
@@ -71,8 +74,8 @@ public class InfinityAxeItem extends AxeItem {
         }
     }
 
-    private static Set<BlockPos> findTree(Level level, BlockPos start) {
-        Set<BlockPos> tree = new LinkedHashSet<>(Set.of(start));
+    private static Set<BlockPos> findTree(World level, BlockPos start) {
+        Set<BlockPos> tree = new LinkedHashSet<>(ImmutableSet.of(start));
         Deque<BlockPos> toVisit = new ArrayDeque<>(tree);
         while (!toVisit.isEmpty()) {
             BlockPos current = toVisit.remove();

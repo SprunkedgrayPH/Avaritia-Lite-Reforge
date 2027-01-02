@@ -1,48 +1,58 @@
 package reforge.test;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
+import java.io.File;
+import java.net.Proxy;
+import java.nio.file.Paths;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
 
-import net.minecraft.SharedConstants;
-import net.minecraft.Util;
-import net.minecraft.commands.Commands;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestBatch;
-import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.GameTestRunner;
-import net.minecraft.gametest.framework.GameTestServer;
-import net.minecraft.gametest.framework.TestFunction;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.minecraft.MinecraftSessionService;
+import com.mojang.serialization.Lifecycle;
+import net.minecraft.command.Commands;
+import net.minecraft.resources.DataPackRegistries;
+import net.minecraft.resources.FolderPackFinder;
+import net.minecraft.resources.IPackNameDecorator;
+import net.minecraft.resources.ResourcePackList;
+import net.minecraft.resources.ServerPackFinder;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.ServerResources;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.repository.FolderRepositorySource;
-import net.minecraft.server.packs.repository.PackRepository;
-import net.minecraft.server.packs.repository.PackSource;
-import net.minecraft.server.packs.repository.ServerPacksSource;
-import net.minecraft.world.level.DataPackConfig;
-import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.server.management.PlayerList;
+import net.minecraft.server.management.PlayerProfileCache;
+import net.minecraft.util.Util;
+import net.minecraft.util.datafix.DataFixesManager;
+import net.minecraft.util.datafix.codec.DatapackCodec;
+import net.minecraft.util.registry.DynamicRegistries;
+import net.minecraft.util.registry.Registry;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.DimensionType;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.GameType;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.listener.LoggingChunkStatusListener;
+import net.minecraft.world.gen.FlatChunkGenerator;
+import net.minecraft.world.gen.FlatGenerationSettings;
+import net.minecraft.world.gen.settings.DimensionGeneratorSettings;
+import net.minecraft.world.storage.FolderName;
+import net.minecraft.world.storage.SaveFormat;
+import net.minecraft.world.storage.ServerWorldInfo;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoader;
 import net.minecraftforge.fml.ModWorkManager;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fmllegacy.server.ServerLifecycleHooks;
-import net.minecraftforge.forge.event.lifecycle.GatherDataEvent;
+import net.minecraftforge.fml.event.lifecycle.GatherDataEvent;
+import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import reforge.Reforge;
 
 /**
- * Runs the tests. This Forge version has no launch for that, so it borrows the one for data generation, which this mod
+ * Runs the tests. This version has no launch for that, so it borrows the one for data generation, which this mod
  * doesn't use: "gradlew runTestData". The exit code is the number of failed tests.
  */
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
-public class TestServer {
-    private static final List<Class<?>> TESTS = List.of(ToolTests.class, MachineTests.class, ArmorAndVoidTests.class);
+public class TestServer extends MinecraftServer {
+    private final TestRun tests = new TestRun();
 
     @SubscribeEvent
     public static void onGatherData(GatherDataEvent event) {
@@ -56,56 +66,124 @@ public class TestServer {
 
     private static void run() throws Exception {
         // Data generation stops after registering things, so do the rest of what a server does.
-        ModLoader.get().loadMods(ModWorkManager.syncExecutor(), ModWorkManager.parallelExecutor(), () -> { });
+        ModLoader.get().loadMods(ModWorkManager.syncExecutor(), ModWorkManager.parallelExecutor(),
+                executor -> CompletableFuture.completedFuture(null), executor -> CompletableFuture.completedFuture(null), () -> { });
         ModLoader.get().finishMods(ModWorkManager.syncExecutor(), ModWorkManager.parallelExecutor(), () -> { });
         MinecraftForge.EVENT_BUS.start();
 
-        // Tests only advance while this is on.
-        SharedConstants.IS_RUNNING_IN_IDE = true;
-        RegistryAccess.RegistryHolder registries = RegistryAccess.builtin();
-        LevelStorageSource.LevelStorageAccess world = LevelStorageSource.createDefault(Path.of(".")).createAccess("world");
-        PackRepository packs = new PackRepository(PackType.SERVER_DATA, new ServerPacksSource(),
-                new FolderRepositorySource(world.getLevelPath(LevelResource.DATAPACK_DIR).toFile(), PackSource.WORLD));
-        MinecraftServer.configurePackRepository(packs, DataPackConfig.DEFAULT, false);
-        ServerResources resources = ServerResources.loadResources(packs.openAllSelected(), registries,
-                Commands.CommandSelection.DEDICATED, 4, Util.backgroundExecutor(), Runnable::run).get();
+        DynamicRegistries.Impl registries = DynamicRegistries.builtin();
+        SaveFormat.LevelSave world = SaveFormat.createDefault(Paths.get(".")).createAccess("world");
+        ResourcePackList packs = new ResourcePackList(new ServerPackFinder(),
+                new FolderPackFinder(world.getLevelPath(FolderName.DATAPACK_DIR).toFile(), IPackNameDecorator.WORLD));
+        DatapackCodec chosenPacks = MinecraftServer.configurePackRepository(packs, DatapackCodec.DEFAULT, false);
+        DataPackRegistries resources = DataPackRegistries.loadResources(packs.openAllSelected(), Commands.EnvironmentType.DEDICATED, 4,
+                Util.backgroundExecutor(), Runnable::run).get();
         resources.updateGlobals();
 
-        List<TestFunction> tests = new ArrayList<>();
-        for (Class<?> holder : TESTS) {
-            for (Method method : holder.getDeclaredMethods()) {
-                if (method.isAnnotationPresent(GameTest.class)) {
-                    tests.add(toFunction(method));
-                }
-            }
-        }
-        List<GameTestBatch> batches = List.copyOf(GameTestRunner.groupTestsIntoBatches(tests));
-        MinecraftServer server = MinecraftServer.spin(thread -> new GameTestServer(thread, world, packs, resources, batches, BlockPos.ZERO, registries) {
-            @Override
-            public boolean initServer() {
-                return ServerLifecycleHooks.handleServerAboutToStart(this) && super.initServer() && ServerLifecycleHooks.handleServerStarting(this);
-            }
-        });
+        MinecraftServer server = MinecraftServer.spin(thread -> new TestServer(thread, registries, world, emptyWorld(registries, chosenPacks), packs, resources));
         // The server ends the whole game when it is done.
         server.getRunningThread().join();
     }
 
-    private static TestFunction toFunction(Method method) {
-        GameTest test = method.getAnnotation(GameTest.class);
-        return new TestFunction(test.batch(), method.getName().toLowerCase(), Reforge.MOD_ID + ":" + test.template(), test.timeoutTicks(),
-                test.setupTicks(), test.required(), helper -> call(method, helper));
+    private static ServerWorldInfo emptyWorld(DynamicRegistries.Impl registries, DatapackCodec packs) {
+        Registry<DimensionType> dimensions = registries.registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
+        Registry<Biome> biomes = registries.registryOrThrow(Registry.BIOME_REGISTRY);
+        FlatGenerationSettings nothing = FlatGenerationSettings.getDefault(biomes);
+        nothing.getLayersInfo().clear();
+        nothing.updateLayers();
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        return new ServerWorldInfo(new WorldSettings("tests", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, packs),
+                new DimensionGeneratorSettings(1L, false, false, DimensionGeneratorSettings.withOverworld(dimensions,
+                        DimensionType.defaultDimensions(dimensions, biomes, registries.registryOrThrow(Registry.NOISE_GENERATOR_SETTINGS_REGISTRY), 1L),
+                        new FlatChunkGenerator(nothing))), Lifecycle.stable());
     }
 
-    private static void call(Method method, GameTestHelper helper) {
-        try {
-            method.invoke(null, helper);
-        } catch (InvocationTargetException exception) {
-            if (exception.getCause() instanceof RuntimeException cause) {
-                throw cause;
-            }
-            throw new IllegalStateException(exception.getCause());
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
+    private TestServer(Thread thread, DynamicRegistries.Impl registries, SaveFormat.LevelSave world, ServerWorldInfo info, ResourcePackList packs,
+            DataPackRegistries resources) {
+        // No session service and nobody to look players up with: these tests never go online.
+        super(thread, registries, world, info, packs, Proxy.NO_PROXY, DataFixesManager.getDataFixer(), resources, (MinecraftSessionService) null, null,
+                new PlayerProfileCache((names, agent, callback) -> { }, new File("usercache.json")), LoggingChunkStatusListener::new);
+    }
+
+    @Override
+    protected boolean initServer() {
+        setPlayerList(new PlayerList(this, registryHolder, playerDataStorage, 8) { });
+        setMaxBuildHeight(256);
+        setUsesAuthentication(false);
+        setPvpAllowed(true);
+        if (!ServerLifecycleHooks.handleServerAboutToStart(this)) {
+            return false;
         }
+        loadLevel();
+        return ServerLifecycleHooks.handleServerStarting(this);
+    }
+
+    @Override
+    public void tickChildren(BooleanSupplier hasTime) {
+        super.tickChildren(hasTime);
+        if (tests.tick(overworld())) {
+            Runtime.getRuntime().halt(tests.report());
+        }
+    }
+
+    @Override
+    public int getOperatorUserPermissionLevel() {
+        return 4;
+    }
+
+    @Override
+    public int getFunctionCompilationLevel() {
+        return 4;
+    }
+
+    @Override
+    public boolean shouldRconBroadcast() {
+        return false;
+    }
+
+    @Override
+    public boolean shouldInformAdmins() {
+        return false;
+    }
+
+    @Override
+    public Optional<String> getModdedStatus() {
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean isDedicatedServer() {
+        return false;
+    }
+
+    @Override
+    public int getRateLimitPacketsPerSecond() {
+        return 0;
+    }
+
+    @Override
+    public boolean isEpollEnabled() {
+        return false;
+    }
+
+    @Override
+    public boolean isCommandBlockEnabled() {
+        return true;
+    }
+
+    @Override
+    public boolean isPublished() {
+        return false;
+    }
+
+    @Override
+    public boolean publishServer(GameType mode, boolean cheats, int port) {
+        return false;
+    }
+
+    @Override
+    public boolean isSingleplayerOwner(GameProfile profile) {
+        return false;
     }
 }

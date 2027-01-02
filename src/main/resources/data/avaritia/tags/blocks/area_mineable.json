@@ -1,15 +1,7 @@
 {
   "values": [
-    "#minecraft:mineable/pickaxe",
-    "#minecraft:mineable/shovel",
-    "#minecraft:ice",
-    "#forge:glass",
-    "#forge:glass_panes",
-    "minecraft:glowstone",
-    "minecraft:sea_lantern",
-    "minecraft:redstone_lamp",
-    "minecraft:beacon",
-    "minecraft:bedrock",
-    "minecraft:end_portal_frame"
+    "#minecraft:rails",
+    "#minecraft:shulker_boxes",
+    "minecraft:redstone_lamp"
   ]
 }

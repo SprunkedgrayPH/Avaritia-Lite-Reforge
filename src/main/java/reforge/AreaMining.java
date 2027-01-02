@@ -1,71 +1,94 @@
 package reforge;
 
+import net.minecraft.block.JigsawBlock;
+import net.minecraft.block.StructureBlock;
+import net.minecraft.block.CommandBlockBlock;
+import net.minecraft.block.material.Material;
+import com.google.common.collect.ImmutableSet;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.Direction;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.Tag;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.GameMasterBlock;
-import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.tags.ITag;
+import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraft.block.Block;
+import net.minecraft.block.FlowingFluidBlock;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraftforge.common.ForgeHooks;
 
 /** Mines many blocks at once and packs the drops into a Matter Cluster. */
 final class AreaMining {
     /** Stone, soil, metal, glass and ice: what the original's area modes dig. Wood and chests stay. */
-    static final Tag.Named<Block> AREA_MINEABLE = blockTag("area_mineable");
+    private static final Set<Material> AREA_MATERIALS = ImmutableSet.of(Material.STONE, Material.METAL, Material.HEAVY_METAL, Material.PISTON,
+            Material.GRASS, Material.DIRT, Material.SAND, Material.CLAY, Material.TOP_SNOW, Material.SNOW, Material.ICE, Material.ICE_SOLID,
+            Material.GLASS, Material.BUILDABLE_GLASS);
+    private static final ITag.INamedTag<Block> AREA_MINEABLE = blockTag("area_mineable");
     /** The stone a Planet Eater digs through, although a shovel can't harvest it. */
-    static final Tag.Named<Block> RUBBLE = blockTag("planet_eater_rubble");
+    static final ITag.INamedTag<Block> RUBBLE = blockTag("planet_eater_rubble");
     /** What a Planet Eater throws away. */
-    static final Tag.Named<Item> TRASH = ItemTags.bind(Reforge.MOD_ID + ":planet_eater_trash");
-    static final Tag.Named<Block> AXE_CLEARS = blockTag("natures_ruin_clears");
+    static final ITag.INamedTag<Item> TRASH = ItemTags.bind(Reforge.MOD_ID + ":planet_eater_trash");
+    private static final Set<Material> AXE_MATERIALS = ImmutableSet.of(Material.WOOD, Material.NETHER_WOOD, Material.LEAVES, Material.PLANT,
+            Material.REPLACEABLE_PLANT, Material.REPLACEABLE_FIREPROOF_PLANT, Material.WATER_PLANT, Material.REPLACEABLE_WATER_PLANT,
+            Material.BAMBOO, Material.BAMBOO_SAPLING, Material.VEGETABLE);
+    private static final ITag.INamedTag<Block> AXE_CLEARS = blockTag("natures_ruin_clears");
 
     private static final int RANGE = 8;
 
     private AreaMining() {
     }
 
-    private static Tag.Named<Block> blockTag(String name) {
+    private static ITag.INamedTag<Block> blockTag(String name) {
         return BlockTags.bind(Reforge.MOD_ID + ":" + name);
     }
 
+    static boolean isAreaMineable(BlockState state) {
+        return AREA_MATERIALS.contains(state.getMaterial()) || state.is(AREA_MINEABLE);
+    }
+
+    static boolean isClearedByAxe(BlockState state) {
+        return AXE_MATERIALS.contains(state.getMaterial()) || state.is(AXE_CLEARS);
+    }
+
+    private static boolean isForGameMasters(Block block) {
+        return block instanceof CommandBlockBlock || block instanceof StructureBlock || block instanceof JigsawBlock;
+    }
+
     /** 16x16x16 around a floor or ceiling. Hitting a wall digs a tunnel instead: one block below to thirteen above. */
-    static Iterable<BlockPos> area(BlockPos origin, Player player) {
-        HitResult looking = player.pick(10.0, 1.0F, false);
-        boolean wall = looking instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getDirection().getAxis() != Direction.Axis.Y;
+    static Iterable<BlockPos> area(BlockPos origin, PlayerEntity player) {
+        RayTraceResult looking = player.pick(10.0, 1.0F, false);
+        boolean wall = looking instanceof BlockRayTraceResult && ((BlockRayTraceResult) looking).getType() == RayTraceResult.Type.BLOCK && ((BlockRayTraceResult) looking).getDirection().getAxis() != Direction.Axis.Y;
         return BlockPos.betweenClosed(origin.offset(-RANGE, wall ? -1 : -RANGE, -RANGE), origin.offset(RANGE - 1, wall ? 13 : RANGE - 1, RANGE - 1));
     }
 
-    static boolean isUnbreakable(Level level, BlockPos pos, BlockState state) {
+    static boolean isUnbreakable(World level, BlockPos pos, BlockState state) {
         return state.getDestroySpeed(level, pos) < 0.0F;
     }
 
-    static boolean mayMine(ServerLevel level, ServerPlayer player, BlockPos pos) {
+    static boolean mayMine(ServerWorld level, ServerPlayerEntity player, BlockPos pos) {
         return level.isLoaded(pos) && level.mayInteract(player, pos)
                 && !player.blockActionRestricted(level, pos, player.gameMode.getGameModeForPlayer());
     }
 
-    static void mine(ItemStack tool, BlockPos center, Iterable<BlockPos> positions, ServerPlayer player,
+    static void mine(ItemStack tool, BlockPos center, Iterable<BlockPos> positions, ServerPlayerEntity player,
             Predicate<BlockState> canMine, Predicate<ItemStack> isTrash) {
-        ServerLevel level = player.getLevel();
+        ServerWorld level = player.getLevel();
         List<ItemStack> drops = new ArrayList<>();
-        AABB mined = new AABB(center);
+        AxisAlignedBB mined = new AxisAlignedBB(center);
         int totalExperience = 0;
         for (BlockPos cursor : positions) {
             BlockPos pos = cursor.immutable();
@@ -73,7 +96,7 @@ final class AreaMining {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
-            if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getBlock() instanceof GameMasterBlock || !canMine.test(state)) {
+            if (state.isAir() || state.getBlock() instanceof FlowingFluidBlock || isForGameMasters(state.getBlock()) || !canMine.test(state)) {
                 continue;
             }
             // Firing the break event per block lets land-claim mods protect their area.
@@ -81,13 +104,13 @@ final class AreaMining {
             if (experience == -1) {
                 continue;
             }
-            BlockEntity blockEntity = level.getBlockEntity(pos);
+            TileEntity blockEntity = level.getBlockEntity(pos);
             boolean unbreakable = isUnbreakable(level, pos, state);
             if (!state.removedByPlayer(level, pos, player, !player.isCreative(), level.getFluidState(pos))) {
                 continue;
             }
             state.getBlock().destroy(level, pos, state);
-            mined = mined.minmax(new AABB(pos));
+            mined = mined.minmax(new AxisAlignedBB(pos));
             if (!player.isCreative()) {
                 Block.getDrops(state, level, pos, blockEntity, player, tool).stream().filter(isTrash.negate()).forEach(drops::add);
                 if (unbreakable) {
@@ -98,9 +121,9 @@ final class AreaMining {
         }
 
         // Chest contents and torches knocked off walls spawn as loose items, so sweep those up too.
-        for (ItemEntity loose : level.getEntitiesOfClass(ItemEntity.class, mined.inflate(1.0), item -> item.tickCount == 0)) {
+        for (ItemEntity loose : level.getEntitiesOfClass(ItemEntity.class, mined.inflate(1.0), item -> item.isAlive() && item.tickCount == 0)) {
             drops.add(loose.getItem().copy());
-            loose.discard();
+            loose.remove();
         }
         for (ItemStack cluster : MatterClusterItem.bundle(drops)) {
             Block.popResource(level, center, cluster);

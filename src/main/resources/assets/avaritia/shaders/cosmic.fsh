@@ -1,24 +1,18 @@
-#version 150
+#version 120
 
 // From Re:Avaritia, MIT License, Copyright (c) 2022 cnlimiter. See THIRD_PARTY.md.
-// Changed to read the stars from one texture (Sampler1) instead of the block atlas: a column per star, a row per tick.
+// Changed to read the stars from one texture instead of the block atlas: a column per star, a row per tick.
+// Also rewritten for GLSL 1.20, which is all that Minecraft gets on a Mac in this version.
 
 #define M_PI 3.1415926535897932384626433832795
-
-#moj_import <fog.glsl>
 
 const int cosmiccount = 10;
 const int cosmicticks = 64;
 const int cosmicoutof = 101;
-const float lightmix = 0.2f;
+const float lightmix = 0.2;
 
-uniform sampler2D Sampler0;
-uniform sampler2D Sampler1;
-
-uniform vec4 ColorModulator;
-uniform float FogStart;
-uniform float FogEnd;
-uniform vec4 FogColor;
+uniform sampler2D mask;
+uniform sampler2D stars;
 
 uniform float time;
 
@@ -28,13 +22,12 @@ uniform float externalScale;
 
 uniform float opacity;
 
-in float vertexDistance;
-in vec4 vertexColor;
-in vec2 texCoord0;
-in vec4 normal;
-in vec3 fPos;
+// 1 where there is fog, 0 in menus
+uniform float fog;
 
-out vec4 fragColor;
+varying vec4 vertexColor;
+varying vec2 texCoord0;
+varying vec3 fPos;
 
 mat4 rotationMatrix(vec3 axis, float angle)
 {
@@ -50,9 +43,17 @@ mat4 rotationMatrix(vec3 axis, float angle)
                 0.0,                                0.0,                                0.0,                                1.0);
 }
 
+// number ^ 10, which GLSL 1.20 can't do itself
+int flipBits(int number)
+{
+    int two = int(mod(floor(float(number) / 2.0), 2.0));
+    int eight = int(mod(floor(float(number) / 8.0), 2.0));
+    return number + 2 - 4 * two + 8 - 16 * eight;
+}
+
 void main (void)
 {
-    vec4 mask = texture(Sampler0, texCoord0.xy);
+    float shown = texture2D(mask, texCoord0.xy).r;
 
     float oneOverExternalScale = 1.0/externalScale;
 
@@ -61,22 +62,22 @@ void main (void)
     // background color
     vec4 col = vec4(0.1,0.0,0.0,1.0);
 
-    float pulse = mod(time,400)/400.0;
+    float pulse = mod(time,400.0)/400.0;
 
-    col.g = sin(pulse*M_PI*2) * 0.075 + 0.225;
-    col.b = cos(pulse*M_PI*2) * 0.05 + 0.3;
+    col.g = sin(pulse*M_PI*2.0) * 0.075 + 0.225;
+    col.b = cos(pulse*M_PI*2.0) * 0.05 + 0.3;
 
     // get ray from camera to fragment
-    vec4 dir = normalize(vec4(-fPos, 0));
+    vec4 dir = normalize(vec4(-fPos, 0.0));
 
     // rotate the ray to show the right bit of the sphere for the angle
     float sb = sin(pitch);
     float cb = cos(pitch);
-    dir = normalize(vec4(dir.x, dir.y * cb - dir.z * sb, dir.y * sb + dir.z * cb, 0));
+    dir = normalize(vec4(dir.x, dir.y * cb - dir.z * sb, dir.y * sb + dir.z * cb, 0.0));
 
     float sa = sin(-yaw);
     float ca = cos(-yaw);
-    dir = normalize(vec4(dir.z * sa + dir.x * ca, dir.y, dir.z * ca - dir.x * sa, 0));
+    dir = normalize(vec4(dir.z * sa + dir.x * ca, dir.y, dir.z * ca - dir.x * sa, 0.0));
 
     vec4 ray;
 
@@ -86,23 +87,23 @@ void main (void)
 
         // get semi-random stuff
         int j = i + 7;
-        float rand1 = (j * j * 4321 + j * 8) * 2.0F;
+        float rand1 = float(j * j * 4321 + j * 8) * 2.0;
         int k = j + 1;
-        float rand2 = (k * k * k * 239 + k * 37) * 3.6F;
+        float rand2 = float(k * k * k * 239 + k * 37) * 3.6;
         float rand3 = rand1 * 347.4 + rand2 * 63.4;
 
         // random rotation matrix by random rotation around random axis
         vec3 axis = normalize(vec3(sin(rand1), sin(rand2) , cos(rand3)));
 
         // apply
-        ray = dir * rotationMatrix(axis, mod(rand3, 2*M_PI));
+        ray = dir * rotationMatrix(axis, mod(rand3, 2.0*M_PI));
 
         // calcuate the UVs from the final ray
-        float rawu = 0.5 + (atan(ray.z,ray.x)/(2*M_PI));
+        float rawu = 0.5 + (atan(ray.z,ray.x)/(2.0*M_PI));
         float rawv = 0.5 + (asin(ray.y)/M_PI);
 
         // get UV scaled for layers and offset by time;
-        float scale = mult*0.5 + 2.75;
+        float scale = float(mult)*0.5 + 2.75;
         float u = rawu * scale * externalScale;
         //float v = (rawv + time * 0.00006) * scale * 0.6;
         float v = (rawv + time * 0.0002 * oneOverExternalScale) * scale * 0.6 * externalScale;
@@ -110,14 +111,13 @@ void main (void)
         vec2 tex = vec2( u, v );
 
         // tile position of the current uv
-        int tu = int(mod(floor(u*uvtiles),uvtiles));
-        int tv = int(mod(floor(v*uvtiles),uvtiles));
+        int tu = int(mod(floor(u*float(uvtiles)),float(uvtiles)));
+        int tv = int(mod(floor(v*float(uvtiles)),float(uvtiles)));
 
         // get pseudorandom variants
-        //int position = ((1777541 * tu) + (7649689 * tv) + (3612703 * (i+31)) + 1723609 ) ^ 50943779;
-        int position = ((171 * tu) + (489 * tv) + (303 * (i+31)) + 17209 ) ^ 10;
-        int symbol = int(mod(position, cosmicoutof));
-        int rotation = int(mod(pow(tu,float(tv)) + tu + 3 + tv*i, 8));
+        int position = flipBits((171 * tu) + (489 * tv) + (303 * (i+31)) + 17209);
+        int symbol = int(mod(float(position), float(cosmicoutof)));
+        int rotation = int(mod(pow(float(tu),float(tv)) + float(tu + 3 + tv*i), 8.0));
         bool flip = false;
         if (rotation >= 4) {
             rotation -= 4;
@@ -131,8 +131,8 @@ void main (void)
             vec4 tcol = vec4(1.0,0.0,0.0,1.0);
 
             // get uv within the tile
-            float ru = clamp(mod(u,1.0)*uvtiles - tu, 0.0, 1.0);
-            float rv = clamp(mod(v,1.0)*uvtiles - tv, 0.0, 1.0);
+            float ru = clamp(mod(u,1.0)*float(uvtiles) - float(tu), 0.0, 1.0);
+            float rv = clamp(mod(v,1.0)*float(uvtiles) - float(tv), 0.0, 1.0);
 
             if (flip) {
                 ru = 1.0 - ru;
@@ -155,10 +155,10 @@ void main (void)
 
             cosmictex = vec2((float(symbol) + oru) / float(cosmiccount), (floor(mod(time, float(cosmicticks))) + orv) / float(cosmicticks));
 
-            tcol = texture(Sampler1, cosmictex);
+            tcol = texture2D(stars, cosmictex);
 
             // set the alpha, blending out at the bunched ends
-            float a = tcol.r * (0.5 + (1.0/mult) * 1.0) * (1.0-smoothstep(0.15, 0.48, abs(rawv-0.5)));
+            float a = tcol.r * (0.5 + (1.0/float(mult)) * 1.0) * (1.0-smoothstep(0.15, 0.48, abs(rawv-0.5)));
 
             // get fancy colours
             float r = (mod(rand1, 29.0)/29.0) * 0.3 + 0.4;
@@ -166,8 +166,7 @@ void main (void)
             float b = (mod(rand1, 17.0)/17.0) * 0.3 + 0.7;
 
             // mix the colours
-            //col = col*(1-a) + vec4(r,g,b,1)*a;
-            col = col + vec4(r,g,b,1)*a;
+            col = col + vec4(r,g,b,1.0)*a;
         }
     }
 
@@ -176,9 +175,11 @@ void main (void)
     col.rgb *= shade;
 
     // apply mask
-    col.a *= mask.r * opacity;
+    col.a *= shown * opacity;
 
     col = clamp(col,0.0,1.0);
 
-    fragColor = linear_fog(col * ColorModulator, vertexDistance, FogStart, FogEnd, FogColor);
+    float clear = clamp((gl_Fog.end - length(fPos)) / (gl_Fog.end - gl_Fog.start), 0.0, 1.0);
+    col.rgb = mix(col.rgb, mix(gl_Fog.color.rgb, col.rgb, clear), fog);
+    gl_FragColor = col;
 }

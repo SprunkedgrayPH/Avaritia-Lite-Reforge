@@ -3,27 +3,55 @@ package reforge;
 import net.minecraftforge.registries.ForgeRegistryEntry;
 import com.google.gson.JsonObject;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraft.world.Container;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.level.Level;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.JSONUtils;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.IRecipeSerializer;
+import net.minecraft.item.crafting.IRecipeType;
+import net.minecraft.item.crafting.ShapedRecipe;
+import net.minecraft.world.World;
 
 /** So many of one ingredient make one result. */
-public record CompressorRecipe(ResourceLocation id, Ingredient ingredient, int count, ItemStack result) implements Recipe<Container> {
+public class CompressorRecipe implements IRecipe<IInventory> {
+    private final ResourceLocation id;
+    private final Ingredient ingredient;
+    private final int count;
+    private final ItemStack result;
+
+    public CompressorRecipe(ResourceLocation id, Ingredient ingredient, int count, ItemStack result) {
+        this.id = id;
+        this.ingredient = ingredient;
+        this.count = count;
+        this.result = result;
+    }
+
+    public ResourceLocation id() {
+        return id;
+    }
+
+    public Ingredient ingredient() {
+        return ingredient;
+    }
+
+    public int count() {
+        return count;
+    }
+
+    public ItemStack result() {
+        return result;
+    }
+
     @Override
-    public boolean matches(Container container, Level level) {
+    public boolean matches(IInventory container, World level) {
         return ingredient.test(container.getItem(0));
     }
 
     @Override
-    public ItemStack assemble(Container container) {
+    public ItemStack assemble(IInventory container) {
         return result.copy();
     }
 
@@ -43,12 +71,12 @@ public record CompressorRecipe(ResourceLocation id, Ingredient ingredient, int c
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public IRecipeSerializer<?> getSerializer() {
         return Reforge.COMPRESSING_SERIALIZER.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public IRecipeType<?> getType() {
         return Reforge.COMPRESSING.get();
     }
 
@@ -58,24 +86,24 @@ public record CompressorRecipe(ResourceLocation id, Ingredient ingredient, int c
         return true;
     }
 
-    public static class Serializer extends ForgeRegistryEntry<RecipeSerializer<?>> implements RecipeSerializer<CompressorRecipe> {
+    public static class Serializer extends ForgeRegistryEntry<IRecipeSerializer<?>> implements IRecipeSerializer<CompressorRecipe> {
         @Override
         public CompressorRecipe fromJson(ResourceLocation id, JsonObject json) {
-            int count = GsonHelper.getAsInt(json, "count");
+            int count = JSONUtils.getAsInt(json, "count");
             if (Grind.current() == Grind.LITE) {
-                count = GsonHelper.getAsInt(json, "lite_count", count);
+                count = JSONUtils.getAsInt(json, "lite_count", count);
             }
             return new CompressorRecipe(id, Ingredient.fromJson(json.get("ingredient")), count,
-                    ShapedRecipe.itemStackFromJson(GsonHelper.getAsJsonObject(json, "result")));
+                    ShapedRecipe.itemFromJson(JSONUtils.getAsJsonObject(json, "result")));
         }
 
         @Override
-        public CompressorRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
+        public CompressorRecipe fromNetwork(ResourceLocation id, PacketBuffer buffer) {
             return new CompressorRecipe(id, Ingredient.fromNetwork(buffer), buffer.readVarInt(), buffer.readItem());
         }
 
         @Override
-        public void toNetwork(FriendlyByteBuf buffer, CompressorRecipe recipe) {
+        public void toNetwork(PacketBuffer buffer, CompressorRecipe recipe) {
             recipe.ingredient.toNetwork(buffer);
             buffer.writeVarInt(recipe.count);
             buffer.writeItem(recipe.result);

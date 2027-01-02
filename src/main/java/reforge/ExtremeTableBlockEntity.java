@@ -2,54 +2,53 @@ package reforge;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.util.NonNullList;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.inventory.ItemStackHelper;
+import net.minecraft.inventory.container.INamedContainerProvider;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.container.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.block.BlockState;
 
-public class ExtremeTableBlockEntity extends BlockEntity implements MenuProvider {
+public class ExtremeTableBlockEntity extends TileEntity implements INamedContainerProvider {
     final NonNullList<ItemStack> items = NonNullList.withSize(ExtremeTableMenu.GRID_SIZE * ExtremeTableMenu.GRID_SIZE, ItemStack.EMPTY);
     /** Only one player at a time: two open screens could each take a result for the same ingredients. */
-    @Nullable Player user;
+    @Nullable PlayerEntity user;
 
-    public ExtremeTableBlockEntity(BlockPos pos, BlockState state) {
-        super(Reforge.EXTREME_TABLE_ENTITY.get(), pos, state);
+    public ExtremeTableBlockEntity() {
+        super(Reforge.EXTREME_TABLE_ENTITY.get());
     }
 
     boolean isInUse() {
-        return user != null && user.isAlive() && user.containerMenu instanceof ExtremeTableMenu menu && menu.isFor(this);
+        return user != null && user.isAlive() && user.containerMenu instanceof ExtremeTableMenu && ((ExtremeTableMenu) user.containerMenu).isFor(this);
     }
 
     @Override
-    public Component getDisplayName() {
+    public ITextComponent getDisplayName() {
         return getBlockState().getBlock().getName();
     }
 
     @Override
-    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+    public Container createMenu(int id, PlayerInventory inventory, PlayerEntity player) {
         user = player;
         return new ExtremeTableMenu(id, inventory, this);
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundNBT save(CompoundNBT tag) {
         super.save(tag);
-        ContainerHelper.saveAllItems(tag, items);
+        ItemStackHelper.saveAllItems(tag, items);
         return tag;
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    public void load(BlockState state, CompoundNBT tag) {
+        super.load(state, tag);
         items.clear();
-        ContainerHelper.loadAllItems(tag, items);
+        ItemStackHelper.loadAllItems(tag, items);
     }
 }

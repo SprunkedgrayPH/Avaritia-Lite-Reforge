@@ -1,18 +1,19 @@
 package reforge;
 
+import net.minecraft.block.material.Material;
 import java.util.List;
 
 import com.google.gson.JsonObject;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemNameBlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.BlockNamedItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.block.BlockState;
+import net.minecraft.loot.LootContext;
+import net.minecraft.loot.LootParameters;
+import net.minecraft.loot.conditions.ILootCondition;
 import net.minecraftforge.common.loot.GlobalLootModifierSerializer;
 import net.minecraftforge.common.loot.LootModifier;
 
@@ -20,18 +21,18 @@ import net.minecraftforge.common.loot.LootModifier;
 public class WorldBreakerLuck extends LootModifier {
     private static final int MULTIPLIER = 4;
 
-    public WorldBreakerLuck(LootItemCondition[] conditions) {
+    public WorldBreakerLuck(ILootCondition[] conditions) {
         super(conditions);
     }
 
     @Override
     protected List<ItemStack> doApply(List<ItemStack> loot, LootContext context) {
-        BlockState state = context.getParamOrNull(LootContextParams.BLOCK_STATE);
-        if (state != null && state.is(BlockTags.MINEABLE_WITH_PICKAXE)) {
+        BlockState state = context.getParamOrNull(LootParameters.BLOCK_STATE);
+        if (state != null && (state.getMaterial() == Material.STONE || state.getMaterial() == Material.METAL)) {
             for (ItemStack drop : loot) {
                 // Redstone dust counts as a block item too, because it can be placed.
-                boolean isBlock = drop.getItem() instanceof BlockItem && !(drop.getItem() instanceof ItemNameBlockItem);
-                if (!isBlock && !drop.is(state.getBlock().asItem())) {
+                boolean isBlock = drop.getItem() instanceof BlockItem && !(drop.getItem() instanceof BlockNamedItem);
+                if (!isBlock && drop.getItem() != state.getBlock().asItem()) {
                     drop.setCount(Math.max(drop.getCount(), Math.min(drop.getCount() * MULTIPLIER, drop.getMaxStackSize())));
                 }
             }
@@ -41,7 +42,7 @@ public class WorldBreakerLuck extends LootModifier {
 
     public static class Serializer extends GlobalLootModifierSerializer<WorldBreakerLuck> {
         @Override
-        public WorldBreakerLuck read(ResourceLocation id, JsonObject json, LootItemCondition[] conditions) {
+        public WorldBreakerLuck read(ResourceLocation id, JsonObject json, ILootCondition[] conditions) {
             return new WorldBreakerLuck(conditions);
         }
 

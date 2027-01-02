@@ -1,25 +1,27 @@
 package reforge;
 
+import net.minecraft.client.renderer.entity.model.BipedModel;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.api.distmarker.Dist;
+import java.util.stream.Collectors;
 import java.util.List;
-import java.util.function.Consumer;
 
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.IItemRenderProperties;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.SoundEvents;
+import net.minecraft.potion.Effect;
+import net.minecraft.potion.EffectType;
+import net.minecraft.potion.EffectInstance;
+import net.minecraft.potion.Effects;
+import net.minecraft.entity.Entity;
+import net.minecraft.inventory.EquipmentSlotType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.IArmorMaterial;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.world.World;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -38,103 +40,105 @@ public class InfinityArmorItem extends ArmorItem {
     private static final float BOOST = 0.15F;
     private static final double JUMP_BOOST = 0.4;
 
-    public InfinityArmorItem(EquipmentSlot slot, Properties properties) {
+    public InfinityArmorItem(EquipmentSlotType slot, Properties properties) {
         super(Material.INSTANCE, slot, properties);
     }
 
-    private static boolean isWearing(LivingEntity wearer, EquipmentSlot slot) {
+    private static boolean isWearing(LivingEntity wearer, EquipmentSlotType slot) {
         return wearer.getItemBySlot(slot).getItem() instanceof InfinityArmorItem;
     }
 
     public static boolean hasFullSet(LivingEntity wearer) {
-        return isWearing(wearer, EquipmentSlot.HEAD) && isWearing(wearer, EquipmentSlot.CHEST)
-                && isWearing(wearer, EquipmentSlot.LEGS) && isWearing(wearer, EquipmentSlot.FEET);
+        return isWearing(wearer, EquipmentSlotType.HEAD) && isWearing(wearer, EquipmentSlotType.CHEST)
+                && isWearing(wearer, EquipmentSlotType.LEGS) && isWearing(wearer, EquipmentSlotType.FEET);
     }
 
     @Override
-    public void onArmorTick(ItemStack stack, Level level, Player player) {
+    public void onArmorTick(ItemStack stack, World level, PlayerEntity player) {
         switch (slot) {
-            case HEAD -> {
+            case HEAD:
                 player.setAirSupply(player.getMaxAirSupply());
                 player.getFoodData().eat(20, 20.0F);
                 if (!level.isClientSide) {
                     giveNightVision(player);
                 }
-            }
-            case CHEST -> {
+                break;
+            case CHEST:
                 if (!level.isClientSide) {
-                    List<MobEffect> harmful = player.getActiveEffects().stream().map(MobEffectInstance::getEffect)
-                            .filter(effect -> effect.getCategory() == MobEffectCategory.HARMFUL).toList();
+                    List<Effect> harmful = player.getActiveEffects().stream().map(EffectInstance::getEffect)
+                            .filter(effect -> effect.getCategory() == EffectType.HARMFUL).collect(Collectors.toList());
                     harmful.forEach(player::removeEffect);
                 }
-            }
-            case LEGS -> player.clearFire();
-            case FEET -> {
+                break;
+            case LEGS:
+                player.clearFire();
+                break;
+            case FEET:
                 // The player's own game decides how they move; the server follows.
                 if (level.isClientSide && player.isLocalPlayer()) {
                     boost(player);
                 }
-            }
-            default -> {
-            }
+                break;
+            default:
+                break;
         }
     }
 
     /** Leaves a longer potion alone. */
-    private static void giveNightVision(Player player) {
-        MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
+    private static void giveNightVision(PlayerEntity player) {
+        EffectInstance current = player.getEffect(Effects.NIGHT_VISION);
         if (current == null || current.getDuration() <= NIGHT_VISION_RENEW) {
-            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_TICKS, 0, true, false, false));
+            player.addEffect(new EffectInstance(Effects.NIGHT_VISION, NIGHT_VISION_TICKS, 0, true, false, false));
             player.getPersistentData().putBoolean(NIGHT_VISION_GRANTED, true);
         }
     }
 
-    private static void takeNightVision(Player player) {
+    private static void takeNightVision(PlayerEntity player) {
         if (player.getPersistentData().getBoolean(NIGHT_VISION_GRANTED)) {
             player.getPersistentData().remove(NIGHT_VISION_GRANTED);
-            MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
+            EffectInstance current = player.getEffect(Effects.NIGHT_VISION);
             if (current != null && current.getDuration() <= NIGHT_VISION_TICKS && !current.isVisible()) {
-                player.removeEffect(MobEffects.NIGHT_VISION);
+                player.removeEffect(Effects.NIGHT_VISION);
             }
         }
     }
 
-    private static void boost(Player player) {
-        boolean flying = player.getAbilities().flying;
+    private static void boost(PlayerEntity player) {
+        boolean flying = player.abilities.flying;
         if (!player.isOnGround() && !flying && !player.isInWater()) {
             return;
         }
         float speed = BOOST * (flying ? 1.1F : 1.0F) * (player.isShiftKeyDown() ? 0.1F : 1.0F);
         if (player.zza != 0.0F) {
-            player.moveRelative(player.zza > 0.0F ? speed : speed * 0.3F, new Vec3(0.0, 0.0, Math.signum(player.zza)));
+            player.moveRelative(player.zza > 0.0F ? speed : speed * 0.3F, new Vector3d(0.0, 0.0, Math.signum(player.zza)));
         }
         if (player.xxa != 0.0F) {
-            player.moveRelative(speed * 0.5F, new Vec3(Math.signum(player.xxa), 0.0, 0.0));
+            player.moveRelative(speed * 0.5F, new Vector3d(Math.signum(player.xxa), 0.0, 0.0));
         }
     }
 
     /** Runs without the armor too, because flight and night vision have to be taken away again. */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        Player player = event.player;
+        PlayerEntity player = event.player;
         if (event.phase != TickEvent.Phase.END || player.level.isClientSide) {
             return;
         }
-        if (!isWearing(player, EquipmentSlot.HEAD)) {
+        if (!isWearing(player, EquipmentSlotType.HEAD)) {
             takeNightVision(player);
         }
         boolean granted = player.getPersistentData().getBoolean(FLIGHT_GRANTED);
-        if (isWearing(player, EquipmentSlot.CHEST)) {
-            if (!granted || !player.getAbilities().mayfly) {
+        if (isWearing(player, EquipmentSlotType.CHEST)) {
+            if (!granted || !player.abilities.mayfly) {
                 player.getPersistentData().putBoolean(FLIGHT_GRANTED, true);
-                player.getAbilities().mayfly = true;
+                player.abilities.mayfly = true;
                 player.onUpdateAbilities();
             }
         } else if (granted) {
             player.getPersistentData().remove(FLIGHT_GRANTED);
             if (!player.isCreative() && !player.isSpectator()) {
-                player.getAbilities().mayfly = false;
-                player.getAbilities().flying = false;
+                player.abilities.mayfly = false;
+                player.abilities.flying = false;
                 player.onUpdateAbilities();
             }
         }
@@ -142,21 +146,28 @@ public class InfinityArmorItem extends ArmorItem {
 
     @SubscribeEvent
     public static void onJump(LivingEvent.LivingJumpEvent event) {
-        if (event.getEntity() instanceof Player player && isWearing(player, EquipmentSlot.FEET)) {
+        if (event.getEntity() instanceof PlayerEntity && isWearing(((PlayerEntity) event.getEntity()), EquipmentSlotType.FEET)) {
+            PlayerEntity player = (PlayerEntity) event.getEntity();
             player.setDeltaMovement(player.getDeltaMovement().add(0.0, JUMP_BOOST, 0.0));
         }
     }
 
     @SubscribeEvent
     public static void onAttacked(LivingAttackEvent event) {
-        if (event.getEntity() instanceof Player player && hasFullSet(player) && !InfinitySwordItem.isFromSword(event.getSource())) {
+        if (event.getEntity() instanceof PlayerEntity && hasFullSet(((PlayerEntity) event.getEntity())) && !InfinitySwordItem.isFromSword(event.getSource())) {
             event.setCanceled(true);
         }
     }
 
     @Override
-    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String layer) {
+    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlotType slot, String layer) {
         return Reforge.MOD_ID + ":textures/models/armor/infinity_armor.png";
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public <A extends BipedModel<?>> A getArmorModel(LivingEntity wearer, ItemStack stack, EquipmentSlotType slot, A original) {
+        return InfinityArmorModel.of(wearer, slot);
     }
 
     /** The glint would draw the whole model, stars and all, a second time. */
@@ -165,28 +176,28 @@ public class InfinityArmorItem extends ArmorItem {
         return false;
     }
 
-    @Override
-    public void initializeClient(Consumer<IItemRenderProperties> consumer) {
-        consumer.accept(InfinityArmorModel.EXTENSIONS);
-    }
-
-    private enum Material implements ArmorMaterial {
+    private enum Material implements IArmorMaterial {
         INSTANCE;
 
         /** Zero means it never wears out. */
         @Override
-        public int getDurabilityForSlot(EquipmentSlot slot) {
+        public int getDurabilityForSlot(EquipmentSlotType slot) {
             return 0;
         }
 
         @Override
-        public int getDefenseForSlot(EquipmentSlot slot) {
-            return switch (slot) {
-                case HEAD, FEET -> 6;
-                case CHEST -> 16;
-                case LEGS -> 12;
-                default -> 0;
-            };
+        public int getDefenseForSlot(EquipmentSlotType slot) {
+            switch (slot) {
+                case HEAD:
+                case FEET:
+                    return 6;
+                case CHEST:
+                    return 16;
+                case LEGS:
+                    return 12;
+                default:
+                    return 0;
+            }
         }
 
         @Override

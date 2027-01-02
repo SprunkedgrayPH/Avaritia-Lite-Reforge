@@ -31,14 +31,14 @@ Hoppers can fill and empty both. Breaking one drops everything inside.
 | Singularity | Blocks needed | In lite |
 |---|---|---|
 | Redstone | 500 | 64 |
-| Iron, Copper, Amethyst | 400 | 64 |
+| Iron | 400 | 64 |
 | Lapis | 400 | 48 |
 | Nether Quartz | 300 | 64 |
 | Golden | 200 | 48 |
 | Diamond, Emerald | 100 | 16 |
 | Netherite | 12 | 2 |
 
-Amethyst, Diamond, Emerald and Netherite are ours; the original has no such singularities.
+This Minecraft version has no copper or amethyst, so those two singularities are missing and the catalyst doesn't need them. Diamond, Emerald and Netherite are ours; the original has no such singularities.
 
 ## Tools
 

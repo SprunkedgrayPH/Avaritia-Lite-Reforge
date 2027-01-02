@@ -1,31 +1,8 @@
 {
   "values": [
-    "#minecraft:mineable/axe",
-    "#minecraft:leaves",
-    "#minecraft:saplings",
-    "#minecraft:flowers",
-    "#minecraft:crops",
-    "minecraft:grass",
-    "minecraft:fern",
-    "minecraft:tall_grass",
-    "minecraft:large_fern",
-    "minecraft:vine",
-    "minecraft:glow_lichen",
-    "minecraft:hanging_roots",
-    "minecraft:seagrass",
-    "minecraft:tall_seagrass",
-    "minecraft:warped_roots",
-    "minecraft:crimson_roots",
-    "minecraft:nether_sprouts",
     "#minecraft:corals",
     "#minecraft:wall_corals",
-    "minecraft:lily_pad",
-    "minecraft:dead_bush",
     "minecraft:sugar_cane",
-    "minecraft:kelp",
-    "minecraft:kelp_plant",
-    "minecraft:brown_mushroom",
-    "minecraft:red_mushroom",
-    "minecraft:nether_wart"
+    "minecraft:lily_pad"
   ]
 }

@@ -2,8 +2,8 @@ package reforge;
 
 import com.google.gson.JsonObject;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.JSONUtils;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.crafting.conditions.ICondition;
 import net.minecraftforge.common.crafting.conditions.IConditionSerializer;
@@ -36,8 +36,14 @@ public enum Grind {
     }
 
     /** Lets a recipe file exist in only one of the two modes. */
-    record Condition(Grind grind) implements ICondition {
+    static class Condition implements ICondition {
         private static final ResourceLocation ID = new ResourceLocation(Reforge.MOD_ID, "grind");
+
+        private final Grind grind;
+
+        Condition(Grind grind) {
+            this.grind = grind;
+        }
 
         @Override
         public ResourceLocation getID() {
@@ -57,7 +63,7 @@ public enum Grind {
 
             @Override
             public Condition read(JsonObject json) {
-                return new Condition(Grind.valueOf(GsonHelper.getAsString(json, "mode")));
+                return new Condition(Grind.valueOf(JSONUtils.getAsString(json, "mode")));
             }
 
             @Override

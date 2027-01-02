@@ -32,7 +32,7 @@ SOFTWARE.
 
 ## Re:Avaritia
 
-The starfield shader (`assets/avaritia/shaders/core/cosmic.vsh` and `cosmic.fsh`) comes from [Re:Avaritia](https://github.com/Nova-Committee/Re-Avaritia). No Re:Avaritia textures are used.
+The starfield shader (`assets/avaritia/shaders/cosmic.vsh` and `cosmic.fsh`) comes from [Re:Avaritia](https://github.com/Nova-Committee/Re-Avaritia). No Re:Avaritia textures are used.
 
 ```
 MIT License

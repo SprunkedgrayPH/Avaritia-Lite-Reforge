@@ -1,12 +1,12 @@
 package reforge;
 
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.entity.monster.AbstractSkeletonEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ItemTier;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 public class SkullfireSwordItem extends SwordItem {
     public SkullfireSwordItem(Properties properties) {
-        super(Tiers.DIAMOND, 4, -2.4F, properties);
+        super(ItemTier.DIAMOND, 4, -2.4F, properties);
     }
 
     @Override
@@ -27,9 +27,9 @@ public class SkullfireSwordItem extends SwordItem {
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity victim = event.getEntityLiving();
-        if (victim instanceof AbstractSkeleton && event.getSource().getDirectEntity() instanceof LivingEntity attacker
-                && attacker.getMainHandItem().getItem() instanceof SkullfireSwordItem
-                && event.getDrops().stream().noneMatch(drop -> drop.getItem().is(Items.WITHER_SKELETON_SKULL))) {
+        if (victim instanceof AbstractSkeletonEntity && event.getSource().getDirectEntity() instanceof LivingEntity
+                && ((LivingEntity) event.getSource().getDirectEntity()).getMainHandItem().getItem() instanceof SkullfireSwordItem
+                && event.getDrops().stream().noneMatch(drop -> drop.getItem().getItem() == Items.WITHER_SKELETON_SKULL)) {
             event.getDrops().add(new ItemEntity(victim.level, victim.getX(), victim.getY(), victim.getZ(), new ItemStack(Items.WITHER_SKELETON_SKULL)));
         }
     }

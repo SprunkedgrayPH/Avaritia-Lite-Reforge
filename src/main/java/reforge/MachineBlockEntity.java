@@ -1,19 +1,19 @@
 package reforge;
 
+import net.minecraft.tileentity.ITickableTileEntity;
 import net.minecraftforge.items.ItemHandlerHelper;
 import javax.annotation.Nullable;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.util.Direction;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.inventory.InventoryHelper;
+import net.minecraft.inventory.container.INamedContainerProvider;
+import net.minecraft.util.IIntArray;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityType;
+import net.minecraft.block.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.common.util.LazyOptional;
@@ -22,15 +22,15 @@ import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.CombinedInvWrapper;
 
 /** A machine with an output slot and maybe an input slot. Hoppers fill the input and empty the output. */
-public abstract class MachineBlockEntity extends BlockEntity implements MenuProvider {
+public abstract class MachineBlockEntity extends TileEntity implements INamedContainerProvider, ITickableTileEntity {
     public static final int OUTPUT = 0;
     public static final int INPUT = 1;
 
     final ItemStackHandler items;
     private final LazyOptional<IItemHandler> automation;
 
-    protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int slots) {
-        super(type, pos, state);
+    protected MachineBlockEntity(TileEntityType<?> type, int slots) {
+        super(type);
         items = new ItemStackHandler(slots) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
@@ -50,17 +50,24 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         });
     }
 
-    protected abstract void tick();
+    protected abstract void work();
+
+    @Override
+    public void tick() {
+        if (!level.isClientSide) {
+            work();
+        }
+    }
 
     protected abstract boolean accepts(ItemStack stack);
 
     /** How far along the machine is, then how far it has to go. */
-    protected abstract ContainerData progress();
+    protected abstract IIntArray progress();
 
     /** Adds to the output slot, or changes nothing if it doesn't fit. */
     protected boolean output(ItemStack result) {
         ItemStack current = items.getStackInSlot(OUTPUT);
-        if (!current.isEmpty() && (!ItemStack.isSameItemSameTags(current, result) || current.getCount() + result.getCount() > current.getMaxStackSize())) {
+        if (!current.isEmpty() && (!ItemHandlerHelper.canItemStacksStack(current, result) || current.getCount() + result.getCount() > current.getMaxStackSize())) {
             return false;
         }
         items.setStackInSlot(OUTPUT, ItemHandlerHelper.copyStackWithSize(result, current.getCount() + result.getCount()));
@@ -74,11 +81,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     }
 
     protected void drop(ItemStack stack) {
-        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+        InventoryHelper.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
     }
 
     @Override
-    public Component getDisplayName() {
+    public ITextComponent getDisplayName() {
         return getBlockState().getBlock().getName();
     }
 
@@ -94,15 +101,15 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundNBT save(CompoundNBT tag) {
         super.save(tag);
         tag.put("Items", items.serializeNBT());
         return tag;
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    public void load(BlockState state, CompoundNBT tag) {
+        super.load(state, tag);
         items.deserializeNBT(tag.getCompound("Items"));
     }
 }

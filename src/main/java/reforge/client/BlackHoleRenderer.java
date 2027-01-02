@@ -1,17 +1,17 @@
 package reforge.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.IVertexBuilder;
 
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import com.mojang.math.Matrix4f;
+import net.minecraft.client.renderer.entity.EntityRendererManager;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.vector.Matrix4f;
 import reforge.BlackHole;
 import reforge.Reforge;
 
@@ -20,17 +20,17 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
     private static final ResourceLocation HALO = new ResourceLocation(Reforge.MOD_ID, "textures/entity/void_halo.png");
     private static final int SEGMENTS = 48;
 
-    public BlackHoleRenderer(EntityRendererProvider.Context context) {
-        super(context);
+    public BlackHoleRenderer(EntityRendererManager manager) {
+        super(manager);
     }
 
     @Override
-    public boolean shouldRender(T hole, Frustum frustum, double cameraX, double cameraY, double cameraZ) {
+    public boolean shouldRender(T hole, ClippingHelper frustum, double cameraX, double cameraY, double cameraZ) {
         return true;
     }
 
     @Override
-    public void render(T hole, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    public void render(T hole, float yaw, float partialTick, MatrixStack pose, IRenderTypeBuffer buffers, int light) {
         float diameter = hole.diameter(partialTick);
         int shade = (int) (hole.whiteness(partialTick) * 255.0F);
         int argb = 0xFF000000 | shade << 16 | shade << 8 | shade;
@@ -40,7 +40,7 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         pose.pushPose();
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
         RenderType haloType = CosmicRenderType.BRIGHT.apply(HALO);
-        VertexConsumer halo = buffers.getBuffer(haloType);
+        IVertexBuilder halo = buffers.getBuffer(haloType);
         float reach = 0.58F * diameter;
         CosmicRenderer.corner(halo, pose, -reach, -reach, 0.0F, argb, 0.0F, 1.0F);
         CosmicRenderer.corner(halo, pose, reach, -reach, 0.0F, argb, 1.0F, 1.0F);
@@ -49,7 +49,7 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         CosmicRenderer.finish(buffers, haloType);
         pose.popPose();
 
-        VertexConsumer ball = buffers.getBuffer(CosmicRenderType.VOID);
+        IVertexBuilder ball = buffers.getBuffer(CosmicRenderType.VOID);
         Matrix4f matrix = pose.last().pose();
         for (int ring = 0; ring < SEGMENTS / 2; ring++) {
             for (int segment = 0; segment < SEGMENTS; segment++) {
@@ -70,7 +70,7 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         super.render(hole, yaw, partialTick, pose, buffers, light);
     }
 
-    private static void drawEye(VertexConsumer consumer, Matrix4f matrix, float x, float diameter, boolean blinking) {
+    private static void drawEye(IVertexBuilder consumer, Matrix4f matrix, float x, float diameter, boolean blinking) {
         float halfWidth = 0.05F * diameter;
         float halfHeight = blinking ? 0.01F * diameter : 0.09F * diameter;
         float y = 0.05F * diameter;
@@ -81,10 +81,10 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         CosmicRenderer.tint(consumer.vertex(matrix, x - halfWidth, y + halfHeight, z), 0xFFFFFFFF).endVertex();
     }
 
-    private static void point(VertexConsumer consumer, Matrix4f matrix, float radius, int ring, int segment, int argb) {
-        float down = Mth.TWO_PI * ring / SEGMENTS;
-        float around = Mth.TWO_PI * segment / SEGMENTS;
-        CosmicRenderer.tint(consumer.vertex(matrix, radius * Mth.sin(down) * Mth.cos(around), radius * Mth.cos(down), radius * Mth.sin(down) * Mth.sin(around)), argb).endVertex();
+    private static void point(IVertexBuilder consumer, Matrix4f matrix, float radius, int ring, int segment, int argb) {
+        float down = (float) (Math.PI * 2.0) * ring / SEGMENTS;
+        float around = (float) (Math.PI * 2.0) * segment / SEGMENTS;
+        CosmicRenderer.tint(consumer.vertex(matrix, radius * MathHelper.sin(down) * MathHelper.cos(around), radius * MathHelper.cos(down), radius * MathHelper.sin(down) * MathHelper.sin(around)), argb).endVertex();
     }
 
     @Override

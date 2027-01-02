@@ -1,32 +1,33 @@
 package reforge;
 
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.item.Item;
+import net.minecraft.util.SoundEvents;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResult;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 
 /** Thrown like an ender pearl, but opens a black hole where it lands. */
-public class EndestPearlItem extends CosmicItem {
+public class EndestPearlItem extends Item {
     public EndestPearlItem(Properties properties) {
         super(properties);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 0.5F, 0.4F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundCategory.PLAYERS, 0.5F, 0.4F);
         if (!level.isClientSide) {
             EndestPearl pearl = new EndestPearl(level, player);
             pearl.setItem(stack);
-            pearl.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
+            pearl.shootFromRotation(player, player.xRot, player.yRot, 0.0F, 1.5F, 1.0F);
             level.addFreshEntity(pearl);
         }
-        if (!player.getAbilities().instabuild) {
+        if (!player.abilities.instabuild) {
             stack.shrink(1);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return ActionResult.sidedSuccess(stack, level.isClientSide);
     }
 }

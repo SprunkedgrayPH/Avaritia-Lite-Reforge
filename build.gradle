@@ -14,8 +14,8 @@ version = "0.6.3"
 group = mod_group_id
 base.archivesName = "$mod_id-$minecraft_version"
 
-// Minecraft 1.17 runs on Java 16.
-java.toolchain.languageVersion = JavaLanguageVersion.of(16)
+// Minecraft 1.16 runs on Java 8.
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 
 println "Java: ${providers.systemProperty('java.version').get()}, " +
         "JVM: ${providers.systemProperty('java.vm.version').get()} (${providers.systemProperty('java.vendor').get()}), " +
@@ -35,8 +35,8 @@ minecraft {
         configureEach {
             workingDir.convention layout.projectDirectory.dir('run')
 
-            // This Forge version doesn't let ForgeGradle's launcher in by itself
-            jvmArgs '--add-opens', 'cpw.mods.bootstraplauncher/cpw.mods.bootstraplauncher=ALL-UNNAMED'
+            // This Forge version looks for classes in every folder but the first, so name that one twice.
+            environment 'MOD_CLASSES', layout.buildDirectory.dir('sourceSets/main').get().asFile.absolutePath + File.pathSeparator + '{source_roots}'
 
             //systemProperty 'forge.logging.markers', 'REGISTRIES'
 
@@ -72,6 +72,8 @@ repositories {
 dependencies {
     // Minecraft/Forge itself
     implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
+    // Only for its constants and shader calls. The game brings its own.
+    compileOnly "org.lwjgl:lwjgl-opengl:3.2.2"
     // A 3rd party mod, which needs to be deobfuscated from SRG names to the mappings we're using
     // implementation renamer.dependency('mezz.jei:jei-1.20.1-forge:15.20.0.129')
     // annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'

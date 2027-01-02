@@ -1,25 +1,25 @@
 package reforge;
 
 import net.minecraftforge.common.ForgeMod;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.math.vector.Vector3d;
 import java.util.Map;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PickaxeItem;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResult;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.PickaxeItem;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.enchantment.Enchantments;
+import net.minecraft.world.World;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -39,12 +39,12 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     @Override
-    public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+    public boolean isCorrectToolForDrops(BlockState state) {
         return true;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         if (player.isShiftKeyDown() && !level.isClientSide) {
             addFortune(player.getItemInHand(hand));
         }
@@ -76,8 +76,8 @@ public class InfinityPickaxeItem extends PickaxeItem {
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity attacker) {
         if (AreaMode.isOn(stack) && !InfinityArmorItem.hasFullSet(victim)) {
-            float angle = attacker.getYRot() * Mth.DEG_TO_RAD;
-            victim.push(-Mth.sin(angle) * LAUNCH_SPEED, 2.0, Mth.cos(angle) * LAUNCH_SPEED);
+            float angle = attacker.yRot * (float) (Math.PI / 180.0);
+            victim.push(-MathHelper.sin(angle) * LAUNCH_SPEED, 2.0, MathHelper.cos(angle) * LAUNCH_SPEED);
             victim.hurtMarked = true;
         }
         return super.hurtEnemy(stack, victim, attacker);
@@ -86,12 +86,13 @@ public class InfinityPickaxeItem extends PickaxeItem {
     /** The game never lets a survival player break bedrock and similar blocks, so those are handled here. */
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)
+        if (!(event.getEntity() instanceof ServerPlayerEntity)
                 || !(event.getItemStack().getItem() instanceof InfinityPickaxeItem)
-                || player.isCreative()) {
+                || ((ServerPlayerEntity) event.getEntity()).isCreative()) {
             return;
         }
-        ServerLevel level = player.getLevel();
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
+        ServerWorld level = player.getLevel();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
         if (!AreaMining.isUnbreakable(level, pos, state) || !canReach(player, pos) || !level.mayInteract(player, pos)) {
@@ -103,18 +104,19 @@ public class InfinityPickaxeItem extends PickaxeItem {
         }
     }
 
-    private static boolean canReach(ServerPlayer player, BlockPos pos) {
+    private static boolean canReach(ServerPlayerEntity player, BlockPos pos) {
         double reach = player.getAttributeValue(ForgeMod.REACH_DISTANCE.get()) + 1.5;
-        return player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) < reach * reach;
+        return player.getEyePosition(1.0F).distanceToSqr(Vector3d.atCenterOf(pos)) < reach * reach;
     }
 
     @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
-        if (!AreaMode.isOn(stack) || !player.level.getBlockState(pos).is(AreaMining.AREA_MINEABLE)) {
+    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, PlayerEntity player) {
+        if (!AreaMode.isOn(stack) || !AreaMining.isAreaMineable(player.level.getBlockState(pos))) {
             return false;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
-            AreaMining.mine(stack, pos, AreaMining.area(pos, player), serverPlayer, state -> state.is(AreaMining.AREA_MINEABLE), drop -> false);
+        if (player instanceof ServerPlayerEntity) {
+            ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
+            AreaMining.mine(stack, pos, AreaMining.area(pos, player), serverPlayer, AreaMining::isAreaMineable, drop -> false);
         }
         return true;
     }
