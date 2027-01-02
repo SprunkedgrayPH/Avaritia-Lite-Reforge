@@ -9,11 +9,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import reforge.AreaMode;
 import reforge.Reforge;
+import reforge.Registered;
 
 /** What the game itself does on other loaders, and this mod has to do here. */
 public class FabricTests {
@@ -64,6 +66,14 @@ public class FabricTests {
         float standing = player.getDestroySpeed(Blocks.DIRT.defaultBlockState());
         player.setOnGround(false);
         Check.that(player.getDestroySpeed(Blocks.DIRT.defaultBlockState()) == standing, "flying slows it down");
+        helper.succeed();
+    }
+
+    @GameTest(template = "avaritia:empty")
+    public static void creativeTabHasEverythingButTheEmptyCluster(GameTestHelper helper) {
+        for (Registered<Item> item : Reforge.ITEMS.getEntries()) {
+            Check.that((item.get().getItemCategory() == null) == (item == Reforge.MATTER_CLUSTER), item.getId() + " is wrong about the creative tab");
+        }
         helper.succeed();
     }
 }
