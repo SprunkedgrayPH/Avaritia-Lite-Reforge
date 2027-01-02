@@ -17,10 +17,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ForgeHooks;
 
 /** Fells the whole tree when it breaks a log, unless its owner sneaks. Sneak + right-click clears all wood and plants around. */
-public class InfinityAxeItem extends AxeItem {
+public class InfinityAxeItem extends AxeItem implements AreaTool {
     private static final int MAX_TREE_BLOCKS = 2048;
     private static final int CLEAR_RANGE = 13;
 
@@ -34,13 +33,11 @@ public class InfinityAxeItem extends AxeItem {
     }
 
     @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
+    public boolean mineArea(ItemStack stack, BlockPos pos, ServerPlayer player) {
         if (player.isShiftKeyDown() || !player.level.getBlockState(pos).is(BlockTags.LOGS)) {
             return false;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
-            AreaMining.mine(stack, pos, findTree(player.level, pos), serverPlayer, state -> true, drop -> false);
-        }
+        AreaMining.mine(stack, pos, findTree(player.level, pos), player, state -> true, drop -> false);
         return true;
     }
 
@@ -65,7 +62,7 @@ public class InfinityAxeItem extends AxeItem {
         for (BlockPos cursor : area) {
             BlockPos pos = cursor.immutable();
             if (AreaMining.mayMine(level, player, pos) && level.getBlockState(pos).is(Blocks.GRASS_BLOCK)
-                    && ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos) != -1) {
+                    && AreaMining.isAllowed(level, player, pos)) {
                 level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
             }
         }

@@ -1,10 +1,7 @@
 package reforge;
 
-import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.ArrayList;
 import java.util.List;
-
-import javax.annotation.Nullable;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -15,17 +12,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.Nullable;
 
 /** Holds everything a tool's area mode dug up. Right-click moves it into the inventory. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
-public class MatterClusterItem extends CosmicItem {
+public class MatterClusterItem extends Item {
     private static final String CONTENTS = "Contents";
     private static final String STACK = "Stack";
     private static final String AMOUNT = "Amount";
@@ -97,23 +91,21 @@ public class MatterClusterItem extends CosmicItem {
                 return;
             }
         }
-        merged.add(new Entry(ItemHandlerHelper.copyStackWithSize(drop, 1), drop.getCount()));
+        merged.add(new Entry(Reforge.copyWithCount(drop, 1), drop.getCount()));
     }
 
-    /** Picked-up clusters top up the ones already carried. */
-    @SubscribeEvent
-    public static void onPickup(EntityItemPickupEvent event) {
-        ItemStack donor = event.getItem().getItem();
+    /** Picked-up clusters top up the ones already carried. Returns whether nothing is left to pick up. */
+    public static boolean topUp(Inventory inventory, ItemStack donor) {
         if (!(donor.getItem() instanceof MatterClusterItem) || read(donor).isEmpty()) {
-            return;
+            return false;
         }
-        for (ItemStack carried : event.getEntity().getInventory().items) {
+        for (ItemStack carried : inventory.items) {
             if (carried.getItem() instanceof MatterClusterItem && !read(carried).isEmpty() && pour(donor, carried)) {
                 donor.setCount(0);
-                event.setResult(Event.Result.ALLOW);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /** Moves what fits from one cluster to another, and tells whether that was everything. */
@@ -193,7 +185,7 @@ public class MatterClusterItem extends CosmicItem {
             // Checking for room first matters in creative, where adding to a full inventory deletes the item.
             while (remaining > 0 && hasRoomFor(player.getInventory(), entry.stack())) {
                 int batch = Math.min(remaining, entry.stack().getMaxStackSize());
-                ItemStack moving = ItemHandlerHelper.copyStackWithSize(entry.stack(), batch);
+                ItemStack moving = Reforge.copyWithCount(entry.stack(), batch);
                 player.getInventory().add(moving);
                 remaining -= batch - moving.getCount();
             }

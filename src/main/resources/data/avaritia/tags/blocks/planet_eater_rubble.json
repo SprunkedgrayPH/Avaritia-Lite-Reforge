@@ -2,6 +2,9 @@
   "values": [
     "#minecraft:base_stone_overworld",
     "#minecraft:base_stone_nether",
-    "#forge:cobblestone"
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:infested_cobblestone",
+    "minecraft:cobbled_deepslate"
   ]
 }

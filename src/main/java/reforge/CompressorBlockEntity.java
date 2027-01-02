@@ -1,6 +1,5 @@
 package reforge;
 
-import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
@@ -30,16 +29,16 @@ public class CompressorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected void tick() {
-        ItemStack input = items.getStackInSlot(INPUT);
+        ItemStack input = getItem(INPUT);
         ItemStack wanted = material.isEmpty() ? input : material;
         if (wanted.isEmpty()) {
             return;
         }
         findRecipe(level, wanted).ifPresent(recipe -> {
             if (amount < recipe.count() && ItemStack.isSameItemSameTags(input, wanted)) {
-                ItemStack swallowed = items.extractItem(INPUT, recipe.count() - amount, false);
+                ItemStack swallowed = removeItem(INPUT, recipe.count() - amount);
                 amount += swallowed.getCount();
-                material = ItemHandlerHelper.copyStackWithSize(swallowed, 1);
+                material = Reforge.copyWithCount(swallowed, 1);
             }
             if (amount >= recipe.count() && output(recipe.result())) {
                 amount -= recipe.count();
@@ -65,7 +64,7 @@ public class CompressorBlockEntity extends MachineBlockEntity {
         super.dropContents();
         // One loose stack may not hold more than the game allows.
         for (int left = amount; left > 0; left -= material.getMaxStackSize()) {
-            drop(ItemHandlerHelper.copyStackWithSize(material, Math.min(left, material.getMaxStackSize())));
+            drop(Reforge.copyWithCount(material, Math.min(left, material.getMaxStackSize())));
         }
     }
 

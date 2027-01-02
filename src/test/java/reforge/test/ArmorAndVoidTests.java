@@ -1,17 +1,14 @@
 package reforge.test;
 
+import java.io.File;
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
 
 import com.mojang.authlib.GameProfile;
 
 import io.netty.channel.embedded.EmbeddedChannel;
-import java.io.File;
-import java.lang.reflect.Field;
-import net.minecraft.server.players.GameProfileCache;
-import net.minecraft.server.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,7 +17,9 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.Services;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -38,23 +37,14 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.RegistryObject;
 import reforge.GapingVoid;
 import reforge.InfinityArmorItem;
 import reforge.PetBlackHole;
 import reforge.Reforge;
+import reforge.Registered;
 
-@GameTestHolder(Reforge.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class ArmorAndVoidTests {
-    private static ServerPlayer survivor(GameTestHelper helper) {
+    static ServerPlayer survivor(GameTestHelper helper) {
         // Fake players shrug off all damage, which would hide whether the armor works.
         FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester")) {
             @Override
@@ -88,7 +78,7 @@ public class ArmorAndVoidTests {
         }
     }
 
-    @GameTest(template = "empty", batch = "voidProtection")
+    @GameTest(template = "avaritia:empty", batch = "voidProtection")
     public static void voidBreaksOnlyWhatItsOwnerMay(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(7, 7, 7, 9, 7, 9)) {
             helper.setBlock(pos, Blocks.DIRT);
@@ -98,17 +88,17 @@ public class ArmorAndVoidTests {
         UUID owner = player.getUUID();
         Check.that(voidOf(helper, owner).saveWithoutId(new CompoundTag()).getUUID("Owner").equals(owner), "owner was forgotten");
         AtomicInteger refusals = new AtomicInteger();
-        Consumer<BlockEvent.BreakEvent> landClaim = event -> {
-            if (event.getPlayer().getUUID().equals(owner)) {
+        Claims.safeFromBreaking = (breaker, pos) -> {
+            boolean refused = breaker.getUUID().equals(owner);
+            if (refused) {
                 refusals.incrementAndGet();
-                event.setCanceled(true);
             }
+            return refused;
         };
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BlockEvent.BreakEvent.class, landClaim);
         try {
             runWholeVoid(helper, voidOf(helper, owner));
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(landClaim);
+            Claims.clear();
         }
         Check.that(refusals.get() > 0, "nobody was asked");
         player.setGameMode(GameType.ADVENTURE);
@@ -123,7 +113,7 @@ public class ArmorAndVoidTests {
     private static ServerPlayer joinedPlayer(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"), null);
-        // Minecraft's own mock player has no channel, which Forge needs.
+        // Minecraft's own mock player has no channel, which Fabric needs.
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         giveProfileCache(server);
@@ -146,7 +136,7 @@ public class ArmorAndVoidTests {
         return before - victim.getHealth();
     }
 
-    @GameTest(template = "empty", batch = "voidPvp", timeoutTicks = 200)
+    @GameTest(template = "avaritia:empty", batch = "voidPvp", timeoutTicks = 200)
     public static void voidFollowsPvpSetting(GameTestHelper helper) {
         // Fake players can never fight, so this needs two that really joined.
         ServerPlayer owner = joinedPlayer(helper);
@@ -176,7 +166,7 @@ public class ArmorAndVoidTests {
         });
     }
 
-    @GameTest(template = "empty", batch = "advancements")
+    @GameTest(template = "avaritia:empty", batch = "advancements")
     public static void advancementsLoadAndGodsCanBleed(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         for (String name : List.of("crystal_matrix", "dire_crafting", "dire_uncrafting", "collector", "neutronium", "singularity", "catalyst", "infinity", "creative_kill")) {
@@ -212,29 +202,29 @@ public class ArmorAndVoidTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void helmetGivesNightVisionOnlyWhileWorn(GameTestHelper helper) {
         ServerPlayer player = survivor(helper);
         ItemStack helmet = new ItemStack(Reforge.INFINITY_HELMET.get());
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
-        helmet.onArmorTick(helper.getLevel(), player);
+        helmet.inventoryTick(helper.getLevel(), player, 0, false);
         MobEffectInstance given = player.getEffect(MobEffects.NIGHT_VISION);
         Check.that(given != null && given.getDuration() > 200 && !given.isVisible(), "no steady night vision");
         for (int tick = 0; tick < 1000; tick++) {
             given.tick(player, () -> { });
-            helmet.onArmorTick(helper.getLevel(), player);
+            helmet.inventoryTick(helper.getLevel(), player, 0, false);
             given = player.getEffect(MobEffects.NIGHT_VISION);
             Check.that(!(given.getDuration() <= 200), "night vision flickers");
         }
         player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-        InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        InfinityArmorItem.onPlayerTick(player);
         Check.that(!(player.hasEffect(MobEffects.NIGHT_VISION)), "night vision stayed without the helmet");
 
         player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 3600));
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
-        helmet.onArmorTick(helper.getLevel(), player);
+        helmet.inventoryTick(helper.getLevel(), player, 0, false);
         player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-        InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        InfinityArmorItem.onPlayerTick(player);
         Check.that(player.hasEffect(MobEffects.NIGHT_VISION), "the helmet took a potion's effect away");
         helper.succeed();
     }
@@ -265,7 +255,7 @@ public class ArmorAndVoidTests {
         return helper.getLevel().getEntitiesOfClass(PetBlackHole.class, owner.getBoundingBox().inflate(6.0)).get(0);
     }
 
-    @GameTest(template = "empty", batch = "pet")
+    @GameTest(template = "avaritia:empty", batch = "pet")
     public static void petEatsOnlyWhatItsOwnerThrows(GameTestHelper helper) {
         ServerPlayer owner = survivor(helper);
         helper.getLevel().addNewPlayer(owner);
@@ -287,7 +277,7 @@ public class ArmorAndVoidTests {
         });
     }
 
-    @GameTest(template = "empty", batch = "petCare")
+    @GameTest(template = "avaritia:empty", batch = "petCare")
     public static void petGrowsPaysCalmsAndKeepsItsSize(GameTestHelper helper) {
         ServerPlayer owner = survivor(helper);
         PetBlackHole pet = letOut(helper, owner);
@@ -326,7 +316,7 @@ public class ArmorAndVoidTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", batch = "petCollapse", timeoutTicks = 300)
+    @GameTest(template = "avaritia:empty", batch = "petCollapse", timeoutTicks = 300)
     public static void ignoredPetCollapses(GameTestHelper helper) {
         ServerPlayer owner = survivor(helper);
         wearEverything(owner);
@@ -344,12 +334,12 @@ public class ArmorAndVoidTests {
     }
 
     private static void wearEverything(ServerPlayer player) {
-        for (RegistryObject<Item> piece : List.of(Reforge.INFINITY_HELMET, Reforge.INFINITY_BREASTPLATE, Reforge.INFINITY_LEGGINGS, Reforge.INFINITY_BOOTS)) {
+        for (Registered<Item> piece : List.of(Reforge.INFINITY_HELMET, Reforge.INFINITY_BREASTPLATE, Reforge.INFINITY_LEGGINGS, Reforge.INFINITY_BOOTS)) {
             player.setItemSlot(((ArmorItem) piece.get()).getSlot(), new ItemStack(piece.get()));
         }
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void fullSetStopsEverythingButTheSword(GameTestHelper helper) {
         ServerPlayer player = survivor(helper);
         wearEverything(player);
@@ -359,7 +349,7 @@ public class ArmorAndVoidTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void piecesFeedCleanseAndGrantFlight(GameTestHelper helper) {
         ServerPlayer player = survivor(helper);
         wearEverything(player);
@@ -369,19 +359,19 @@ public class ArmorAndVoidTests {
         player.addEffect(new MobEffectInstance(MobEffects.WITHER, 200));
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200));
         for (ItemStack piece : player.getArmorSlots()) {
-            piece.onArmorTick(helper.getLevel(), player);
+            piece.inventoryTick(helper.getLevel(), player, 0, false);
         }
-        InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        InfinityArmorItem.onPlayerTick(player);
         Check.that(player.getFoodData().getFoodLevel() == 20 && player.getAirSupply() == player.getMaxAirSupply(), "helmet did not feed");
         Check.that(!player.isOnFire() && !player.hasEffect(MobEffects.WITHER) && player.hasEffect(MobEffects.REGENERATION), "wrong effects removed");
         Check.that(player.getAbilities().mayfly, "no flight");
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-        InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        InfinityArmorItem.onPlayerTick(player);
         Check.that(!(player.getAbilities().mayfly), "flight stayed after taking the breastplate off");
         helper.succeed();
     }
 
-    @GameTest(template = "empty", batch = "void", timeoutTicks = 260)
+    @GameTest(template = "avaritia:empty", batch = "void", timeoutTicks = 260)
     public static void endestPearlOpensVoidThatEatsAndCollapses(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(4, 4, 4, 12, 7, 12)) {
             helper.setBlock(pos, Blocks.DIRT);
