@@ -5,8 +5,8 @@ import java.util.Map;
 import java.util.function.Function;
 
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.util.ResourceLocation;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 import reforge.Reforge;
 
@@ -14,7 +14,7 @@ import reforge.Reforge;
 abstract class CosmicRenderType extends RenderType {
     /** Draws the starfield where the given mask texture is white. */
     static final Function<ResourceLocation, RenderType> COSMIC = remember(mask ->
-            create(Reforge.MOD_ID + ":cosmic", DefaultVertexFormats.BLOCK, GL11.GL_QUADS, 256, false, false,
+            create(Reforge.MOD_ID + ":cosmic", DefaultVertexFormat.BLOCK, GL11.GL_QUADS, 256, false, false,
                     State.builder()
                             .setTextureState(new TextureState(mask, false, false))
                             .setTexturingState(new TexturingState(Reforge.MOD_ID + ":cosmic", CosmicShader::start, CosmicShader::stop))
@@ -26,7 +26,7 @@ abstract class CosmicRenderType extends RenderType {
                             .createCompositeState(false)));
     /** Adds light on top of what is already there. */
     static final Function<ResourceLocation, RenderType> GLOW = remember(texture ->
-            create(Reforge.MOD_ID + ":glow", DefaultVertexFormats.NEW_ENTITY, GL11.GL_QUADS, 256, false, true,
+            create(Reforge.MOD_ID + ":glow", DefaultVertexFormat.NEW_ENTITY, GL11.GL_QUADS, 256, false, true,
                     State.builder()
                             .setTextureState(new TextureState(texture, false, false))
                             .setCullState(NO_CULL)
@@ -36,7 +36,7 @@ abstract class CosmicRenderType extends RenderType {
                             .createCompositeState(false)));
     /** Always fully lit, and see-through where the texture is. */
     static final Function<ResourceLocation, RenderType> BRIGHT = remember(texture ->
-            create(Reforge.MOD_ID + ":bright", DefaultVertexFormats.NEW_ENTITY, GL11.GL_QUADS, 256, true, true,
+            create(Reforge.MOD_ID + ":bright", DefaultVertexFormat.NEW_ENTITY, GL11.GL_QUADS, 256, true, true,
                     State.builder()
                             .setTextureState(new TextureState(texture, false, false))
                             .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
@@ -46,11 +46,11 @@ abstract class CosmicRenderType extends RenderType {
                             .setWriteMaskState(COLOR_WRITE)
                             .createCompositeState(false)));
     /** A solid colour with no light or shade, seen from inside as well as outside. */
-    static final RenderType VOID = create(Reforge.MOD_ID + ":void", DefaultVertexFormats.POSITION_COLOR, GL11.GL_QUADS, 4096, false, false,
+    static final RenderType VOID = create(Reforge.MOD_ID + ":void", DefaultVertexFormat.POSITION_COLOR, GL11.GL_QUADS, 4096, false, false,
             State.builder().setCullState(NO_CULL).setFogState(NO_FOG).createCompositeState(false));
 
     private CosmicRenderType() {
-        super("", DefaultVertexFormats.BLOCK, GL11.GL_QUADS, 0, false, false, () -> { }, () -> { });
+        super("", DefaultVertexFormat.BLOCK, GL11.GL_QUADS, 0, false, false, () -> { }, () -> { });
     }
 
     /** Makes each one only once. */

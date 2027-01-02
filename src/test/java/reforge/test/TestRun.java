@@ -7,10 +7,10 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.ServerLevel;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -44,7 +44,7 @@ class TestRun {
     }
 
     /** Returns whether everything is done. */
-    boolean tick(ServerWorld level) {
+    boolean tick(ServerLevel level) {
         if (left.isEmpty()) {
             return true;
         }
@@ -71,7 +71,7 @@ class TestRun {
         return left.isEmpty();
     }
 
-    private void finish(ServerWorld level, Method test, Throwable failure) {
+    private void finish(ServerLevel level, Method test, Throwable failure) {
         if (failure != null) {
             failures++;
             LOGGER.error("{} failed! {}", test.getName(), failure, failure);
@@ -83,7 +83,7 @@ class TestRun {
     }
 
     /** Nothing moves until the game has loaded everything around. */
-    private boolean isPlaceReady(ServerWorld level) {
+    private boolean isPlaceReady(ServerLevel level) {
         if (corner == null) {
             corner = new BlockPos(started++ * DISTANCE, HEIGHT, 0);
             waited = 0;
@@ -99,7 +99,7 @@ class TestRun {
         return true;
     }
 
-    private void forceChunks(ServerWorld level, boolean forced) {
+    private void forceChunks(ServerLevel level, boolean forced) {
         ChunkPos first = new ChunkPos(corner);
         for (int x = -1; x <= 2; x++) {
             for (int z = -1; z <= 2; z++) {

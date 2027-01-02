@@ -8,19 +8,19 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.util.ScreenShotHelper;
-import net.minecraft.client.gui.screen.MainMenuScreen;
-import net.minecraft.client.gui.screen.inventory.InventoryScreen;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.inventory.EquipmentSlotType;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.world.GameType;
-import net.minecraft.world.WorldSettings;
-import net.minecraft.world.WorldType;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.LevelType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -44,11 +44,11 @@ public class Screenshots {
         if (System.getenv("SCREENSHOTS") == null || event.phase != TickEvent.Phase.END) {
             return;
         }
-        if (!started && minecraft.screen instanceof MainMenuScreen) {
+        if (!started && minecraft.screen instanceof TitleScreen) {
             started = true;
             minecraft.options.pauseOnLostFocus = false;
             String name = "screenshots-" + System.currentTimeMillis();
-            minecraft.selectLevel(name, name, new WorldSettings(1L, GameType.SURVIVAL, false, false, WorldType.FLAT));
+            minecraft.selectLevel(name, name, new LevelSettings(1L, GameType.SURVIVAL, false, false, LevelType.FLAT));
         }
         if (minecraft.player == null || minecraft.getSingleplayerServer() == null) {
             return;
@@ -126,10 +126,10 @@ public class Screenshots {
                 minecraft.options.thirdPersonView = 2;
                 onServer(player -> {
                     player.closeContainer();
-                    player.setItemSlot(EquipmentSlotType.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
-                    player.setItemSlot(EquipmentSlotType.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
-                    player.setItemSlot(EquipmentSlotType.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
-                    player.setItemSlot(EquipmentSlotType.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
+                    player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
+                    player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
+                    player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
+                    player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
                     player.getLevel().setDayTime(14000L);
                     player.teleportTo(player.getLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
                 });
@@ -188,12 +188,12 @@ public class Screenshots {
         }
     }
 
-    private static void onServer(Consumer<ServerPlayerEntity> action) {
+    private static void onServer(Consumer<ServerPlayer> action) {
         IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
         server.execute(() -> action.accept(server.getPlayerList().getPlayers().get(0)));
     }
 
     private static void save(Minecraft minecraft, String name) {
-        ScreenShotHelper.grab(minecraft.gameDirectory, name, minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(), minecraft.getMainRenderTarget(), message -> { });
+        Screenshot.grab(minecraft.gameDirectory, name, minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(), minecraft.getMainRenderTarget(), message -> { });
     }
 }

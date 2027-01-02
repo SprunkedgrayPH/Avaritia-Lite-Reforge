@@ -8,17 +8,17 @@ import java.util.function.BooleanSupplier;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.command.Commands;
+import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.management.PlayerList;
-import net.minecraft.server.management.PlayerProfileCache;
-import net.minecraft.util.datafix.DataFixesManager;
+import net.minecraft.server.players.PlayerList;
+import net.minecraft.server.players.GameProfileCache;
+import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.GameType;
-import net.minecraft.world.WorldType;
-import net.minecraft.world.chunk.listener.LoggingChunkStatusListener;
-import net.minecraft.world.dimension.DimensionType;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelType;
+import net.minecraft.server.level.progress.LoggerChunkProgressListener;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoader;
@@ -64,8 +64,8 @@ public class TestServer extends MinecraftServer {
 
     private TestServer() {
         // No session service and nobody to look players up with: these tests never go online.
-        super(new File("."), Proxy.NO_PROXY, DataFixesManager.getDataFixer(), new Commands(true), null, null, null,
-                new PlayerProfileCache((names, agent, callback) -> { }, new File("usercache.json")), LoggingChunkStatusListener::new, WORLD);
+        super(new File("."), Proxy.NO_PROXY, DataFixers.getDataFixer(), new Commands(true), null, null, null,
+                new GameProfileCache((names, agent, callback) -> { }, new File("usercache.json")), LoggerChunkProgressListener::new, WORLD);
     }
 
     @Override
@@ -87,7 +87,7 @@ public class TestServer extends MinecraftServer {
         nothing.add("layers", layers);
         nothing.addProperty("biome", "minecraft:plains");
         nothing.add("structures", new JsonObject());
-        loadLevel(WORLD, "tests", 1L, WorldType.FLAT, nothing);
+        loadLevel(WORLD, "tests", 1L, LevelType.FLAT, nothing);
         getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, this);
         return ServerLifecycleHooks.handleServerStarting(this);
     }

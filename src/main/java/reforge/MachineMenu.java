@@ -1,33 +1,33 @@
 package reforge;
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.util.IIntArray;
-import net.minecraft.inventory.container.ContainerType;
-import net.minecraft.util.IntArray;
-import net.minecraft.inventory.container.Slot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 
-public class MachineMenu extends Container {
+public class MachineMenu extends AbstractContainerMenu {
     private final int machineSlots;
-    private final IIntArray progress;
+    private final ContainerData progress;
     @Nullable private final MachineBlockEntity machine;
 
-    public MachineMenu(ContainerType<?> type, int id, PlayerInventory inventory, MachineBlockEntity machine) {
+    public MachineMenu(MenuType<?> type, int id, Inventory inventory, MachineBlockEntity machine) {
         this(type, id, inventory, machine, machine.items, machine.progress());
     }
 
-    private MachineMenu(ContainerType<?> type, int id, PlayerInventory inventory, @Nullable MachineBlockEntity machine, ItemStackHandler items, IIntArray progress) {
+    private MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable MachineBlockEntity machine, ItemStackHandler items, ContainerData progress) {
         super(type, id);
         this.machine = machine;
         this.machineSlots = items.getSlots();
@@ -49,13 +49,13 @@ public class MachineMenu extends Container {
     }
 
     /** Client side: the server fills in the slots. */
-    static MachineMenu onClient(ContainerType<?> type, int id, PlayerInventory inventory, int slots) {
+    static MachineMenu onClient(MenuType<?> type, int id, Inventory inventory, int slots) {
         return new MachineMenu(type, id, inventory, null, new ItemStackHandler(slots) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
                 return slot == MachineBlockEntity.INPUT && CompressorBlockEntity.findRecipe(inventory.player.level, stack).isPresent();
             }
-        }, new IntArray(3));
+        }, new SimpleContainerData(3));
     }
 
     public boolean hasInput() {
@@ -76,12 +76,12 @@ public class MachineMenu extends Container {
     }
 
     @Override
-    public boolean stillValid(PlayerEntity player) {
-        return machine == null || !machine.isRemoved() && player.distanceToSqr(new Vec3d(machine.getBlockPos()).add(0.5, 0.5, 0.5)) <= 64.0;
+    public boolean stillValid(Player player) {
+        return machine == null || !machine.isRemoved() && player.distanceToSqr(new Vec3(machine.getBlockPos()).add(0.5, 0.5, 0.5)) <= 64.0;
     }
 
     @Override
-    public ItemStack quickMoveStack(PlayerEntity player, int index) {
+    public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;
@@ -100,7 +100,7 @@ public class MachineMenu extends Container {
     }
 
     /** Reads straight from the machine. The client never writes to it. */
-    static class Progress implements IIntArray {
+    static class Progress implements ContainerData {
         private final IntSupplier done;
         private final IntSupplier needed;
         private final Supplier<Item> material;

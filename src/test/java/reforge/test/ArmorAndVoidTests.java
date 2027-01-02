@@ -13,32 +13,32 @@ import java.io.File;
 import java.lang.reflect.Field;
 import io.netty.util.AttributeKey;
 import net.minecraftforge.fml.network.FMLNetworkConstants;
-import net.minecraft.server.management.PlayerProfileCache;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.network.PacketDirection;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.server.players.GameProfileCache;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.management.PlayerInteractionManager;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.DamageSource;
-import net.minecraft.potion.EffectInstance;
-import net.minecraft.potion.Effects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.inventory.EquipmentSlotType;
-import net.minecraft.entity.passive.PigEntity;
-import net.minecraft.entity.item.ItemEntity;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.world.GameType;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.server.level.ServerPlayerGameMode;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
@@ -51,7 +51,7 @@ import reforge.PetBlackHole;
 import reforge.Reforge;
 
 public class ArmorAndVoidTests {
-    private static ServerPlayerEntity survivor(TestHelper helper) {
+    private static ServerPlayer survivor(TestHelper helper) {
         // Fake players shrug off all damage, which would hide whether the armor works.
         StandIn player = new StandIn(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester")) {
             @Override
@@ -60,7 +60,7 @@ public class ArmorAndVoidTests {
             }
         };
         player.gameMode.setGameModeForPlayer(GameType.SURVIVAL);
-        Vec3d position = helper.absoluteVec(new Vec3d(8.5, 9.0, 8.5));
+        Vec3 position = helper.absoluteVec(new Vec3(8.5, 9.0, 8.5));
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         return player;
     }
@@ -68,14 +68,14 @@ public class ArmorAndVoidTests {
     /** As if loaded from a saved world. */
     private static GapingVoid voidOf(TestHelper helper, UUID owner) {
         GapingVoid gapingVoid = new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel());
-        CompoundNBT saved = new CompoundNBT();
+        CompoundTag saved = new CompoundTag();
         saved.putUUID("Owner", owner);
         gapingVoid.load(saved);
         return gapingVoid;
     }
 
     private static void runWholeVoid(TestHelper helper, GapingVoid gapingVoid) {
-        TestHelper.move(gapingVoid, helper.absoluteVec(new Vec3d(8.5, 8.5, 8.5)));
+        TestHelper.move(gapingVoid, helper.absoluteVec(new Vec3(8.5, 8.5, 8.5)));
         for (int tick = 0; tick <= GapingVoid.LIFETIME; tick++) {
             gapingVoid.tick();
         }
@@ -90,10 +90,10 @@ public class ArmorAndVoidTests {
         for (BlockPos pos : BlockPos.betweenClosed(7, 7, 7, 9, 7, 9)) {
             helper.setBlock(pos, Blocks.DIRT);
         }
-        ServerPlayerEntity player = joinedPlayer(helper);
+        ServerPlayer player = joinedPlayer(helper);
         wearEverything(player);
         UUID owner = player.getUUID();
-        Check.that(voidOf(helper, owner).saveWithoutId(new CompoundNBT()).getUUID("Owner").equals(owner), "owner was forgotten");
+        Check.that(voidOf(helper, owner).saveWithoutId(new CompoundTag()).getUUID("Owner").equals(owner), "owner was forgotten");
         AtomicInteger refusals = new AtomicInteger();
         Consumer<BlockEvent.BreakEvent> landClaim = event -> {
             if (event.getPlayer().getUUID().equals(owner)) {
@@ -117,24 +117,24 @@ public class ArmorAndVoidTests {
         helper.succeed();
     }
 
-    private static ServerPlayerEntity joinedPlayer(TestHelper helper) {
+    private static ServerPlayer joinedPlayer(TestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        ServerPlayerEntity player = new ServerPlayerEntity(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"), new PlayerInteractionManager(helper.getLevel()));
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "joined"), new ServerPlayerGameMode(helper.getLevel()));
         // Minecraft's own mock player has no channel, which Forge needs.
-        NetworkManager connection = new NetworkManager(PacketDirection.SERVERBOUND);
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
         EmbeddedChannel channel = new EmbeddedChannel(connection);
         // What the handshake would have left behind.
         channel.attr(AttributeKey.<String>valueOf("fml:netversion")).set(FMLNetworkConstants.NETVERSION);
         server.getPlayerList().placeNewPlayer(connection, player);
         player.gameMode.setGameModeForPlayer(GameType.SURVIVAL);
-        Vec3d position = helper.absoluteVec(new Vec3d(8.5, 9.0, 8.5));
+        Vec3 position = helper.absoluteVec(new Vec3(8.5, 9.0, 8.5));
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         return player;
     }
 
-    private static float healthLostTo(TestHelper helper, UUID owner, ServerPlayerEntity victim) {
+    private static float healthLostTo(TestHelper helper, UUID owner, ServerPlayer victim) {
         GapingVoid gapingVoid = new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel());
-        CompoundNBT saved = new CompoundNBT();
+        CompoundTag saved = new CompoundTag();
         saved.putUUID("Owner", owner);
         saved.putInt("Age", 100);
         gapingVoid.load(saved);
@@ -147,8 +147,8 @@ public class ArmorAndVoidTests {
     @GameTest(timeoutTicks = 200)
     public static void voidFollowsPvpSetting(TestHelper helper) {
         // Fake players can never fight, so this needs two that really joined.
-        ServerPlayerEntity owner = joinedPlayer(helper);
-        ServerPlayerEntity other = joinedPlayer(helper);
+        ServerPlayer owner = joinedPlayer(helper);
+        ServerPlayer other = joinedPlayer(helper);
         // Players can't be hurt for their first 60 ticks.
         helper.runAfterDelay(80, () -> {
             MinecraftServer server = helper.getLevel().getServer();
@@ -180,8 +180,8 @@ public class ArmorAndVoidTests {
         for (String name : Arrays.asList("crystal_matrix", "dire_crafting", "dire_uncrafting", "collector", "neutronium", "singularity", "catalyst", "infinity", "creative_kill")) {
             Check.that(server.getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, name)) != null, name + " did not load");
         }
-        ServerPlayerEntity killer = joinedPlayer(helper);
-        ServerPlayerEntity god = joinedPlayer(helper);
+        ServerPlayer killer = joinedPlayer(helper);
+        ServerPlayer god = joinedPlayer(helper);
         god.gameMode.setGameModeForPlayer(GameType.CREATIVE);
         BlockPos table = new BlockPos(8, 8, 8);
         helper.setBlock(table, Reforge.EXTREME_CRAFTING_TABLE.get());
@@ -189,7 +189,7 @@ public class ArmorAndVoidTests {
         boolean spared;
         boolean killed;
         try {
-            killer.setItemInHand(Hand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
+            killer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
             server.setPvpAllowed(false);
             killer.attack(god);
             spared = god.isAlive();
@@ -212,41 +212,41 @@ public class ArmorAndVoidTests {
 
     @GameTest
     public static void helmetGivesNightVisionOnlyWhileWorn(TestHelper helper) {
-        ServerPlayerEntity player = survivor(helper);
+        ServerPlayer player = survivor(helper);
         ItemStack helmet = new ItemStack(Reforge.INFINITY_HELMET.get());
-        player.setItemSlot(EquipmentSlotType.HEAD, helmet);
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
         helmet.onArmorTick(helper.getLevel(), player);
-        EffectInstance given = player.getEffect(Effects.NIGHT_VISION);
+        MobEffectInstance given = player.getEffect(MobEffects.NIGHT_VISION);
         Check.that(given != null && given.getDuration() > 200 && !given.isVisible(), "no steady night vision");
         for (int tick = 0; tick < 1000; tick++) {
             given.tick(player, () -> { });
             helmet.onArmorTick(helper.getLevel(), player);
-            given = player.getEffect(Effects.NIGHT_VISION);
+            given = player.getEffect(MobEffects.NIGHT_VISION);
             Check.that(!(given.getDuration() <= 200), "night vision flickers");
         }
-        player.setItemSlot(EquipmentSlotType.HEAD, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
-        Check.that(!(player.hasEffect(Effects.NIGHT_VISION)), "night vision stayed without the helmet");
+        Check.that(!(player.hasEffect(MobEffects.NIGHT_VISION)), "night vision stayed without the helmet");
 
-        player.addEffect(new EffectInstance(Effects.NIGHT_VISION, 3600));
-        player.setItemSlot(EquipmentSlotType.HEAD, helmet);
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 3600));
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
         helmet.onArmorTick(helper.getLevel(), player);
-        player.setItemSlot(EquipmentSlotType.HEAD, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
-        Check.that(player.hasEffect(Effects.NIGHT_VISION), "the helmet took a potion's effect away");
+        Check.that(player.hasEffect(MobEffects.NIGHT_VISION), "the helmet took a potion's effect away");
         helper.succeed();
     }
 
-    private static PetBlackHole letOut(TestHelper helper, ServerPlayerEntity owner) {
-        owner.setItemInHand(Hand.MAIN_HAND, new ItemStack(Reforge.PET_BLACK_HOLE.get()));
-        owner.getMainHandItem().use(helper.getLevel(), owner, Hand.MAIN_HAND);
+    private static PetBlackHole letOut(TestHelper helper, ServerPlayer owner) {
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.PET_BLACK_HOLE.get()));
+        owner.getMainHandItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
         Check.that(owner.getMainHandItem().isEmpty(), "the item was not used up");
         return helper.getLevel().getEntitiesOfClass(PetBlackHole.class, owner.getBoundingBox().inflate(6.0), PetBlackHole::isAlive).get(0);
     }
 
     @GameTest
     public static void petEatsOnlyWhatItsOwnerThrows(TestHelper helper) {
-        ServerPlayerEntity owner = survivor(helper);
+        ServerPlayer owner = survivor(helper);
         helper.getLevel().addNewPlayer(owner);
         PetBlackHole pet = letOut(helper, owner);
         ItemEntity loot = helper.spawnItem(Items.DIAMOND, 8.5F, 9.0F, 8.5F);
@@ -268,13 +268,13 @@ public class ArmorAndVoidTests {
 
     @GameTest
     public static void petGrowsPaysCalmsAndKeepsItsSize(TestHelper helper) {
-        ServerPlayerEntity owner = survivor(helper);
+        ServerPlayer owner = survivor(helper);
         PetBlackHole pet = letOut(helper, owner);
         float smallest = pet.diameter(1.0F);
         for (int meal = 0; meal < 4; meal++) {
             pet.feed(256);
             for (int pat = 0; pat < 4; pat++) {
-                pet.interact(owner, Hand.MAIN_HAND);
+                pet.interact(owner, InteractionHand.MAIN_HAND);
             }
         }
         Check.that(pet.diameter(1.0F) > smallest * 5.0F && pet.getBbWidth() == pet.diameter(1.0F), "it did not grow");
@@ -284,21 +284,21 @@ public class ArmorAndVoidTests {
 
         pet.feed(PetBlackHole.FULL + 1);
         Check.that(pet.isCollapsing(), "overfeeding did nothing");
-        ServerPlayerEntity stranger = survivor(helper);
+        ServerPlayer stranger = survivor(helper);
         for (int pat = 0; pat < 10; pat++) {
-            pet.interact(stranger, Hand.MAIN_HAND);
+            pet.interact(stranger, InteractionHand.MAIN_HAND);
         }
         Check.that(pet.isCollapsing(), "a stranger could touch it");
         for (int pat = 0; pat < 5; pat++) {
-            pet.interact(owner, Hand.MAIN_HAND);
+            pet.interact(owner, InteractionHand.MAIN_HAND);
         }
         Check.that(!(pet.isCollapsing()), "petting did not calm it");
 
         int mass = pet.mass();
         owner.setShiftKeyDown(true);
-        pet.interact(owner, Hand.MAIN_HAND);
+        pet.interact(owner, InteractionHand.MAIN_HAND);
         Check.that(pet.removed && owner.getMainHandItem().getItem() == Reforge.PET_BLACK_HOLE.get(), "could not pick it up");
-        owner.getMainHandItem().use(helper.getLevel(), owner, Hand.MAIN_HAND);
+        owner.getMainHandItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
         PetBlackHole again = helper.getLevel().getEntitiesOfClass(PetBlackHole.class, owner.getBoundingBox().inflate(6.0), PetBlackHole::isAlive).get(0);
         Check.that(again.mass() == mass, "it lost its size");
         again.remove();
@@ -307,12 +307,12 @@ public class ArmorAndVoidTests {
 
     @GameTest(timeoutTicks = 300)
     public static void ignoredPetCollapses(TestHelper helper) {
-        ServerPlayerEntity owner = survivor(helper);
+        ServerPlayer owner = survivor(helper);
         wearEverything(owner);
         helper.getLevel().addNewPlayer(owner);
         PetBlackHole pet = letOut(helper, owner);
         pet.feed(PetBlackHole.FULL + 1);
-        AxisAlignedBB area = owner.getBoundingBox().inflate(12.0);
+        AABB area = owner.getBoundingBox().inflate(12.0);
         helper.runAfterDelay(PetBlackHole.COLLAPSE_TICKS + 10, () -> {
             List<GapingVoid> voids = helper.getLevel().getEntitiesOfClass(GapingVoid.class, area, GapingVoid::isAlive);
             helper.getLevel().removePlayerImmediately(owner);
@@ -322,7 +322,7 @@ public class ArmorAndVoidTests {
         });
     }
 
-    private static void wearEverything(ServerPlayerEntity player) {
+    private static void wearEverything(ServerPlayer player) {
         for (RegistryObject<Item> piece : Arrays.asList(Reforge.INFINITY_HELMET, Reforge.INFINITY_BREASTPLATE, Reforge.INFINITY_LEGGINGS, Reforge.INFINITY_BOOTS)) {
             player.setItemSlot(((ArmorItem) piece.get()).getSlot(), new ItemStack(piece.get()));
         }
@@ -330,31 +330,31 @@ public class ArmorAndVoidTests {
 
     @GameTest
     public static void fullSetStopsEverythingButTheSword(TestHelper helper) {
-        ServerPlayerEntity player = survivor(helper);
+        ServerPlayer player = survivor(helper);
         wearEverything(player);
         Check.that(!(player.hurt(DamageSource.OUT_OF_WORLD, 1000.0F)), "the void hurt a full set");
-        player.setItemSlot(EquipmentSlotType.FEET, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
         Check.that(!(InfinityArmorItem.hasFullSet(player)), "three pieces count as a full set");
         helper.succeed();
     }
 
     @GameTest
     public static void piecesFeedCleanseAndGrantFlight(TestHelper helper) {
-        ServerPlayerEntity player = survivor(helper);
+        ServerPlayer player = survivor(helper);
         wearEverything(player);
         player.getFoodData().setFoodLevel(1);
         player.setAirSupply(1);
         player.setSecondsOnFire(10);
-        player.addEffect(new EffectInstance(Effects.WITHER, 200));
-        player.addEffect(new EffectInstance(Effects.REGENERATION, 200));
+        player.addEffect(new MobEffectInstance(MobEffects.WITHER, 200));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200));
         for (ItemStack piece : player.getArmorSlots()) {
             piece.onArmorTick(helper.getLevel(), player);
         }
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
         Check.that(player.getFoodData().getFoodLevel() == 20 && player.getAirSupply() == player.getMaxAirSupply(), "helmet did not feed");
-        Check.that(!player.isOnFire() && !player.hasEffect(Effects.WITHER) && player.hasEffect(Effects.REGENERATION), "wrong effects removed");
+        Check.that(!player.isOnFire() && !player.hasEffect(MobEffects.WITHER) && player.hasEffect(MobEffects.REGENERATION), "wrong effects removed");
         Check.that(player.abilities.mayfly, "no flight");
-        player.setItemSlot(EquipmentSlotType.CHEST, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         InfinityArmorItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
         Check.that(!(player.abilities.mayfly), "flight stayed after taking the breastplate off");
         helper.succeed();
@@ -366,14 +366,14 @@ public class ArmorAndVoidTests {
             helper.setBlock(pos, Blocks.DIRT);
         }
         helper.setBlock(8, 7, 7, Blocks.OBSIDIAN);
-        PigEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(9, 8, 8));
-        ServerPlayerEntity player = joinedPlayer(helper);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(9, 8, 8));
+        ServerPlayer player = joinedPlayer(helper);
         wearEverything(player);
         player.xRot = 90.0F;
-        player.setItemInHand(Hand.MAIN_HAND, new ItemStack(Reforge.ENDEST_PEARL.get(), 2));
-        player.getMainHandItem().use(helper.getLevel(), player, Hand.MAIN_HAND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.ENDEST_PEARL.get(), 2));
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         Check.that(player.getMainHandItem().getCount() == 1, "pearl was not used up");
-        AxisAlignedBB area = new AxisAlignedBB(helper.absolutePos(new BlockPos(8, 8, 8))).inflate(12.0);
+        AABB area = new AABB(helper.absolutePos(new BlockPos(8, 8, 8))).inflate(12.0);
         helper.runAfterDelay(100, () -> {
             Check.that(helper.getLevel().getEntitiesOfClass(GapingVoid.class, area, GapingVoid::isAlive).size() == 1, "no void opened");
             helper.assertBlockNotPresent(Blocks.DIRT, 8, 7, 8);

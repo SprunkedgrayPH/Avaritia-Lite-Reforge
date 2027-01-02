@@ -3,14 +3,14 @@ package reforge;
 import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.Optional;
 
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.util.IIntArray;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /** Swallows one kind of block until it has enough to make a singularity. */
 public class CompressorBlockEntity extends MachineBlockEntity {
@@ -22,8 +22,8 @@ public class CompressorBlockEntity extends MachineBlockEntity {
         super(Reforge.COMPRESSOR_ENTITY.get(), 2);
     }
 
-    static Optional<CompressorRecipe> findRecipe(World level, ItemStack stack) {
-        return level.getRecipeManager().getRecipeFor(Reforge.COMPRESSING.get(), new Inventory(stack), level);
+    static Optional<CompressorRecipe> findRecipe(Level level, ItemStack stack) {
+        return level.getRecipeManager().getRecipeFor(Reforge.COMPRESSING.get(), new SimpleContainer(stack), level);
     }
 
     @Override
@@ -54,7 +54,7 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected IIntArray progress() {
+    protected ContainerData progress() {
         return new MachineMenu.Progress(() -> amount, () -> material.isEmpty() ? 0 : findRecipe(level, material).map(CompressorRecipe::count).orElse(0), () -> material.getItem());
     }
 
@@ -68,20 +68,20 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    public Container createMenu(int id, PlayerInventory inventory, PlayerEntity player) {
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return new MachineMenu(Reforge.COMPRESSOR_MENU.get(), id, inventory, this);
     }
 
     @Override
-    public CompoundNBT save(CompoundNBT tag) {
+    public CompoundTag save(CompoundTag tag) {
         super.save(tag);
-        tag.put("Material", material.save(new CompoundNBT()));
+        tag.put("Material", material.save(new CompoundTag()));
         tag.putInt("Amount", amount);
         return tag;
     }
 
     @Override
-    public void load(CompoundNBT tag) {
+    public void load(CompoundTag tag) {
         super.load(tag);
         material = ItemStack.of(tag.getCompound("Material"));
         amount = material.isEmpty() ? 0 : tag.getInt("Amount");

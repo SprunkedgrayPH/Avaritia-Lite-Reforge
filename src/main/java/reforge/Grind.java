@@ -2,8 +2,8 @@ package reforge;
 
 import com.google.gson.JsonObject;
 
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.JSONUtils;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.GsonHelper;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.crafting.conditions.ICondition;
 import net.minecraftforge.common.crafting.conditions.IConditionSerializer;
@@ -63,7 +63,7 @@ public enum Grind {
 
             @Override
             public Condition read(JsonObject json) {
-                return new Condition(Grind.valueOf(JSONUtils.getAsString(json, "mode")));
+                return new Condition(Grind.valueOf(GsonHelper.getAsString(json, "mode")));
             }
 
             @Override

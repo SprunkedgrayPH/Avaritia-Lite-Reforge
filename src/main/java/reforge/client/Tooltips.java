@@ -1,14 +1,14 @@
 package reforge.client;
 
-import net.minecraft.util.text.StringTextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 import java.util.List;
 
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.util.Util;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.item.ItemStack;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -19,43 +19,43 @@ import reforge.Reforge;
 /** Adds the one-line descriptions, and the sword's moving rainbow damage and the boots' speed. */
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
 public class Tooltips {
-    private static final TextFormatting[] RAINBOW = {TextFormatting.RED, TextFormatting.GOLD, TextFormatting.YELLOW, TextFormatting.GREEN,
-            TextFormatting.AQUA, TextFormatting.BLUE, TextFormatting.LIGHT_PURPLE};
+    private static final ChatFormatting[] RAINBOW = {ChatFormatting.RED, ChatFormatting.GOLD, ChatFormatting.YELLOW, ChatFormatting.GREEN,
+            ChatFormatting.AQUA, ChatFormatting.BLUE, ChatFormatting.LIGHT_PURPLE};
     private static final int MILLIS_PER_STEP = 80;
-    private static final TextFormatting[] SANIC = {TextFormatting.BLUE, TextFormatting.BLUE, TextFormatting.BLUE, TextFormatting.BLUE, TextFormatting.WHITE,
-            TextFormatting.BLUE, TextFormatting.WHITE, TextFormatting.WHITE, TextFormatting.BLUE, TextFormatting.WHITE, TextFormatting.WHITE, TextFormatting.BLUE,
-            TextFormatting.RED, TextFormatting.WHITE, TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY,
-            TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY,
-            TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY, TextFormatting.GRAY};
+    private static final ChatFormatting[] SANIC = {ChatFormatting.BLUE, ChatFormatting.BLUE, ChatFormatting.BLUE, ChatFormatting.BLUE, ChatFormatting.WHITE,
+            ChatFormatting.BLUE, ChatFormatting.WHITE, ChatFormatting.WHITE, ChatFormatting.BLUE, ChatFormatting.WHITE, ChatFormatting.WHITE, ChatFormatting.BLUE,
+            ChatFormatting.RED, ChatFormatting.WHITE, ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY,
+            ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY,
+            ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY, ChatFormatting.GRAY};
     private static final int SANIC_MILLIS_PER_STEP = 50;
 
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-        List<ITextComponent> lines = event.getToolTip();
+        List<Component> lines = event.getToolTip();
         String description = stack.getDescriptionId() + ".tooltip";
         if (description.contains(Reforge.MOD_ID) && I18n.exists(description)) {
-            lines.add(1, new TranslationTextComponent(description).withStyle(TextFormatting.DARK_GRAY, TextFormatting.ITALIC));
+            lines.add(1, new TranslatableComponent(description).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         }
         if (stack.getItem() instanceof InfinitySwordItem) {
             String damage = I18n.get("attribute.name.generic.attackDamage");
             lines.replaceAll(line -> line.getString().contains(damage)
-                    ? new StringTextComponent(" +").withStyle(TextFormatting.BLUE).append(moving(I18n.get("tip.avaritia.infinity"), RAINBOW, MILLIS_PER_STEP)).append(" " + damage)
+                    ? new TextComponent(" +").withStyle(ChatFormatting.BLUE).append(moving(I18n.get("tip.avaritia.infinity"), RAINBOW, MILLIS_PER_STEP)).append(" " + damage)
                     : line);
         }
         if (stack.getItem() == Reforge.INFINITY_BOOTS.get()) {
-            lines.add(new StringTextComponent(""));
-            lines.add(new StringTextComponent("+").withStyle(TextFormatting.BLUE)
-                    .append(moving("SANIC", SANIC, SANIC_MILLIS_PER_STEP).withStyle(TextFormatting.ITALIC))
-                    .append(new TranslationTextComponent("tip.avaritia.speed")));
+            lines.add(new TextComponent(""));
+            lines.add(new TextComponent("+").withStyle(ChatFormatting.BLUE)
+                    .append(moving("SANIC", SANIC, SANIC_MILLIS_PER_STEP).withStyle(ChatFormatting.ITALIC))
+                    .append(new TranslatableComponent("tip.avaritia.speed")));
         }
     }
 
-    private static ITextComponent moving(String text, TextFormatting[] colors, int millisPerStep) {
+    private static Component moving(String text, ChatFormatting[] colors, int millisPerStep) {
         int offset = (int) (Util.getMillis() / millisPerStep % colors.length);
-        ITextComponent result = new StringTextComponent("");
+        Component result = new TextComponent("");
         for (int index = 0; index < text.length(); index++) {
-            result.append(new StringTextComponent(text.substring(index, index + 1)).withStyle(colors[(index + colors.length - offset) % colors.length]));
+            result.append(new TextComponent(text.substring(index, index + 1)).withStyle(colors[(index + colors.length - offset) % colors.length]));
         }
         return result;
     }

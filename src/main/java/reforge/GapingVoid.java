@@ -1,29 +1,29 @@
 package reforge;
 
-import net.minecraft.world.Explosion;
+import net.minecraft.world.level.Explosion;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.network.IPacket;
-import net.minecraft.network.datasync.DataParameter;
-import net.minecraft.network.datasync.DataSerializers;
-import net.minecraft.network.datasync.EntityDataManager;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.DamageSource;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.world.ExplosionEvent;
@@ -39,7 +39,7 @@ public class GapingVoid extends Entity implements BlackHole {
     private static final double MAX_DIAMETER = 10.0;
     private static final double PULL_RANGE = 20.0;
     private static final float TOUGHEST_BLOCK = 10.0F;
-    private static final DataParameter<Integer> AGE = EntityDataManager.defineId(GapingVoid.class, DataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(GapingVoid.class, EntityDataSerializers.INT);
 
     /** The one that is exploding right now. In this version an explosion doesn't tell what caused it. */
     @Nullable private static GapingVoid exploding;
@@ -47,17 +47,17 @@ public class GapingVoid extends Entity implements BlackHole {
     /** Whoever caused it. It may only break and hurt what they may; while they are offline, it breaks nothing. */
     @Nullable private UUID owner;
 
-    public GapingVoid(EntityType<? extends GapingVoid> type, World level) {
+    public GapingVoid(EntityType<? extends GapingVoid> type, Level level) {
         super(type, level);
         noPhysics = true;
     }
 
-    public static void open(World level, Vec3d position, @Nullable Entity owner) {
+    public static void open(Level level, Vec3 position, @Nullable Entity owner) {
         GapingVoid gapingVoid = new GapingVoid(Reforge.GAPING_VOID.get(), level);
         gapingVoid.setPos(position.x, position.y, position.z);
         gapingVoid.owner = owner == null ? null : owner.getUUID();
         level.addFreshEntity(gapingVoid);
-        level.playSound(null, position.x, position.y, position.z, Reforge.GAPING_VOID_SOUND.get(), SoundCategory.HOSTILE, 8.0F, 1.0F);
+        level.playSound(null, position.x, position.y, position.z, Reforge.GAPING_VOID_SOUND.get(), SoundSource.HOSTILE, 8.0F, 1.0F);
     }
 
     @Override
@@ -71,13 +71,13 @@ public class GapingVoid extends Entity implements BlackHole {
         int age = entityData.get(AGE);
         double radius = diameterAt(age) / 2.0;
         pull(radius);
-        if (level instanceof ServerWorld) {
-            ServerWorld serverLevel = (ServerWorld) level;
+        if (level instanceof ServerLevel) {
+            ServerLevel serverLevel = (ServerLevel) level;
             if (age >= LIFETIME) {
                 remove();
                 exploding = this;
                 serverLevel.explode(this, DamageSource.explosion(ownerPlayer(serverLevel)), getX(), getY(), getZ(), 6.0F, true,
-                        ForgeEventFactory.getMobGriefingEvent(serverLevel, this) ? Explosion.Mode.DESTROY : Explosion.Mode.NONE);
+                        ForgeEventFactory.getMobGriefingEvent(serverLevel, this) ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.NONE);
                 exploding = null;
                 return;
             }
@@ -88,8 +88,8 @@ public class GapingVoid extends Entity implements BlackHole {
             }
         } else {
             for (int count = 0; count < 50; count++) {
-                Vec3d direction = new Vec3d(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
-                Vec3d start = position().add(direction.scale(Math.max(0.0, radius - 0.2)));
+                Vec3 direction = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
+                Vec3 start = position().add(direction.scale(Math.max(0.0, radius - 0.2)));
                 level.addParticle(ParticleTypes.PORTAL, true, start.x, start.y, start.z, direction.x * 4.5, direction.y * 4.5, direction.z * 4.5);
             }
         }
@@ -97,10 +97,10 @@ public class GapingVoid extends Entity implements BlackHole {
 
     /** Runs on both sides, because a player's own game decides how they move. */
     private void pull(double radius) {
-        for (Entity entity : level.getEntities(this, new AxisAlignedBB(position(), position()).inflate(PULL_RANGE))) {
-            Vec3d toCenter = position().subtract(entity.position());
+        for (Entity entity : level.getEntities(this, new AABB(position(), position()).inflate(PULL_RANGE))) {
+            Vec3 toCenter = position().subtract(entity.position());
             double distance = toCenter.length();
-            if (distance > PULL_RANGE || distance < 0.01 || entity.isSpectator() || entity instanceof PlayerEntity && ((PlayerEntity) entity).abilities.flying && ((PlayerEntity) entity).isCreative()) {
+            if (distance > PULL_RANGE || distance < 0.01 || entity.isSpectator() || entity instanceof Player && ((Player) entity).abilities.flying && ((Player) entity).isCreative()) {
                 continue;
             }
             double closeness = 1.0 - distance / PULL_RANGE;
@@ -110,47 +110,47 @@ public class GapingVoid extends Entity implements BlackHole {
 
     /** The owner, or nobody while they are offline. */
     @Nullable
-    private ServerPlayerEntity ownerPlayer(ServerWorld level) {
+    private ServerPlayer ownerPlayer(ServerLevel level) {
         return owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
     }
 
     /** Asks land-claim mods too. */
-    private boolean mayBreak(ServerWorld level, BlockPos pos) {
-        ServerPlayerEntity player = ownerPlayer(level);
+    private boolean mayBreak(ServerLevel level, BlockPos pos) {
+        ServerPlayer player = ownerPlayer(level);
         return player != null && level.mayInteract(player, pos)
                 && ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos) != -1;
     }
 
     /** Follows the server's PvP setting and teams. The owner is never safe from their own black hole. */
-    private boolean mayHurt(ServerWorld level, Entity victim) {
-        if (!(victim instanceof PlayerEntity) || ((PlayerEntity) victim).getUUID().equals(owner)) {
+    private boolean mayHurt(ServerLevel level, Entity victim) {
+        if (!(victim instanceof Player) || ((Player) victim).getUUID().equals(owner)) {
             return true;
         }
-        PlayerEntity player = (PlayerEntity) victim;
-        ServerPlayerEntity attacker = ownerPlayer(level);
+        Player player = (Player) victim;
+        ServerPlayer attacker = ownerPlayer(level);
         return attacker != null && attacker.canHarmPlayer(player);
     }
 
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
-        if (exploding != null && event.getWorld() instanceof ServerWorld) {
-            ServerWorld level = (ServerWorld) event.getWorld();
+        if (exploding != null && event.getWorld() instanceof ServerLevel) {
+            ServerLevel level = (ServerLevel) event.getWorld();
             GapingVoid gapingVoid = exploding;
             event.getAffectedBlocks().removeIf(pos -> !gapingVoid.mayBreak(level, pos));
             event.getAffectedEntities().removeIf(entity -> !gapingVoid.mayHurt(level, entity));
         }
     }
 
-    private void bite(ServerWorld level, double range) {
+    private void bite(ServerLevel level, double range) {
         DamageSource source = DamageSource.indirectMagic(this, ownerPlayer(level));
-        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AxisAlignedBB(position(), position()).inflate(range))) {
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(range))) {
             if (victim.distanceTo(this) <= range && mayHurt(level, victim)) {
                 victim.hurt(source, 3.0F);
             }
         }
     }
 
-    private void eatBlocks(ServerWorld level, double range) {
+    private void eatBlocks(ServerLevel level, double range) {
         if (!ForgeEventFactory.getMobGriefingEvent(level, this)) {
             return;
         }
@@ -196,13 +196,13 @@ public class GapingVoid extends Entity implements BlackHole {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundNBT tag) {
+    protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(AGE, tag.getInt("Age"));
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundNBT tag) {
+    protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("Age", entityData.get(AGE));
         if (owner != null) {
             tag.putUUID("Owner", owner);
@@ -210,7 +210,7 @@ public class GapingVoid extends Entity implements BlackHole {
     }
 
     @Override
-    public IPacket<?> getAddEntityPacket() {
+    public Packet<?> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
     }
 }

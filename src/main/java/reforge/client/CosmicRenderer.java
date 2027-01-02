@@ -5,23 +5,23 @@ import com.google.common.collect.ImmutableSet;
 import java.util.Map;
 import java.util.Set;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.vertex.IVertexBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.tileentity.ItemStackTileEntityRenderer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Atlases;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.model.IBakedModel;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
 import java.util.Random;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.container.PlayerContainer;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
@@ -31,7 +31,7 @@ import reforge.Reforge;
  * Draws an item in layers: a halo behind some when they are in a slot, then the normal picture ("name_base"), then for
  * cosmic items the starfield wherever the mask ("name_mask") is white.
  */
-public class CosmicRenderer extends ItemStackTileEntityRenderer {
+public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
     /** Size is in pixels past each edge of the slot. A pulsing item also has a jittering ghost of itself behind it. */
     static class Halo {
         final String texture;
@@ -83,7 +83,7 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
     }
 
     @Override
-    public void renderByItem(ItemStack stack, MatrixStack pose, IRenderTypeBuffer buffers, int light, int overlay) {
+    public void renderByItem(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         String name = ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
         boolean isSingularity = name.endsWith("_singularity");
         float opacity = 1.0F;
@@ -105,10 +105,10 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
                 drawSprite(name, 0x99FFFFFF, growth, 0.3F, pose, buffers);
             }
         }
-        drawModel(modelName + "_base", Atlases.cutoutBlockSheet(), stack, pose, buffers, light, overlay);
+        drawModel(modelName + "_base", Sheets.cutoutBlockSheet(), stack, pose, buffers, light, overlay);
         if (COSMIC_MODELS.contains(modelName) && CosmicShader.isWorking()) {
             CosmicShader.prepare(inGui, opacity);
-            drawModel(modelName + "_mask", CosmicRenderType.COSMIC.apply(PlayerContainer.BLOCK_ATLAS), stack, pose, buffers, light, overlay);
+            drawModel(modelName + "_mask", CosmicRenderType.COSMIC.apply(InventoryMenu.BLOCK_ATLAS), stack, pose, buffers, light, overlay);
         }
     }
 
@@ -116,7 +116,7 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
     private static String pullSuffix(ItemStack bow) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null) {
-            for (PlayerEntity player : minecraft.level.players()) {
+            for (Player player : minecraft.level.players()) {
                 if (player.isUsingItem() && player.getUseItem() == bow) {
                     int pulledTicks = InfinityBowItem.DRAW_TICKS - player.getUseItemRemainingTicks();
                     return "_pulling_" + Math.min(2, pulledTicks * 3 / InfinityBowItem.DRAW_TICKS);
@@ -126,20 +126,20 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
         return "";
     }
 
-    private static void drawModel(String name, RenderType type, ItemStack stack, MatrixStack pose, IRenderTypeBuffer buffers, int light, int overlay) {
+    private static void drawModel(String name, RenderType type, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
-        IBakedModel model = minecraft.getModelManager().getModel(model(name));
-        IVertexBuilder consumer = buffers.getBuffer(type);
+        BakedModel model = minecraft.getModelManager().getModel(model(name));
+        VertexConsumer consumer = buffers.getBuffer(type);
         // No side and no block state: that is how the game asks for an item's picture.
         minecraft.getItemRenderer().renderQuadList(pose, consumer, model.getQuads(null, null, RANDOM), stack, light, overlay);
         finish(buffers, type);
     }
 
     /** Draws a flat item texture over the slot, growing it by the given share of the slot on every side. */
-    private static void drawSprite(String texture, int argb, float growth, float depth, MatrixStack pose, IRenderTypeBuffer buffers) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(PlayerContainer.BLOCK_ATLAS).apply(model(texture));
-        RenderType type = CosmicRenderType.BRIGHT.apply(PlayerContainer.BLOCK_ATLAS);
-        IVertexBuilder consumer = buffers.getBuffer(type);
+    private static void drawSprite(String texture, int argb, float growth, float depth, PoseStack pose, MultiBufferSource buffers) {
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(model(texture));
+        RenderType type = CosmicRenderType.BRIGHT.apply(InventoryMenu.BLOCK_ATLAS);
+        VertexConsumer consumer = buffers.getBuffer(type);
         float low = -growth;
         float high = 1.0F + growth;
         corner(consumer, pose, low, low, depth, argb, sprite.getU0(), sprite.getV1());
@@ -149,19 +149,19 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
         finish(buffers, type);
     }
 
-    static void corner(IVertexBuilder consumer, MatrixStack pose, float x, float y, float z, int argb, float u, float v) {
+    static void corner(VertexConsumer consumer, PoseStack pose, float x, float y, float z, int argb, float u, float v) {
         tint(consumer.vertex(pose.last().pose(), x, y, z), argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
                 .uv2(FULL_BRIGHT).normal(pose.last().normal(), 0.0F, 0.0F, 1.0F).endVertex();
     }
 
-    static IVertexBuilder tint(IVertexBuilder vertex, int argb) {
+    static VertexConsumer tint(VertexConsumer vertex, int argb) {
         return vertex.color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24);
     }
 
     /** Each layer has to be on screen before the next one draws over it. */
-    static void finish(IRenderTypeBuffer buffers, RenderType type) {
-        if (buffers instanceof IRenderTypeBuffer.Impl) {
-            IRenderTypeBuffer.Impl source = (IRenderTypeBuffer.Impl) buffers;
+    static void finish(MultiBufferSource buffers, RenderType type) {
+        if (buffers instanceof MultiBufferSource.BufferSource) {
+            MultiBufferSource.BufferSource source = (MultiBufferSource.BufferSource) buffers;
             source.endBatch(type);
         }
     }

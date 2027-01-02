@@ -5,9 +5,9 @@ import java.nio.charset.StandardCharsets;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.resources.IResource;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.lwjgl.opengl.GL11;
@@ -51,7 +51,7 @@ final class CosmicShader {
 
     private static int compile(int type, String file) throws IOException {
         String source;
-        try (IResource resource = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation(Reforge.MOD_ID, "shaders/" + file))) {
+        try (Resource resource = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation(Reforge.MOD_ID, "shaders/" + file))) {
             source = IOUtils.toString(resource.getInputStream(), StandardCharsets.UTF_8);
         }
         int shader = GL20.glCreateShader(type);
@@ -84,7 +84,7 @@ final class CosmicShader {
         GL20.glUniform1i(GL20.glGetUniformLocation(program, "light"), LIGHT_UNIT);
         GL20.glUniform1i(GL20.glGetUniformLocation(program, "stars"), STARS_UNIT);
         // In the world the stars stay put while the player turns, as if the item were a window into space.
-        PlayerEntity player = Minecraft.getInstance().player;
+        Player player = Minecraft.getInstance().player;
         boolean inWorld = !inGui && player != null;
         set("yaw", inWorld ? (float) Math.toRadians(player.yRot) : 0.0F);
         set("pitch", inWorld ? (float) -Math.toRadians(player.xRot) : 0.0F);
