@@ -1,21 +1,21 @@
 package reforge.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.matrix.MatrixStack;
-import net.minecraft.client.gui.screen.inventory.ContainerScreen;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.entity.player.PlayerInventory;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
 import reforge.MachineMenu;
 import reforge.Reforge;
 
-public class MachineScreen extends ContainerScreen<MachineMenu> {
+public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final ResourceLocation COMPRESSOR = new ResourceLocation(Reforge.MOD_ID, "textures/gui/neutronium_compressor.png");
     private static final ResourceLocation COLLECTOR = new ResourceLocation(Reforge.MOD_ID, "textures/gui/neutron_collector.png");
     private static final int TEXT_COLOR = 0x404040;
     private static final int ARROW_WIDTH = 24;
 
-    public MachineScreen(MachineMenu menu, PlayerInventory inventory, ITextComponent title) {
+    public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
     }
 
@@ -26,14 +26,14 @@ public class MachineScreen extends ContainerScreen<MachineMenu> {
     }
 
     @Override
-    public void render(MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+    public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
         renderBackground(pose);
         super.render(pose, mouseX, mouseY, partialTick);
         renderTooltip(pose, mouseX, mouseY);
     }
 
     @Override
-    protected void renderBg(MatrixStack pose, float partialTick, int mouseX, int mouseY) {
+    protected void renderBg(PoseStack pose, float partialTick, int mouseX, int mouseY) {
         ResourceLocation background = menu.hasInput() ? COMPRESSOR : COLLECTOR;
         RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
         minecraft.getTextureManager().bind(background);
@@ -44,7 +44,7 @@ public class MachineScreen extends ContainerScreen<MachineMenu> {
     }
 
     @Override
-    protected void renderLabels(MatrixStack pose, int mouseX, int mouseY) {
+    protected void renderLabels(PoseStack pose, int mouseX, int mouseY) {
         super.renderLabels(pose, mouseX, mouseY);
         if (menu.needed() == 0) {
             return;

@@ -1,21 +1,21 @@
 package reforge;
 
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.util.EntityDamageSource;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.world.damagesource.EntityDamageSource;
 
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.DamageSource;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.boss.dragon.EnderDragonEntity;
-import net.minecraft.entity.boss.dragon.phase.PhaseType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.UseAction;
-import net.minecraft.world.World;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -32,7 +32,7 @@ public class InfinitySwordItem extends SwordItem {
     }
 
     @Override
-    public boolean onLeftClickEntity(ItemStack stack, PlayerEntity player, Entity entity) {
+    public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
         Entity target = entity instanceof PartEntity<?> ? ((PartEntity<?>) entity).getParent() : entity;
         if (!(target instanceof LivingEntity)) {
             return false;
@@ -44,29 +44,29 @@ public class InfinitySwordItem extends SwordItem {
         return true;
     }
 
-    private static void kill(PlayerEntity player, LivingEntity victim) {
-        if (victim instanceof PlayerEntity && (((PlayerEntity) victim).isSpectator() || !player.canHarmPlayer(((PlayerEntity) victim)))) {
+    private static void kill(Player player, LivingEntity victim) {
+        if (victim instanceof Player && (((Player) victim).isSpectator() || !player.canHarmPlayer(((Player) victim)))) {
             return;
         }
         DamageSource source = new InfinityDamageSource(player);
         // The fallback below would override mods that protect players or areas by refusing damage, so ask them first.
-        boolean allowed = victim instanceof PlayerEntity
+        boolean allowed = victim instanceof Player
                 ? ForgeHooks.onPlayerAttack(victim, source, Float.MAX_VALUE)
                 : ForgeHooks.onLivingAttack(victim, source, Float.MAX_VALUE);
         if (!allowed) {
             return;
         }
         victim.invulnerableTime = 0;
-        if (victim instanceof PlayerEntity && InfinityArmorItem.hasFullSet(victim)) {
+        if (victim instanceof Player && InfinityArmorItem.hasFullSet(victim)) {
             victim.hurt(source, DAMAGE_TO_INFINITY_ARMOR);
             return;
         }
-        boolean wasGod = victim instanceof PlayerEntity && ((PlayerEntity) victim).isCreative() && ((PlayerEntity) victim).isAlive();
+        boolean wasGod = victim instanceof Player && ((Player) victim).isCreative() && ((Player) victim).isAlive();
         victim.hurt(source, Float.MAX_VALUE);
 
         // A killed dragon keeps 1 health while it flies off to die, so it only looks alive.
-        boolean dragonIsDying = victim instanceof EnderDragonEntity
-                && ((EnderDragonEntity) victim).getPhaseManager().getCurrentPhase().getPhase() == PhaseType.DYING;
+        boolean dragonIsDying = victim instanceof EnderDragon
+                && ((EnderDragon) victim).getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.DYING;
         if (victim.isAlive() && !dragonIsDying) {
             victim.setHealth(0.0F);
             victim.die(source);
@@ -77,14 +77,14 @@ public class InfinitySwordItem extends SwordItem {
     }
 
     @Override
-    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         player.startUsingItem(hand);
-        return ActionResult.consume(player.getItemInHand(hand));
+        return InteractionResultHolder.consume(player.getItemInHand(hand));
     }
 
     @Override
-    public UseAction getUseAnimation(ItemStack stack) {
-        return UseAction.BLOCK;
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.BLOCK;
     }
 
     @Override
@@ -94,7 +94,7 @@ public class InfinitySwordItem extends SwordItem {
 
     @SubscribeEvent
     public static void onAttacked(LivingAttackEvent event) {
-        if (event.getEntity() instanceof PlayerEntity && ((PlayerEntity) event.getEntity()).isUsingItem() && ((PlayerEntity) event.getEntity()).getUseItem().getItem() instanceof InfinitySwordItem) {
+        if (event.getEntity() instanceof Player && ((Player) event.getEntity()).isUsingItem() && ((Player) event.getEntity()).getUseItem().getItem() instanceof InfinitySwordItem) {
             event.setCanceled(true);
         }
     }
@@ -108,7 +108,7 @@ public class InfinitySwordItem extends SwordItem {
         private static final int MESSAGES = 5;
         private final int message;
 
-        InfinityDamageSource(PlayerEntity attacker) {
+        InfinityDamageSource(Player attacker) {
             super("avaritia.infinity", attacker);
             bypassArmor();
             bypassInvul();
@@ -117,9 +117,9 @@ public class InfinitySwordItem extends SwordItem {
         }
 
         @Override
-        public ITextComponent getLocalizedDeathMessage(LivingEntity victim) {
+        public Component getLocalizedDeathMessage(LivingEntity victim) {
             String key = "death.attack." + getMsgId() + (message == 0 ? "" : "." + message);
-            return new TranslationTextComponent(key, victim.getDisplayName(), getEntity().getDisplayName());
+            return new TranslatableComponent(key, victim.getDisplayName(), getEntity().getDisplayName());
         }
     }
 }

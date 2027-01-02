@@ -5,30 +5,30 @@ import java.util.List;
 import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.MobEntity;
-import net.minecraft.entity.item.ItemEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
 
 /** One running test. All positions count from its own corner of the world. Later versions have this themselves. */
 class TestHelper {
-    private final ServerWorld level;
+    private final ServerLevel level;
     private final BlockPos corner;
     private final List<Delayed> waiting = new ArrayList<>();
     private int age;
     private boolean succeeded;
 
-    TestHelper(ServerWorld level, BlockPos corner) {
+    TestHelper(ServerLevel level, BlockPos corner) {
         this.level = level;
         this.corner = corner;
     }
@@ -59,7 +59,7 @@ class TestHelper {
         waiting.add(new Delayed(age + ticks, action));
     }
 
-    ServerWorld getLevel() {
+    ServerLevel getLevel() {
         return level;
     }
 
@@ -67,7 +67,7 @@ class TestHelper {
         return corner.offset(pos);
     }
 
-    Vector3d absoluteVec(Vector3d position) {
+    Vec3 absoluteVec(Vec3 position) {
         return position.add(corner.getX(), corner.getY(), corner.getZ());
     }
 
@@ -87,7 +87,7 @@ class TestHelper {
         return level.getBlockState(absolutePos(pos));
     }
 
-    TileEntity getBlockEntity(BlockPos pos) {
+    BlockEntity getBlockEntity(BlockPos pos) {
         return level.getBlockEntity(absolutePos(pos));
     }
 
@@ -108,7 +108,7 @@ class TestHelper {
     }
 
     private int countItems(Item item, BlockPos pos, double range) {
-        return level.getEntitiesOfClass(ItemEntity.class, new AxisAlignedBB(absolutePos(pos)).inflate(range), ItemEntity::isAlive).stream()
+        return level.getEntitiesOfClass(ItemEntity.class, new AABB(absolutePos(pos)).inflate(range), ItemEntity::isAlive).stream()
                 .map(ItemEntity::getItem).filter(stack -> stack.getItem() == item).mapToInt(ItemStack::getCount).sum();
     }
 
@@ -122,7 +122,7 @@ class TestHelper {
     }
 
     private <E extends Entity> E spawn(E entity, double x, double y, double z) {
-        Vector3d position = absoluteVec(new Vector3d(x, y, z));
+        Vec3 position = absoluteVec(new Vec3(x, y, z));
         entity.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         level.addFreshEntity(entity);
         return entity;
@@ -133,7 +133,7 @@ class TestHelper {
     }
 
     /** It can be moved and killed, but does nothing itself. */
-    <E extends MobEntity> E spawnWithNoFreeWill(EntityType<E> type, BlockPos pos) {
+    <E extends Mob> E spawnWithNoFreeWill(EntityType<E> type, BlockPos pos) {
         E mob = type.create(level);
         mob.setNoAi(true);
         mob.setPersistenceRequired();
@@ -141,8 +141,8 @@ class TestHelper {
     }
 
     /** A player in creative mode. */
-    PlayerEntity makeMockPlayer() {
-        return new PlayerEntity(level, BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "mock")) {
+    Player makeMockPlayer() {
+        return new Player(level, BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "mock")) {
             @Override
             public boolean isSpectator() {
                 return false;

@@ -10,33 +10,33 @@ import java.util.function.BooleanSupplier;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.serialization.Lifecycle;
-import net.minecraft.command.Commands;
-import net.minecraft.resources.DataPackRegistries;
-import net.minecraft.resources.FolderPackFinder;
-import net.minecraft.resources.IPackNameDecorator;
-import net.minecraft.resources.ResourcePackList;
-import net.minecraft.resources.ServerPackFinder;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.ServerResources;
+import net.minecraft.server.packs.repository.FolderRepositorySource;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.management.PlayerList;
-import net.minecraft.server.management.PlayerProfileCache;
-import net.minecraft.util.Util;
-import net.minecraft.util.datafix.DataFixesManager;
-import net.minecraft.util.datafix.codec.DatapackCodec;
-import net.minecraft.util.registry.DynamicRegistries;
-import net.minecraft.util.registry.Registry;
+import net.minecraft.server.players.PlayerList;
+import net.minecraft.server.players.GameProfileCache;
+import net.minecraft.Util;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.world.level.DataPackConfig;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.Registry;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.DimensionType;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.GameType;
-import net.minecraft.world.WorldSettings;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.chunk.listener.LoggingChunkStatusListener;
-import net.minecraft.world.gen.FlatChunkGenerator;
-import net.minecraft.world.gen.FlatGenerationSettings;
-import net.minecraft.world.gen.settings.DimensionGeneratorSettings;
-import net.minecraft.world.storage.FolderName;
-import net.minecraft.world.storage.SaveFormat;
-import net.minecraft.world.storage.ServerWorldInfo;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.server.level.progress.LoggerChunkProgressListener;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoader;
@@ -72,14 +72,14 @@ public class TestServer extends MinecraftServer {
         ModLoader.get().finishMods(ModWorkManager.syncExecutor(), ModWorkManager.parallelExecutor(), () -> { });
         MinecraftForge.EVENT_BUS.start();
 
-        DynamicRegistries.Impl registries = DynamicRegistries.builtin();
+        RegistryAccess.RegistryHolder registries = RegistryAccess.builtin();
         // Blocks left from the last run would get in the way.
         FileUtils.deleteDirectory(new File("test-world"));
-        SaveFormat.LevelSave world = SaveFormat.createDefault(Paths.get(".")).createAccess("test-world");
-        ResourcePackList packs = new ResourcePackList(new ServerPackFinder(),
-                new FolderPackFinder(world.getLevelPath(FolderName.DATAPACK_DIR).toFile(), IPackNameDecorator.WORLD));
-        DatapackCodec chosenPacks = MinecraftServer.configurePackRepository(packs, DatapackCodec.DEFAULT, false);
-        DataPackRegistries resources = DataPackRegistries.loadResources(packs.openAllSelected(), Commands.EnvironmentType.DEDICATED, 4,
+        LevelStorageSource.LevelStorageAccess world = LevelStorageSource.createDefault(Paths.get(".")).createAccess("test-world");
+        PackRepository packs = new PackRepository(new ServerPacksSource(),
+                new FolderRepositorySource(world.getLevelPath(LevelResource.DATAPACK_DIR).toFile(), PackSource.WORLD));
+        DataPackConfig chosenPacks = MinecraftServer.configurePackRepository(packs, DataPackConfig.DEFAULT, false);
+        ServerResources resources = ServerResources.loadResources(packs.openAllSelected(), Commands.CommandSelection.DEDICATED, 4,
                 Util.backgroundExecutor(), Runnable::run).get();
         resources.updateGlobals();
 
@@ -88,25 +88,25 @@ public class TestServer extends MinecraftServer {
         server.getRunningThread().join();
     }
 
-    private static ServerWorldInfo emptyWorld(DynamicRegistries.Impl registries, DatapackCodec packs) {
+    private static PrimaryLevelData emptyWorld(RegistryAccess.RegistryHolder registries, DataPackConfig packs) {
         Registry<DimensionType> dimensions = registries.registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
         Registry<Biome> biomes = registries.registryOrThrow(Registry.BIOME_REGISTRY);
-        FlatGenerationSettings nothing = FlatGenerationSettings.getDefault(biomes);
+        FlatLevelGeneratorSettings nothing = FlatLevelGeneratorSettings.getDefault(biomes);
         nothing.getLayersInfo().clear();
         nothing.updateLayers();
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-        return new ServerWorldInfo(new WorldSettings("tests", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, packs),
-                new DimensionGeneratorSettings(1L, false, false, DimensionGeneratorSettings.withOverworld(dimensions,
+        return new PrimaryLevelData(new LevelSettings("tests", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, packs),
+                new WorldGenSettings(1L, false, false, WorldGenSettings.withOverworld(dimensions,
                         DimensionType.defaultDimensions(dimensions, biomes, registries.registryOrThrow(Registry.NOISE_GENERATOR_SETTINGS_REGISTRY), 1L),
-                        new FlatChunkGenerator(nothing))), Lifecycle.stable());
+                        new FlatLevelSource(nothing))), Lifecycle.stable());
     }
 
-    private TestServer(Thread thread, DynamicRegistries.Impl registries, SaveFormat.LevelSave world, ServerWorldInfo info, ResourcePackList packs,
-            DataPackRegistries resources) {
+    private TestServer(Thread thread, RegistryAccess.RegistryHolder registries, LevelStorageSource.LevelStorageAccess world, PrimaryLevelData info, PackRepository packs,
+            ServerResources resources) {
         // No session service and nobody to look players up with: these tests never go online.
-        super(thread, registries, world, info, packs, Proxy.NO_PROXY, DataFixesManager.getDataFixer(), resources, (MinecraftSessionService) null, null,
-                new PlayerProfileCache((names, agent, callback) -> { }, new File("usercache.json")), LoggingChunkStatusListener::new);
+        super(thread, registries, world, info, packs, Proxy.NO_PROXY, DataFixers.getDataFixer(), resources, (MinecraftSessionService) null, null,
+                new GameProfileCache((names, agent, callback) -> { }, new File("usercache.json")), LoggerChunkProgressListener::new);
     }
 
     @Override

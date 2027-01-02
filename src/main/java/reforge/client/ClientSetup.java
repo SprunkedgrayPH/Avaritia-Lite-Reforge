@@ -1,24 +1,24 @@
 package reforge.client;
 
-import net.minecraft.client.renderer.entity.EntityRendererManager;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import com.google.common.collect.ImmutableMap;
 import java.util.Arrays;
-import net.minecraft.inventory.container.PlayerContainer;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import java.util.List;
 import java.util.Map;
 
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 
-import net.minecraft.client.gui.ScreenManager;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
-import net.minecraft.client.renderer.entity.SpriteRenderer;
-import net.minecraft.item.ItemModelsProperties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.item.Item;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
@@ -58,15 +58,15 @@ public class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         RenderingRegistry.registerEntityRenderingHandler(Reforge.HEAVEN_ARROW.get(), HeavenArrowRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(Reforge.ENDEST_PEARL_ENTITY.get(),
-                manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
+                manager -> new ThrownItemRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
         RenderingRegistry.registerEntityRenderingHandler(Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
         event.enqueueWork(() -> {
-            ScreenManager.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
-            ScreenManager.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
-            ScreenManager.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
+            MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
+            MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
+            MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
             for (RegistryObject<Item> tool : Arrays.asList(Reforge.INFINITY_PICKAXE, Reforge.INFINITY_SHOVEL)) {
-                ItemModelsProperties.register(tool.get(), new ResourceLocation(Reforge.MOD_ID, "area_mode"),
+                ItemProperties.register(tool.get(), new ResourceLocation(Reforge.MOD_ID, "area_mode"),
                         (stack, level, entity) -> AreaMode.isOn(stack) ? 1.0F : 0.0F);
             }
         });
@@ -86,7 +86,7 @@ public class ClientSetup {
     /** Drawn directly, so no model asks for these. */
     @SubscribeEvent
     public static void registerSprites(TextureStitchEvent.Pre event) {
-        if (event.getMap().location().equals(PlayerContainer.BLOCK_ATLAS)) {
+        if (event.getMap().location().equals(InventoryMenu.BLOCK_ATLAS)) {
             CosmicRenderer.HALOS.forEach((item, halo) -> {
                 event.addSprite(CosmicRenderer.model(halo.texture));
                 if (halo.pulses) {
@@ -105,7 +105,7 @@ public class ClientSetup {
     private static class HeavenArrowRenderer extends ArrowRenderer<HeavenArrow> {
         private static final ResourceLocation TEXTURE = new ResourceLocation(Reforge.MOD_ID, "textures/entity/heaven_arrow.png");
 
-        HeavenArrowRenderer(EntityRendererManager manager) {
+        HeavenArrowRenderer(EntityRenderDispatcher manager) {
             super(manager);
         }
 

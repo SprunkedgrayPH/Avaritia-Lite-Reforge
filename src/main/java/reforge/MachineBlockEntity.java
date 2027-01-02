@@ -1,19 +1,19 @@
 package reforge;
 
-import net.minecraft.tileentity.ITickableTileEntity;
+import net.minecraft.world.level.block.entity.TickableBlockEntity;
 import net.minecraftforge.items.ItemHandlerHelper;
 import javax.annotation.Nullable;
 
-import net.minecraft.util.Direction;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.inventory.InventoryHelper;
-import net.minecraft.inventory.container.INamedContainerProvider;
-import net.minecraft.util.IIntArray;
-import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityType;
-import net.minecraft.block.BlockState;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.Containers;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.common.util.LazyOptional;
@@ -22,14 +22,14 @@ import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.CombinedInvWrapper;
 
 /** A machine with an output slot and maybe an input slot. Hoppers fill the input and empty the output. */
-public abstract class MachineBlockEntity extends TileEntity implements INamedContainerProvider, ITickableTileEntity {
+public abstract class MachineBlockEntity extends BlockEntity implements MenuProvider, TickableBlockEntity {
     public static final int OUTPUT = 0;
     public static final int INPUT = 1;
 
     final ItemStackHandler items;
     private final LazyOptional<IItemHandler> automation;
 
-    protected MachineBlockEntity(TileEntityType<?> type, int slots) {
+    protected MachineBlockEntity(BlockEntityType<?> type, int slots) {
         super(type);
         items = new ItemStackHandler(slots) {
             @Override
@@ -62,7 +62,7 @@ public abstract class MachineBlockEntity extends TileEntity implements INamedCon
     protected abstract boolean accepts(ItemStack stack);
 
     /** How far along the machine is, then how far it has to go. */
-    protected abstract IIntArray progress();
+    protected abstract ContainerData progress();
 
     /** Adds to the output slot, or changes nothing if it doesn't fit. */
     protected boolean output(ItemStack result) {
@@ -81,11 +81,11 @@ public abstract class MachineBlockEntity extends TileEntity implements INamedCon
     }
 
     protected void drop(ItemStack stack) {
-        InventoryHelper.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
     }
 
     @Override
-    public ITextComponent getDisplayName() {
+    public Component getDisplayName() {
         return getBlockState().getBlock().getName();
     }
 
@@ -101,14 +101,14 @@ public abstract class MachineBlockEntity extends TileEntity implements INamedCon
     }
 
     @Override
-    public CompoundNBT save(CompoundNBT tag) {
+    public CompoundTag save(CompoundTag tag) {
         super.save(tag);
         tag.put("Items", items.serializeNBT());
         return tag;
     }
 
     @Override
-    public void load(BlockState state, CompoundNBT tag) {
+    public void load(BlockState state, CompoundTag tag) {
         super.load(state, tag);
         items.deserializeNBT(tag.getCompound("Items"));
     }

@@ -7,30 +7,30 @@ import java.util.stream.Collectors;
 import java.util.List;
 import java.util.function.Consumer;
 
-import net.minecraft.client.settings.PointOfView;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.FlatGenerationSettings;
-import net.minecraft.world.gen.settings.DimensionGeneratorSettings;
-import net.minecraft.world.gen.FlatChunkGenerator;
-import net.minecraft.world.DimensionType;
-import net.minecraft.util.datafix.codec.DatapackCodec;
-import net.minecraft.util.registry.DynamicRegistries;
-import net.minecraft.util.registry.Registry;
+import net.minecraft.client.CameraType;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.DataPackConfig;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.Registry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.util.ScreenShotHelper;
-import net.minecraft.client.gui.screen.MainMenuScreen;
-import net.minecraft.client.gui.screen.inventory.InventoryScreen;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.inventory.EquipmentSlotType;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.GameType;
-import net.minecraft.world.WorldSettings;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -54,17 +54,17 @@ public class Screenshots {
         if (System.getenv("SCREENSHOTS") == null || event.phase != TickEvent.Phase.END) {
             return;
         }
-        if (!started && minecraft.screen instanceof MainMenuScreen) {
+        if (!started && minecraft.screen instanceof TitleScreen) {
             started = true;
             minecraft.options.pauseOnLostFocus = false;
-            WorldSettings settings = new WorldSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), DatapackCodec.DEFAULT);
+            LevelSettings settings = new LevelSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), DataPackConfig.DEFAULT);
             String name = "screenshots-" + System.currentTimeMillis();
-            DynamicRegistries.Impl registries = DynamicRegistries.builtin();
+            RegistryAccess.RegistryHolder registries = RegistryAccess.builtin();
             Registry<DimensionType> dimensions = registries.registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
             Registry<Biome> biomes = registries.registryOrThrow(Registry.BIOME_REGISTRY);
-            minecraft.createLevel(name, settings, registries, new DimensionGeneratorSettings(1L, false, false, DimensionGeneratorSettings.withOverworld(dimensions,
+            minecraft.createLevel(name, settings, registries, new WorldGenSettings(1L, false, false, WorldGenSettings.withOverworld(dimensions,
                     DimensionType.defaultDimensions(dimensions, biomes, registries.registryOrThrow(Registry.NOISE_GENERATOR_SETTINGS_REGISTRY), 1L),
-                    new FlatChunkGenerator(FlatGenerationSettings.getDefault(biomes)))));
+                    new FlatLevelSource(FlatLevelGeneratorSettings.getDefault(biomes)))));
         }
         if (minecraft.player == null || minecraft.getSingleplayerServer() == null) {
             return;
@@ -98,13 +98,13 @@ public class Screenshots {
                 save(minecraft, "1-hand.png");
                 break;
             case 105:
-                minecraft.options.setCameraType(PointOfView.THIRD_PERSON_FRONT);
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                 break;
             case 115:
                 save(minecraft, "2-third-person.png");
                 break;
             case 120:
-                minecraft.options.setCameraType(PointOfView.FIRST_PERSON);
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
                 minecraft.setScreen(new InventoryScreen(minecraft.player));
                 break;
             case 130:
@@ -139,13 +139,13 @@ public class Screenshots {
                 break;
             case 225:
                 minecraft.setScreen(null);
-                minecraft.options.setCameraType(PointOfView.THIRD_PERSON_FRONT);
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                 onServer(player -> {
                     player.closeContainer();
-                    player.setItemSlot(EquipmentSlotType.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
-                    player.setItemSlot(EquipmentSlotType.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
-                    player.setItemSlot(EquipmentSlotType.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
-                    player.setItemSlot(EquipmentSlotType.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
+                    player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
+                    player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
+                    player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
+                    player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
                     player.getLevel().setDayTime(14000L);
                     player.teleportTo(player.getLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
                 });
@@ -155,7 +155,7 @@ public class Screenshots {
                 break;
             case 252:
                 onServer(player -> player.teleportTo(player.getLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, 180.0F, 0.0F));
-                minecraft.options.setCameraType(PointOfView.THIRD_PERSON_BACK);
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
                 break;
             case 256:
                 minecraft.player.abilities.flying = true;
@@ -165,7 +165,7 @@ public class Screenshots {
                 save(minecraft, "8-wings.png");
                 break;
             case 272:
-                minecraft.options.setCameraType(PointOfView.FIRST_PERSON);
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
                 onServer(player -> {
                     player.inventory.items.set(0, new ItemStack(Reforge.INFINITY_BOW.get()));
                     player.getLevel().setDayTime(6000L);
@@ -191,7 +191,7 @@ public class Screenshots {
             });
                 break;
             case 322:
-                minecraft.options.setCameraType(PointOfView.THIRD_PERSON_FRONT);
+                minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                 break;
             case 350:
                 save(minecraft, "10-pet.png");
@@ -204,12 +204,12 @@ public class Screenshots {
         }
     }
 
-    private static void onServer(Consumer<ServerPlayerEntity> action) {
+    private static void onServer(Consumer<ServerPlayer> action) {
         IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
         server.execute(() -> action.accept(server.getPlayerList().getPlayers().get(0)));
     }
 
     private static void save(Minecraft minecraft, String name) {
-        ScreenShotHelper.grab(minecraft.gameDirectory, name, minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(), minecraft.getMainRenderTarget(), message -> { });
+        Screenshot.grab(minecraft.gameDirectory, name, minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(), minecraft.getMainRenderTarget(), message -> { });
     }
 }
