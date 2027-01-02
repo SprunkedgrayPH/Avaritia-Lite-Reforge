@@ -2,81 +2,55 @@ package reforge.client;
 
 import java.util.Locale;
 
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.state.ArrowRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.client.renderer.item.ItemModels;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EntityType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
-import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import reforge.CompressorRecipe;
 import reforge.HeavenArrow;
 import reforge.Reforge;
 
-@EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
-public class ClientSetup {
-    @SubscribeEvent
-    public static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
-        event.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
-        event.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
-    }
+public class ClientSetup implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
+        MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
+        MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
 
-    @SubscribeEvent
-    public static void registerItemModels(RegisterItemModelsEvent event) {
-        event.register(id("cosmic"), CosmicItemModel.Unbaked.CODEC);
-    }
+        EntityRendererRegistry.register(Reforge.HEAVEN_ARROW.get(), HeavenArrowRenderer::new);
+        EntityRendererRegistry.register(Reforge.ENDEST_PEARL_ENTITY.get(), ThrownItemRenderer::new);
+        EntityRendererRegistry.register(Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
+        EntityRendererRegistry.register(Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
 
-    @SubscribeEvent
-    public static void registerItemLooks(RegisterConditionalItemModelPropertyEvent event) {
+        CosmicRenderType.register();
+        ItemModels.ID_MAPPER.put(id("cosmic"), CosmicItemModel.Unbaked.CODEC);
         for (ItemLook look : ItemLook.values()) {
-            event.register(id(look.name().toLowerCase(Locale.ROOT)), look.type());
+            ConditionalItemModelProperties.ID_MAPPER.put(id(look.name().toLowerCase(Locale.ROOT)), look.type());
         }
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, layers, context) -> addArmor(renderer, layers));
+        ClientPlayNetworking.registerGlobalReceiver(CompressorRecipe.Sync.TYPE, (sync, context) -> CompressorRecipe.onClient = sync.recipes());
+        ItemTooltipCallback.EVENT.register(Tooltips::add);
     }
 
-    /** Players, and every other creature that is shaped like one. */
-    @SubscribeEvent
-    public static void addArmor(EntityRenderersEvent.AddLayers event) {
-        for (PlayerModelType skin : event.getSkins()) {
-            addArmor(event.getPlayerRenderer(skin));
-        }
-        for (EntityType<?> type : event.getEntityTypes()) {
-            addArmor(event.getRenderer(type));
-        }
-    }
-
-    /** The checks make sure that the types fit, which Java can't see here. */
+    /** For players, and every other creature that is shaped like one. The checks make sure that the types fit, which Java can't see here. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void addArmor(EntityRenderer<?, ?> renderer) {
-        if (renderer instanceof LivingEntityRenderer living && living.getModel() instanceof HumanoidModel
-                && living.createRenderState() instanceof HumanoidRenderState) {
-            living.addLayer(new InfinityArmorLayer(living));
+    private static void addArmor(LivingEntityRenderer renderer, LivingEntityRenderLayerRegistrationCallback.RegistrationHelper layers) {
+        if (renderer.getModel() instanceof HumanoidModel && renderer.createRenderState() instanceof HumanoidRenderState) {
+            layers.register(new InfinityArmorLayer(renderer));
         }
-    }
-
-    @SubscribeEvent
-    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(Reforge.HEAVEN_ARROW.get(), HeavenArrowRenderer::new);
-        event.registerEntityRenderer(Reforge.ENDEST_PEARL_ENTITY.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
-        event.registerEntityRenderer(Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
-    }
-
-    @SubscribeEvent
-    public static void registerPipelines(RegisterRenderPipelinesEvent event) {
-        CosmicRenderType.register(event);
     }
 
     private static Identifier id(String name) {

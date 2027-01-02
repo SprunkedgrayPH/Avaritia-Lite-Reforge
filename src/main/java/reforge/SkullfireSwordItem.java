@@ -1,18 +1,16 @@
 package reforge;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ToolMaterial;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Sets targets on fire, and every skeleton it kills drops a wither skeleton skull. */
-@EventBusSubscriber(modid = Reforge.MOD_ID)
 public class SkullfireSwordItem extends Item {
     public SkullfireSwordItem(Properties properties) {
         super(properties.sword(ToolMaterial.DIAMOND, 4, -2.4F));
@@ -24,13 +22,13 @@ public class SkullfireSwordItem extends Item {
         super.hurtEnemy(stack, target, attacker);
     }
 
-    @SubscribeEvent
-    public static void onDrops(LivingDropsEvent event) {
-        LivingEntity victim = event.getEntity();
-        if (victim instanceof AbstractSkeleton && event.getSource().getDirectEntity() instanceof LivingEntity attacker
+    /** Runs right after the skeleton dropped its own things. */
+    public static void onDrops(ServerLevel level, LivingEntity victim, DamageSource source) {
+        if (victim instanceof AbstractSkeleton && source.getDirectEntity() instanceof LivingEntity attacker
                 && attacker.getMainHandItem().getItem() instanceof SkullfireSwordItem
-                && event.getDrops().stream().noneMatch(drop -> drop.getItem().is(Items.WITHER_SKELETON_SKULL))) {
-            event.getDrops().add(new ItemEntity(victim.level(), victim.getX(), victim.getY(), victim.getZ(), new ItemStack(Items.WITHER_SKELETON_SKULL)));
+                && level.getEntitiesOfClass(ItemEntity.class, victim.getBoundingBox().inflate(1.0),
+                        drop -> drop.tickCount == 0 && drop.getItem().is(Items.WITHER_SKELETON_SKULL)).isEmpty()) {
+            victim.spawnAtLocation(level, Items.WITHER_SKELETON_SKULL);
         }
     }
 }

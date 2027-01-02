@@ -1,15 +1,14 @@
 package reforge;
 
-
-import net.minecraft.server.level.ServerLevel;
-import net.neoforged.neoforge.common.damagesource.DamageContainer;
-import net.minecraft.util.Unit;
-import net.minecraft.core.component.DataComponents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,20 +16,17 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.entity.PartEntity;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.world.phys.EntityHitResult;
+import org.jetbrains.annotations.Nullable;
 
 /** Kills anything in one hit. Holding right-click blocks every attack, even from another of these. */
-@EventBusSubscriber(modid = Reforge.MOD_ID)
 public class InfinitySwordItem extends Item {
     public static final ResourceKey<DamageType> DAMAGE_TYPE =
             ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(Reforge.MOD_ID, "infinity"));
@@ -41,16 +37,15 @@ public class InfinitySwordItem extends Item {
         super(properties.sword(InfinityTier.MATERIAL, 3, -2.4F).component(DataComponents.UNBREAKABLE, Unit.INSTANCE));
     }
 
-    @Override
-    public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
-        Entity target = entity instanceof PartEntity<?> part ? part.getParent() : entity;
-        if (!(target instanceof LivingEntity victim)) {
-            return false;
+    static InteractionResult onAttack(Player player, Level level, InteractionHand hand, Entity entity, @Nullable EntityHitResult hit) {
+        Entity target = entity instanceof EnderDragonPart part ? part.parentMob : entity;
+        if (player.isSpectator() || !(player.getMainHandItem().getItem() instanceof InfinitySwordItem) || !(target instanceof LivingEntity victim)) {
+            return InteractionResult.PASS;
         }
-        if (player.level() instanceof ServerLevel level) {
-            kill(level, player, victim);
+        if (level instanceof ServerLevel serverLevel) {
+            kill(serverLevel, player, victim);
         }
-        return true;
+        return InteractionResult.SUCCESS;
     }
 
     private static void kill(ServerLevel level, Player player, LivingEntity victim) {
@@ -60,7 +55,7 @@ public class InfinitySwordItem extends Item {
         DamageSource source = new InfinityDamageSource(
                 level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DAMAGE_TYPE), player);
         // The fallback below would override mods that protect players or areas by refusing damage, so ask them first.
-        if (CommonHooks.onEntityIncomingDamage(victim, new DamageContainer(source, Float.MAX_VALUE))) {
+        if (!ServerLivingEntityEvents.ALLOW_DAMAGE.invoker().allowDamage(victim, source, Float.MAX_VALUE)) {
             return;
         }
         victim.setInvulnerableTime(0);
@@ -99,11 +94,9 @@ public class InfinitySwordItem extends Item {
         return 72000;
     }
 
-    @SubscribeEvent
-    public static void onAttacked(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof Player player && player.isUsingItem() && player.getUseItem().getItem() instanceof InfinitySwordItem) {
-            event.setCanceled(true);
-        }
+    /** Holding right-click blocks everything. */
+    static boolean allowDamage(LivingEntity victim, DamageSource source, float amount) {
+        return !(victim instanceof Player && victim.isUsingItem() && victim.getUseItem().getItem() instanceof InfinitySwordItem);
     }
 
     /** Picks one of five ways to say it. */
