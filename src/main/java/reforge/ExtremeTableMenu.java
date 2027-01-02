@@ -1,7 +1,5 @@
 package reforge;
 
-import javax.annotation.Nullable;
-
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -16,6 +14,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 public class ExtremeTableMenu extends AbstractContainerMenu {
     public static final int GRID_SIZE = 9;

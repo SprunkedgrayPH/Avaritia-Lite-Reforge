@@ -29,14 +29,14 @@ public class CompressorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected void tick() {
-        ItemStack input = items.getStackInSlot(INPUT);
+        ItemStack input = getItem(INPUT);
         ItemStack wanted = material.isEmpty() ? input : material;
         if (wanted.isEmpty()) {
             return;
         }
         findRecipe(level, wanted).ifPresent(recipe -> {
             if (amount < recipe.count() && ItemStack.isSameItemSameTags(input, wanted)) {
-                ItemStack swallowed = items.extractItem(INPUT, recipe.count() - amount, false);
+                ItemStack swallowed = removeItem(INPUT, recipe.count() - amount);
                 amount += swallowed.getCount();
                 material = swallowed.copyWithCount(1);
             }
