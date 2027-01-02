@@ -2,8 +2,6 @@ package reforge.client;
 
 import java.util.function.Predicate;
 
-import javax.annotation.Nullable;
-
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -11,6 +9,7 @@ import net.minecraft.client.renderer.item.properties.conditional.ConditionalItem
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import reforge.AreaMode;
 import reforge.MatterClusterItem;
 

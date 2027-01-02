@@ -1,82 +1,58 @@
 package reforge.client;
 
-import reforge.PetBlackHole;
-import reforge.GapingVoid;
-import reforge.EndestPearl;
-import reforge.MachineMenu;
-import reforge.ExtremeTableMenu;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.core.registries.ClientRegistries;
-import net.neoforged.neoforge.registries.RegisterEvent;
 import java.util.Locale;
 
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.state.ArrowRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EntityType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import reforge.CompressorRecipe;
+import reforge.ExtremeTableMenu;
 import reforge.HeavenArrow;
+import reforge.MachineMenu;
 import reforge.Reforge;
 
-@EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
-public class ClientSetup {
-    /** The game finds a screen or an entity's renderer by looking for the same name as the menu or the entity has. */
-    @SubscribeEvent
-    public static void register(RegisterEvent event) {
-        event.<MenuScreens.ScreenConstructor<?, ?>>register(ClientRegistries.MENU_SCREEN, entries -> {
-            entries.register(id("extreme_crafting_table"), (MenuScreens.ScreenConstructor<ExtremeTableMenu, ExtremeTableScreen>) ExtremeTableScreen::new);
-            entries.register(id("neutron_collector"), (MenuScreens.ScreenConstructor<MachineMenu, MachineScreen>) MachineScreen::new);
-            entries.register(id("neutronium_compressor"), (MenuScreens.ScreenConstructor<MachineMenu, MachineScreen>) MachineScreen::new);
-        });
-        event.<EntityRendererProvider<?>>register(ClientRegistries.ENTITY_RENDERER, entries -> {
-            entries.register(id("heaven_arrow"), (EntityRendererProvider<HeavenArrow>) HeavenArrowRenderer::new);
-            entries.register(id("endest_pearl"), (EntityRendererProvider<EndestPearl>) ThrownItemRenderer::new);
-            entries.register(id("gaping_void"), (EntityRendererProvider<GapingVoid>) BlackHoleRenderer::new);
-            entries.register(id("pet_black_hole"), (EntityRendererProvider<PetBlackHole>) BlackHoleRenderer::new);
-        });
-        event.register(ClientRegistries.ITEM_MODEL_TYPE, entries -> entries.register(id("cosmic"), CosmicItemModel.Unbaked.CODEC));
-        event.register(ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, entries -> {
-            for (ItemLook look : ItemLook.values()) {
-                entries.register(id(look.name().toLowerCase(Locale.ROOT)), look.type());
-            }
-        });
+public class ClientSetup implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        // The game finds a screen by looking for the same name as the menu has.
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, id("extreme_crafting_table"), (MenuScreens.ScreenConstructor<ExtremeTableMenu, ExtremeTableScreen>) ExtremeTableScreen::new);
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, id("neutron_collector"), (MenuScreens.ScreenConstructor<MachineMenu, MachineScreen>) MachineScreen::new);
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, id("neutronium_compressor"), (MenuScreens.ScreenConstructor<MachineMenu, MachineScreen>) MachineScreen::new);
+
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Reforge.HEAVEN_ARROW.get(), HeavenArrowRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Reforge.ENDEST_PEARL_ENTITY.get(), ThrownItemRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
+
+        Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, id("cosmic"), CosmicItemModel.Unbaked.CODEC);
+        for (ItemLook look : ItemLook.values()) {
+            Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, id(look.name().toLowerCase(Locale.ROOT)), look.type());
+        }
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, layers, context) -> addArmor(renderer, layers));
+        ClientPlayNetworking.registerGlobalReceiver(CompressorRecipe.Sync.TYPE, (sync, context) -> CompressorRecipe.onClient = sync.recipes());
+        ItemTooltipCallback.EVENT.register(Tooltips::add);
     }
 
-    /** Players, and every other creature that is shaped like one. */
-    @SubscribeEvent
-    public static void addArmor(EntityRenderersEvent.AddLayers event) {
-        for (PlayerModelType skin : event.getSkins()) {
-            addArmor(event.getPlayerRenderer(skin));
-        }
-        for (EntityType<?> type : event.getEntityTypes()) {
-            addArmor(event.getRenderer(type));
-        }
-    }
-
-    /** The checks make sure that the types fit, which Java can't see here. */
+    /** For players, and every other creature that is shaped like one. The checks make sure that the types fit, which Java can't see here. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void addArmor(EntityRenderer<?, ?> renderer) {
-        if (renderer instanceof LivingEntityRenderer living && living.getModel() instanceof HumanoidModel
-                && living.createRenderState() instanceof HumanoidRenderState) {
-            living.addLayer(new InfinityArmorLayer(living));
+    private static void addArmor(LivingEntityRenderer renderer, LivingEntityRenderLayerRegistrationCallback.RegistrationHelper layers) {
+        if (renderer.getModel() instanceof HumanoidModel && renderer.createRenderState() instanceof HumanoidRenderState) {
+            layers.register(new InfinityArmorLayer(renderer));
         }
-    }
-
-    @SubscribeEvent
-    public static void registerPipelines(RegisterRenderPipelinesEvent event) {
-        CosmicRenderType.register(event);
     }
 
     private static Identifier id(String name) {

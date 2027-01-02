@@ -1,13 +1,13 @@
 package reforge;
 
-import net.neoforged.neoforge.common.DataMapHooks;
-import net.minecraft.core.component.BlockTransformer;
-import net.minecraft.core.Holder;
-import net.minecraft.util.Unit;
-import net.minecraft.core.component.DataComponents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.BlockTransformer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -20,9 +20,6 @@ import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /** Tills a 9x9 field. Sneaking makes everything in that field grow instead. */
 public class InfinityHoeItem extends Item {
@@ -49,7 +46,7 @@ public class InfinityHoeItem extends Item {
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
             if (context.isSecondaryUseActive()) {
                 if (level instanceof ServerLevel serverLevel) {
-                    grow(serverLevel, pos, player, context.getHand(), hoe, hit);
+                    grow(serverLevel, pos, player, context.getHand(), hit);
                 }
                 continue;
             }
@@ -67,7 +64,7 @@ public class InfinityHoeItem extends Item {
         if (tilling == null) {
             return false;
         }
-        for (BlockTransformer.BlockTransformData change : DataMapHooks.appendDatamapTransformers(tilling, tilling.value().transforms())) {
+        for (BlockTransformer.BlockTransformData change : tilling.value().transforms()) {
             if (!change.disallowedFaces().contains(Direction.UP) && change.blockStateProvider().value().getOptionalState(level, level.getRandom(), pos) != null) {
                 return true;
             }
@@ -75,19 +72,17 @@ public class InfinityHoeItem extends Item {
         return false;
     }
 
-    private static void grow(ServerLevel level, BlockPos pos, Player player, InteractionHand hand, ItemStack hoe, BlockHitResult hit) {
+    private static void grow(ServerLevel level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockState state = level.getBlockState(pos);
         // Skips grass, which would otherwise cover the whole field in flowers.
         if (state.getBlock() instanceof BonemealableBlock plant && !state.isSolidRender()
-                && plant.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION) && isAllowed(player, hand, hit)
-                && !EventHooks.fireBonemealEvent(player, level, pos, state, BonemealSource.INTERACTION, hoe.copy()).isCanceled()) {
+                && plant.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION) && isAllowed(player, hand, hit)) {
             plant.performBonemeal(level, level.getRandom(), pos, state, BonemealSource.INTERACTION);
         }
     }
 
     /** The game only asks land-claim mods about the clicked block, so ask about each of the others too. */
     private static boolean isAllowed(Player player, InteractionHand hand, BlockHitResult hit) {
-        PlayerInteractEvent.RightClickBlock event = CommonHooks.onRightClickBlock(player, hand, hit.getBlockPos(), hit);
-        return !event.isCanceled() && !event.getUseItem().isFalse();
+        return UseBlockCallback.EVENT.invoker().interact(player, player.level(), hand, hit) == InteractionResult.PASS;
     }
 }

@@ -1,31 +1,27 @@
 package reforge.client;
 
-import java.util.List;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import java.util.function.Function;
 
-import org.joml.Matrix4f;
-
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import net.minecraft.client.renderer.BindGroupLayouts;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.TextureTransform;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
-import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import org.joml.Matrix4f;
 import reforge.Reforge;
 
 /**
@@ -72,12 +68,6 @@ final class CosmicRenderType {
     static final RenderType VOID = RenderType.create(Reforge.MOD_ID + ":void", RenderSetup.nonOitBuilder(COLOR).createRenderSetup());
 
     private CosmicRenderType() {
-    }
-
-    static void register(RegisterRenderPipelinesEvent event) {
-        for (RenderPipeline pipeline : List.of(STARFIELD, LIGHT, COLOR)) {
-            event.registerStaticPipeline(pipeline, RenderPassLayouts.COLOR_DEPTH);
-        }
     }
 
     private static RenderType starfield(String name, Identifier mask, boolean inGui) {
