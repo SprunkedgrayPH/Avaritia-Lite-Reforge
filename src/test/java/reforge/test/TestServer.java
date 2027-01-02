@@ -2,48 +2,30 @@ package reforge.test;
 
 import java.io.File;
 import java.net.Proxy;
-import java.nio.file.Paths;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.minecraft.MinecraftSessionService;
-import com.mojang.serialization.Lifecycle;
 import net.minecraft.command.Commands;
-import net.minecraft.resources.DataPackRegistries;
-import net.minecraft.resources.FolderPackFinder;
-import net.minecraft.resources.IPackNameDecorator;
-import net.minecraft.resources.ResourcePackList;
-import net.minecraft.resources.ServerPackFinder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.management.PlayerList;
 import net.minecraft.server.management.PlayerProfileCache;
-import net.minecraft.util.Util;
 import net.minecraft.util.datafix.DataFixesManager;
-import net.minecraft.util.datafix.codec.DatapackCodec;
-import net.minecraft.util.registry.DynamicRegistries;
-import net.minecraft.util.registry.Registry;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.DimensionType;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.GameType;
-import net.minecraft.world.WorldSettings;
-import net.minecraft.world.biome.Biome;
+import net.minecraft.world.WorldType;
 import net.minecraft.world.chunk.listener.LoggingChunkStatusListener;
-import net.minecraft.world.gen.FlatChunkGenerator;
-import net.minecraft.world.gen.FlatGenerationSettings;
-import net.minecraft.world.gen.settings.DimensionGeneratorSettings;
-import net.minecraft.world.storage.FolderName;
-import net.minecraft.world.storage.SaveFormat;
-import net.minecraft.world.storage.ServerWorldInfo;
+import net.minecraft.world.dimension.DimensionType;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoader;
-import net.minecraftforge.fml.ModWorkManager;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.GatherDataEvent;
 import net.minecraftforge.fml.server.ServerLifecycleHooks;
+import org.apache.commons.io.FileUtils;
 import reforge.Reforge;
 
 /**
@@ -52,79 +34,90 @@ import reforge.Reforge;
  */
 @Mod.EventBusSubscriber(modid = Reforge.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class TestServer extends MinecraftServer {
+    private static final String WORLD = "test-world";
+
     private final TestRun tests = new TestRun();
 
     @SubscribeEvent
     public static void onGatherData(GatherDataEvent event) {
         try {
-            run();
+            start();
         } catch (Throwable failure) {
             failure.printStackTrace();
             Runtime.getRuntime().halt(1);
         }
     }
 
-    private static void run() throws Exception {
+    private static void start() throws Exception {
         // Data generation stops after registering things, so do the rest of what a server does.
-        ModLoader.get().loadMods(ModWorkManager.syncExecutor(), ModWorkManager.parallelExecutor(),
-                executor -> CompletableFuture.completedFuture(null), executor -> CompletableFuture.completedFuture(null), () -> { });
-        ModLoader.get().finishMods(ModWorkManager.syncExecutor(), ModWorkManager.parallelExecutor(), () -> { });
+        ModLoader.get().loadMods(Runnable::run, event -> { }, event -> { });
+        ModLoader.get().finishMods(Runnable::run);
         MinecraftForge.EVENT_BUS.start();
 
-        DynamicRegistries.Impl registries = DynamicRegistries.builtin();
-        SaveFormat.LevelSave world = SaveFormat.createDefault(Paths.get(".")).createAccess("world");
-        ResourcePackList packs = new ResourcePackList(new ServerPackFinder(),
-                new FolderPackFinder(world.getLevelPath(FolderName.DATAPACK_DIR).toFile(), IPackNameDecorator.WORLD));
-        DatapackCodec chosenPacks = MinecraftServer.configurePackRepository(packs, DatapackCodec.DEFAULT, false);
-        DataPackRegistries resources = DataPackRegistries.loadResources(packs.openAllSelected(), Commands.EnvironmentType.DEDICATED, 4,
-                Util.backgroundExecutor(), Runnable::run).get();
-        resources.updateGlobals();
-
-        MinecraftServer server = MinecraftServer.spin(thread -> new TestServer(thread, registries, world, emptyWorld(registries, chosenPacks), packs, resources));
+        // Blocks left from the last run would get in the way.
+        FileUtils.deleteDirectory(new File(WORLD));
+        MinecraftServer server = new TestServer();
+        server.forkAndRun();
         // The server ends the whole game when it is done.
         server.getRunningThread().join();
     }
 
-    private static ServerWorldInfo emptyWorld(DynamicRegistries.Impl registries, DatapackCodec packs) {
-        Registry<DimensionType> dimensions = registries.registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
-        Registry<Biome> biomes = registries.registryOrThrow(Registry.BIOME_REGISTRY);
-        FlatGenerationSettings nothing = FlatGenerationSettings.getDefault(biomes);
-        nothing.getLayersInfo().clear();
-        nothing.updateLayers();
-        GameRules rules = new GameRules();
-        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-        return new ServerWorldInfo(new WorldSettings("tests", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, packs),
-                new DimensionGeneratorSettings(1L, false, false, DimensionGeneratorSettings.withOverworld(dimensions,
-                        DimensionType.defaultDimensions(dimensions, biomes, registries.registryOrThrow(Registry.NOISE_GENERATOR_SETTINGS_REGISTRY), 1L),
-                        new FlatChunkGenerator(nothing))), Lifecycle.stable());
-    }
-
-    private TestServer(Thread thread, DynamicRegistries.Impl registries, SaveFormat.LevelSave world, ServerWorldInfo info, ResourcePackList packs,
-            DataPackRegistries resources) {
+    private TestServer() {
         // No session service and nobody to look players up with: these tests never go online.
-        super(thread, registries, world, info, packs, Proxy.NO_PROXY, DataFixesManager.getDataFixer(), resources, (MinecraftSessionService) null, null,
-                new PlayerProfileCache((names, agent, callback) -> { }, new File("usercache.json")), LoggingChunkStatusListener::new);
+        super(new File("."), Proxy.NO_PROXY, DataFixesManager.getDataFixer(), new Commands(true), null, null, null,
+                new PlayerProfileCache((names, agent, callback) -> { }, new File("usercache.json")), LoggingChunkStatusListener::new, WORLD);
     }
 
     @Override
     protected boolean initServer() {
-        setPlayerList(new PlayerList(this, registryHolder, playerDataStorage, 8) { });
+        setPlayerList(new PlayerList(this, 8) { });
         setMaxBuildHeight(256);
         setUsesAuthentication(false);
         setPvpAllowed(true);
+        setAnimals(true);
+        setNpcsEnabled(true);
         if (!ServerLifecycleHooks.handleServerAboutToStart(this)) {
             return false;
         }
-        loadLevel();
+        JsonObject nothing = new JsonObject();
+        JsonArray layers = new JsonArray();
+        JsonObject air = new JsonObject();
+        air.addProperty("block", "minecraft:air");
+        layers.add(air);
+        nothing.add("layers", layers);
+        nothing.addProperty("biome", "minecraft:plains");
+        nothing.add("structures", new JsonObject());
+        loadLevel(WORLD, "tests", 1L, WorldType.FLAT, nothing);
+        getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, this);
         return ServerLifecycleHooks.handleServerStarting(this);
     }
 
     @Override
     public void tickChildren(BooleanSupplier hasTime) {
         super.tickChildren(hasTime);
-        if (tests.tick(overworld())) {
+        if (tests.tick(getLevel(DimensionType.OVERWORLD))) {
             Runtime.getRuntime().halt(tests.report());
         }
+    }
+
+    @Override
+    public boolean canGenerateStructures() {
+        return false;
+    }
+
+    @Override
+    public GameType getDefaultGameType() {
+        return GameType.SURVIVAL;
+    }
+
+    @Override
+    public Difficulty getDefaultDifficulty() {
+        return Difficulty.NORMAL;
+    }
+
+    @Override
+    public boolean isHardcore() {
+        return false;
     }
 
     @Override
@@ -155,11 +148,6 @@ public class TestServer extends MinecraftServer {
     @Override
     public boolean isDedicatedServer() {
         return false;
-    }
-
-    @Override
-    public int getRateLimitPacketsPerSecond() {
-        return 0;
     }
 
     @Override

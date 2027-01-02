@@ -7,7 +7,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.AbstractArrowEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
-import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.RayTraceResult;
 
 /** Where one of these lands, a barrage of 35 more falls from the sky. */
 public class HeavenArrow extends AbstractArrowEntity {
@@ -37,9 +37,9 @@ public class HeavenArrow extends AbstractArrowEntity {
     }
 
     @Override
-    protected void onHitBlock(BlockRayTraceResult result) {
-        super.onHitBlock(result);
-        if (!level.isClientSide && !partOfBarrage && !landed) {
+    protected void onHit(RayTraceResult result) {
+        super.onHit(result);
+        if (result.getType() == RayTraceResult.Type.BLOCK && !level.isClientSide && !partOfBarrage && !landed) {
             landed = true;
             for (int count = 0; count < BARRAGE_SIZE; count++) {
                 dropArrow();

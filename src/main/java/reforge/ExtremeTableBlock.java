@@ -41,12 +41,12 @@ public class ExtremeTableBlock extends Block {
                 serverPlayer.openMenu(table);
             }
         }
-        return ActionResultType.sidedSuccess(level.isClientSide);
+        return ActionResultType.SUCCESS;
     }
 
     @Override
     public void onRemove(BlockState state, World level, BlockPos pos, BlockState newState, boolean moving) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof ExtremeTableBlockEntity) {
+        if (state.getBlock() != newState.getBlock() && level.getBlockEntity(pos) instanceof ExtremeTableBlockEntity) {
             ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) level.getBlockEntity(pos);
             InventoryHelper.dropContents(level, pos, table.items);
         }

@@ -56,18 +56,18 @@ public class InfinityAxeItem extends AxeItem {
             ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
             clear(stack, serverPlayer);
         }
-        return ActionResult.sidedSuccess(stack, level.isClientSide);
+        return ActionResult.success(stack);
     }
 
     private static void clear(ItemStack stack, ServerPlayerEntity player) {
         ServerWorld level = player.getLevel();
-        BlockPos center = player.blockPosition();
+        BlockPos center = new BlockPos(player);
         Iterable<BlockPos> area = BlockPos.betweenClosed(center.offset(-CLEAR_RANGE, -3, -CLEAR_RANGE),
                 center.offset(CLEAR_RANGE - 1, CLEAR_RANGE * 2 - 4, CLEAR_RANGE - 1));
         AreaMining.mine(stack, center, area, player, AreaMining::isClearedByAxe, drop -> false);
         for (BlockPos cursor : area) {
             BlockPos pos = cursor.immutable();
-            if (AreaMining.mayMine(level, player, pos) && level.getBlockState(pos).is(Blocks.GRASS_BLOCK)
+            if (AreaMining.mayMine(level, player, pos) && level.getBlockState(pos).getBlock() == Blocks.GRASS_BLOCK
                     && ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos) != -1) {
                 level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
             }

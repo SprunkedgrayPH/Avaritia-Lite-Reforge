@@ -13,7 +13,6 @@ import net.minecraft.util.IIntArray;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityType;
-import net.minecraft.block.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.common.util.LazyOptional;
@@ -108,8 +107,8 @@ public abstract class MachineBlockEntity extends TileEntity implements INamedCon
     }
 
     @Override
-    public void load(BlockState state, CompoundNBT tag) {
-        super.load(state, tag);
+    public void load(CompoundNBT tag) {
+        super.load(tag);
         items.deserializeNBT(tag.getCompound("Items"));
     }
 }

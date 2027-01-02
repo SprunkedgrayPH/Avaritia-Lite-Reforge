@@ -20,7 +20,6 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntitySize;
@@ -33,7 +32,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -72,7 +71,8 @@ public class PetBlackHole extends Entity implements BlackHole {
     public PetBlackHole(ServerPlayerEntity owner) {
         this(Reforge.PET_BLACK_HOLE_ENTITY.get(), owner.level);
         this.owner = owner.getUUID();
-        moveTo(restingPlace(owner));
+        Vec3d place = restingPlace(owner);
+        setPos(place.x, place.y, place.z);
     }
 
     @Override
@@ -97,8 +97,8 @@ public class PetBlackHole extends Entity implements BlackHole {
     public void tick() {
         super.tick();
         if (!(level instanceof ServerWorld)) {
-            Vector3d direction = new Vector3d(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
-            Vector3d start = position().add(0.0, centerHeight(1.0F), 0.0).add(direction.scale(diameter(1.0F) / 2.0));
+            Vec3d direction = new Vec3d(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
+            Vec3d start = position().add(0.0, centerHeight(1.0F), 0.0).add(direction.scale(diameter(1.0F) / 2.0));
             level.addParticle(ParticleTypes.PORTAL, start.x, start.y, start.z, direction.x, direction.y, direction.z);
             return;
         }
@@ -122,19 +122,19 @@ public class PetBlackHole extends Entity implements BlackHole {
         }
     }
 
-    private Vector3d restingPlace(PlayerEntity player) {
+    private Vec3d restingPlace(PlayerEntity player) {
         double distance = 1.2 + diameter(1.0F);
         float side = player.yRot * (float) (Math.PI / 180.0) + 0.8F;
         return player.position().add(-MathHelper.cos(side) * distance, 1.2 + MathHelper.sin(tickCount * 0.1F) * 0.1, -MathHelper.sin(side) * distance);
     }
 
     private void follow(PlayerEntity player) {
-        Vector3d target = restingPlace(player);
-        Vector3d next = distanceTo(player) > TELEPORT_DISTANCE ? target : position().add(target.subtract(position()).scale(0.12));
+        Vec3d target = restingPlace(player);
+        Vec3d next = distanceTo(player) > TELEPORT_DISTANCE ? target : position().add(target.subtract(position()).scale(0.12));
         setPos(next.x, next.y, next.z);
     }
 
-    private Vector3d center() {
+    private Vec3d center() {
         return position().add(0.0, centerHeight(1.0F), 0.0);
     }
 
@@ -161,7 +161,7 @@ public class PetBlackHole extends Entity implements BlackHole {
 
     /** Drags something closer. Returns whether it has arrived. */
     private boolean swallow(Entity food) {
-        Vector3d toCenter = center().subtract(food.position().add(0.0, food.getBbHeight() / 2.0, 0.0));
+        Vec3d toCenter = center().subtract(food.position().add(0.0, food.getBbHeight() / 2.0, 0.0));
         if (toCenter.length() <= diameter(1.0F) / 2.0 + 0.6) {
             return true;
         }
@@ -209,15 +209,15 @@ public class PetBlackHole extends Entity implements BlackHole {
     }
 
     @Override
-    public ActionResultType interact(PlayerEntity player, Hand hand) {
+    public boolean interact(PlayerEntity player, Hand hand) {
         if (hand != Hand.MAIN_HAND || !player.getMainHandItem().isEmpty()) {
-            return ActionResultType.PASS;
+            return false;
         }
         if (level.isClientSide) {
-            return ActionResultType.SUCCESS;
+            return true;
         }
         if (!player.getUUID().equals(owner)) {
-            return ActionResultType.PASS;
+            return false;
         }
         if (player.isShiftKeyDown() && !isCollapsing()) {
             ItemStack stack = new ItemStack(Reforge.PET_BLACK_HOLE.get());
@@ -227,17 +227,17 @@ public class PetBlackHole extends Entity implements BlackHole {
             stack.addTagElement(PetBlackHoleItem.PET, tag);
             player.setItemInHand(hand, stack);
             remove();
-            return ActionResultType.CONSUME;
+            return true;
         }
         fullness = Math.max(0, fullness - RELIEF_PER_PAT);
-        Vector3d center = center();
+        Vec3d center = center();
         ((ServerWorld) level).sendParticles(ParticleTypes.HEART, center.x, center.y + diameter(1.0F) / 2.0, center.z, 2, 0.2, 0.1, 0.2, 0.0);
         playSound(SoundEvents.CAT_PURR, 1.0F, 1.5F);
         if (isCollapsing() && fullness <= CALM) {
             entityData.set(COLLAPSING, 0);
             tellOwner("tip.avaritia.pet.calm");
         }
-        return ActionResultType.CONSUME;
+        return true;
     }
 
     /** Portals leave the pet behind, so bring it along. */
@@ -250,10 +250,10 @@ public class PetBlackHole extends Entity implements BlackHole {
         ServerWorld oldLevel = player.server.getLevel(event.getFrom());
         for (Entity entity : oldLevel.getEntities(Reforge.PET_BLACK_HOLE_ENTITY.get(), pet -> player.getUUID().equals(((PetBlackHole) pet).owner))) {
             PetBlackHole pet = (PetBlackHole) entity;
-            Vector3d place = pet.restingPlace(player);
+            Vec3d place = pet.restingPlace(player);
             PetBlackHole moved = Reforge.PET_BLACK_HOLE_ENTITY.get().create(player.getLevel());
             moved.restoreFrom(pet);
-            moved.moveTo(place);
+            moved.setPos(place.x, place.y, place.z);
             pet.remove(false);
             player.getLevel().addFromAnotherDimension(moved);
         }

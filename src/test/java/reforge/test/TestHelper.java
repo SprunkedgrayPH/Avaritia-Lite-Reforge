@@ -3,6 +3,7 @@ package reforge.test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.mojang.authlib.GameProfile;
 import net.minecraft.block.Block;
@@ -14,10 +15,12 @@ import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.IRecipeType;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.server.ServerWorld;
 
 /** One running test. All positions count from its own corner of the world. Later versions have this themselves. */
@@ -67,7 +70,7 @@ class TestHelper {
         return corner.offset(pos);
     }
 
-    Vector3d absoluteVec(Vector3d position) {
+    Vec3d absoluteVec(Vec3d position) {
         return position.add(corner.getX(), corner.getY(), corner.getZ());
     }
 
@@ -122,7 +125,7 @@ class TestHelper {
     }
 
     private <E extends Entity> E spawn(E entity, double x, double y, double z) {
-        Vector3d position = absoluteVec(new Vector3d(x, y, z));
+        Vec3d position = absoluteVec(new Vec3d(x, y, z));
         entity.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         level.addFreshEntity(entity);
         return entity;
@@ -140,9 +143,18 @@ class TestHelper {
         return spawn(mob, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
     }
 
+    static void move(Entity entity, Vec3d position) {
+        entity.setPos(position.x, position.y, position.z);
+    }
+
+    @SuppressWarnings("unchecked")
+    <T extends IRecipe<?>> List<T> recipes(IRecipeType<T> type) {
+        return (List<T>) level.getRecipeManager().getRecipes().stream().filter(recipe -> recipe.getType() == type).collect(Collectors.toList());
+    }
+
     /** A player in creative mode. */
     PlayerEntity makeMockPlayer() {
-        return new PlayerEntity(level, BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "mock")) {
+        return new PlayerEntity(level, new GameProfile(UUID.randomUUID(), "mock")) {
             @Override
             public boolean isSpectator() {
                 return false;

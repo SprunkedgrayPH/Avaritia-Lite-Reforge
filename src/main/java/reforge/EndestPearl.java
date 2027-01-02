@@ -23,7 +23,6 @@ public class EndestPearl extends ProjectileItemEntity {
 
     @Override
     protected void onHit(RayTraceResult result) {
-        super.onHit(result);
         if (!level.isClientSide) {
             GapingVoid.open(level, result.getLocation(), getOwner());
             remove();

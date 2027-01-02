@@ -30,6 +30,6 @@ public class PetBlackHoleItem extends Item {
             level.addFreshEntity(pet);
             stack.shrink(1);
         }
-        return ActionResult.sidedSuccess(stack, level.isClientSide);
+        return ActionResult.success(stack);
     }
 }

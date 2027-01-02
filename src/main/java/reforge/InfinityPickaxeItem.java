@@ -1,7 +1,6 @@
 package reforge;
 
-import net.minecraftforge.common.ForgeMod;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import java.util.Map;
 
 import net.minecraft.util.math.BlockPos;
@@ -39,7 +38,7 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     @Override
-    public boolean isCorrectToolForDrops(BlockState state) {
+    public boolean canDestroySpecial(BlockState state) {
         return true;
     }
 
@@ -105,8 +104,8 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     private static boolean canReach(ServerPlayerEntity player, BlockPos pos) {
-        double reach = player.getAttributeValue(ForgeMod.REACH_DISTANCE.get()) + 1.5;
-        return player.getEyePosition(1.0F).distanceToSqr(Vector3d.atCenterOf(pos)) < reach * reach;
+        double reach = player.getAttribute(PlayerEntity.REACH_DISTANCE).getValue() + 1.5;
+        return player.getEyePosition(1.0F).distanceToSqr(new Vec3d(pos).add(0.5, 0.5, 0.5)) < reach * reach;
     }
 
     @Override

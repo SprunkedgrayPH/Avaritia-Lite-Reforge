@@ -12,7 +12,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.block.BlockState;
 
 public class ExtremeTableBlockEntity extends TileEntity implements INamedContainerProvider {
     final NonNullList<ItemStack> items = NonNullList.withSize(ExtremeTableMenu.GRID_SIZE * ExtremeTableMenu.GRID_SIZE, ItemStack.EMPTY);
@@ -46,8 +45,8 @@ public class ExtremeTableBlockEntity extends TileEntity implements INamedContain
     }
 
     @Override
-    public void load(BlockState state, CompoundNBT tag) {
-        super.load(state, tag);
+    public void load(CompoundNBT tag) {
+        super.load(tag);
         items.clear();
         ItemStackHelper.loadAllItems(tag, items);
     }

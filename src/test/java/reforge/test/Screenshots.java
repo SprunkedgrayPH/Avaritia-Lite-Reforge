@@ -7,15 +7,6 @@ import java.util.stream.Collectors;
 import java.util.List;
 import java.util.function.Consumer;
 
-import net.minecraft.client.settings.PointOfView;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.FlatGenerationSettings;
-import net.minecraft.world.gen.settings.DimensionGeneratorSettings;
-import net.minecraft.world.gen.FlatChunkGenerator;
-import net.minecraft.world.DimensionType;
-import net.minecraft.util.datafix.codec.DatapackCodec;
-import net.minecraft.util.registry.DynamicRegistries;
-import net.minecraft.util.registry.Registry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.util.ScreenShotHelper;
@@ -23,14 +14,13 @@ import net.minecraft.client.gui.screen.MainMenuScreen;
 import net.minecraft.client.gui.screen.inventory.InventoryScreen;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.world.Difficulty;
 import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.world.GameRules;
 import net.minecraft.world.GameType;
 import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -57,14 +47,8 @@ public class Screenshots {
         if (!started && minecraft.screen instanceof MainMenuScreen) {
             started = true;
             minecraft.options.pauseOnLostFocus = false;
-            WorldSettings settings = new WorldSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), DatapackCodec.DEFAULT);
             String name = "screenshots-" + System.currentTimeMillis();
-            DynamicRegistries.Impl registries = DynamicRegistries.builtin();
-            Registry<DimensionType> dimensions = registries.registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
-            Registry<Biome> biomes = registries.registryOrThrow(Registry.BIOME_REGISTRY);
-            minecraft.createLevel(name, settings, registries, new DimensionGeneratorSettings(1L, false, false, DimensionGeneratorSettings.withOverworld(dimensions,
-                    DimensionType.defaultDimensions(dimensions, biomes, registries.registryOrThrow(Registry.NOISE_GENERATOR_SETTINGS_REGISTRY), 1L),
-                    new FlatChunkGenerator(FlatGenerationSettings.getDefault(biomes)))));
+            minecraft.selectLevel(name, name, new WorldSettings(1L, GameType.SURVIVAL, false, false, WorldType.FLAT));
         }
         if (minecraft.player == null || minecraft.getSingleplayerServer() == null) {
             return;
@@ -84,7 +68,7 @@ public class Screenshots {
                 // The mouse rests on this slot, so the inventory picture shows the rainbow name.
                 player.inventory.items.set(13, new ItemStack(Reforge.INFINITY_SWORD.get()));
                 player.inventory.selected = 0;
-                BlockPos pos = player.blockPosition().south(3);
+                BlockPos pos = new BlockPos(player).south(3);
                 player.level.setBlockAndUpdate(pos, Reforge.EXTREME_CRAFTING_TABLE.get().defaultBlockState());
                 player.level.setBlockAndUpdate(pos.east(), Reforge.CRYSTAL_MATRIX.get().defaultBlockState());
                 player.level.setBlockAndUpdate(pos.west(), Reforge.NEUTRONIUM_BLOCK.get().defaultBlockState());
@@ -98,13 +82,13 @@ public class Screenshots {
                 save(minecraft, "1-hand.png");
                 break;
             case 105:
-                minecraft.options.setCameraType(PointOfView.THIRD_PERSON_FRONT);
+                minecraft.options.thirdPersonView = 2;
                 break;
             case 115:
                 save(minecraft, "2-third-person.png");
                 break;
             case 120:
-                minecraft.options.setCameraType(PointOfView.FIRST_PERSON);
+                minecraft.options.thirdPersonView = 0;
                 minecraft.setScreen(new InventoryScreen(minecraft.player));
                 break;
             case 130:
@@ -112,7 +96,7 @@ public class Screenshots {
                 break;
             case 135:
                 onServer(player -> {
-                ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) player.level.getBlockEntity(player.blockPosition().south(3));
+                ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) player.level.getBlockEntity(new BlockPos(player).south(3));
                 player.openMenu(table);
                 for (int slot = 0; slot < 9; slot++) {
                     player.containerMenu.getSlot(slot + 1).set(new ItemStack(slot % 2 == 0 ? Reforge.INFINITY_INGOT.get() : Reforge.NEUTRONIUM_INGOT.get()));
@@ -124,7 +108,7 @@ public class Screenshots {
                 break;
             case 155:
                 onServer(player -> {
-                player.openMenu((MachineBlockEntity) player.level.getBlockEntity(player.blockPosition().south(3).above()));
+                player.openMenu((MachineBlockEntity) player.level.getBlockEntity(new BlockPos(player).south(3).above()));
                 player.containerMenu.getSlot(1).set(new ItemStack(Items.GOLD_BLOCK, 33));
             });
                 break;
@@ -132,14 +116,14 @@ public class Screenshots {
                 save(minecraft, "5-compressor.png");
                 break;
             case 205:
-                onServer(player -> player.openMenu((MachineBlockEntity) player.level.getBlockEntity(player.blockPosition().south(3).east().above())));
+                onServer(player -> player.openMenu((MachineBlockEntity) player.level.getBlockEntity(new BlockPos(player).south(3).east().above())));
                 break;
             case 220:
                 save(minecraft, "6-collector.png");
                 break;
             case 225:
                 minecraft.setScreen(null);
-                minecraft.options.setCameraType(PointOfView.THIRD_PERSON_FRONT);
+                minecraft.options.thirdPersonView = 2;
                 onServer(player -> {
                     player.closeContainer();
                     player.setItemSlot(EquipmentSlotType.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
@@ -155,7 +139,7 @@ public class Screenshots {
                 break;
             case 252:
                 onServer(player -> player.teleportTo(player.getLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, 180.0F, 0.0F));
-                minecraft.options.setCameraType(PointOfView.THIRD_PERSON_BACK);
+                minecraft.options.thirdPersonView = 1;
                 break;
             case 256:
                 minecraft.player.abilities.flying = true;
@@ -165,7 +149,7 @@ public class Screenshots {
                 save(minecraft, "8-wings.png");
                 break;
             case 272:
-                minecraft.options.setCameraType(PointOfView.FIRST_PERSON);
+                minecraft.options.thirdPersonView = 0;
                 onServer(player -> {
                     player.inventory.items.set(0, new ItemStack(Reforge.INFINITY_BOW.get()));
                     player.getLevel().setDayTime(6000L);
@@ -191,7 +175,7 @@ public class Screenshots {
             });
                 break;
             case 322:
-                minecraft.options.setCameraType(PointOfView.THIRD_PERSON_FRONT);
+                minecraft.options.thirdPersonView = 2;
                 break;
             case 350:
                 save(minecraft, "10-pet.png");

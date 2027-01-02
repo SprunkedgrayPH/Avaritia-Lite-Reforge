@@ -1,6 +1,6 @@
 package reforge;
 
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -77,7 +77,7 @@ public class MachineMenu extends Container {
 
     @Override
     public boolean stillValid(PlayerEntity player) {
-        return machine == null || !machine.isRemoved() && player.distanceToSqr(Vector3d.atCenterOf(machine.getBlockPos())) <= 64.0;
+        return machine == null || !machine.isRemoved() && player.distanceToSqr(new Vec3d(machine.getBlockPos()).add(0.5, 0.5, 0.5)) <= 64.0;
     }
 
     @Override

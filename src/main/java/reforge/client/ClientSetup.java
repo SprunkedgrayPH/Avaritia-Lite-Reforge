@@ -15,15 +15,15 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.gui.ScreenManager;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.SpriteRenderer;
-import net.minecraft.item.ItemModelsProperties;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.DeferredWorkQueue;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.RegistryObject;
@@ -51,7 +51,6 @@ public class ClientSetup {
             .put("nether_quartz", new SingularityColors(0xEEEBE6, 0x94867D))
             .put("diamond", new SingularityColors(0x8FF5EC, 0x2A9D96))
             .put("emerald", new SingularityColors(0x3FE07A, 0x0F7A3A))
-            .put("netherite", new SingularityColors(0x6B5F63, 0x2F282B))
             .build();
 
     @SubscribeEvent
@@ -61,12 +60,12 @@ public class ClientSetup {
                 manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
         RenderingRegistry.registerEntityRenderingHandler(Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
-        event.enqueueWork(() -> {
+        DeferredWorkQueue.runLater(() -> {
             ScreenManager.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
             ScreenManager.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
             ScreenManager.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
             for (RegistryObject<Item> tool : Arrays.asList(Reforge.INFINITY_PICKAXE, Reforge.INFINITY_SHOVEL)) {
-                ItemModelsProperties.register(tool.get(), new ResourceLocation(Reforge.MOD_ID, "area_mode"),
+                tool.get().addProperty(new ResourceLocation(Reforge.MOD_ID, "area_mode"),
                         (stack, level, entity) -> AreaMode.isOn(stack) ? 1.0F : 0.0F);
             }
         });
@@ -81,6 +80,13 @@ public class ClientSetup {
             ModelLoader.addSpecialModel(CosmicRenderer.model(name + "_base"));
             ModelLoader.addSpecialModel(CosmicRenderer.model(name + "_mask"));
         }
+    }
+
+    /** This version doesn't tell the renderer where the item is, so its model has to pass that on. */
+    @SubscribeEvent
+    public static void onModelsBaked(ModelBakeEvent event) {
+        event.getModelRegistry().replaceAll((name, model) -> name.getNamespace().equals(Reforge.MOD_ID) && model != null && model.isCustomRenderer()
+                ? new ContextModel(model) : model);
     }
 
     /** Drawn directly, so no model asks for these. */
@@ -116,7 +122,7 @@ public class ClientSetup {
 
         /** It glows in the dark. */
         @Override
-        protected int getBlockLightLevel(HeavenArrow arrow, BlockPos pos) {
+        protected int getBlockLightLevel(HeavenArrow arrow, float partialTick) {
             return 15;
         }
     }

@@ -11,9 +11,9 @@ import net.minecraft.item.BlockItem;
 import net.minecraft.item.BlockNamedItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.block.BlockState;
-import net.minecraft.loot.LootContext;
-import net.minecraft.loot.LootParameters;
-import net.minecraft.loot.conditions.ILootCondition;
+import net.minecraft.world.storage.loot.LootContext;
+import net.minecraft.world.storage.loot.LootParameters;
+import net.minecraft.world.storage.loot.conditions.ILootCondition;
 import net.minecraftforge.common.loot.GlobalLootModifierSerializer;
 import net.minecraftforge.common.loot.LootModifier;
 
@@ -44,11 +44,6 @@ public class WorldBreakerLuck extends LootModifier {
         @Override
         public WorldBreakerLuck read(ResourceLocation id, JsonObject json, ILootCondition[] conditions) {
             return new WorldBreakerLuck(conditions);
-        }
-
-        @Override
-        public JsonObject write(WorldBreakerLuck modifier) {
-            return makeConditions(modifier.conditions);
         }
     }
 }

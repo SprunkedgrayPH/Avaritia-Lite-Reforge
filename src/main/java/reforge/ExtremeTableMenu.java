@@ -1,6 +1,6 @@
 package reforge;
 
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import javax.annotation.Nullable;
 
 import net.minecraft.util.NonNullList;
@@ -88,7 +88,7 @@ public class ExtremeTableMenu extends Container {
 
     @Override
     public boolean stillValid(PlayerEntity player) {
-        return table == null || !table.isRemoved() && player.distanceToSqr(Vector3d.atCenterOf(table.getBlockPos())) <= 64.0;
+        return table == null || !table.isRemoved() && player.distanceToSqr(new Vec3d(table.getBlockPos()).add(0.5, 0.5, 0.5)) <= 64.0;
     }
 
     @Override

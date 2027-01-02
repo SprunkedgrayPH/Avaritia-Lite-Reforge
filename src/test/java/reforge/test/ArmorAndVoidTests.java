@@ -38,7 +38,7 @@ import net.minecraft.item.Items;
 import net.minecraft.world.GameType;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
@@ -59,8 +59,8 @@ public class ArmorAndVoidTests {
                 return false;
             }
         };
-        player.setGameMode(GameType.SURVIVAL);
-        Vector3d position = helper.absoluteVec(new Vector3d(8.5, 9.0, 8.5));
+        player.gameMode.setGameModeForPlayer(GameType.SURVIVAL);
+        Vec3d position = helper.absoluteVec(new Vec3d(8.5, 9.0, 8.5));
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         return player;
     }
@@ -75,7 +75,7 @@ public class ArmorAndVoidTests {
     }
 
     private static void runWholeVoid(TestHelper helper, GapingVoid gapingVoid) {
-        gapingVoid.moveTo(helper.absoluteVec(new Vector3d(8.5, 8.5, 8.5)));
+        TestHelper.move(gapingVoid, helper.absoluteVec(new Vec3d(8.5, 8.5, 8.5)));
         for (int tick = 0; tick <= GapingVoid.LIFETIME; tick++) {
             gapingVoid.tick();
         }
@@ -108,9 +108,9 @@ public class ArmorAndVoidTests {
             MinecraftForge.EVENT_BUS.unregister(landClaim);
         }
         Check.that(refusals.get() > 0, "nobody was asked");
-        player.setGameMode(GameType.ADVENTURE);
+        player.gameMode.setGameModeForPlayer(GameType.ADVENTURE);
         runWholeVoid(helper, voidOf(helper, owner));
-        player.setGameMode(GameType.SURVIVAL);
+        player.gameMode.setGameModeForPlayer(GameType.SURVIVAL);
         helper.getLevel().getServer().getPlayerList().remove(player);
         runWholeVoid(helper, voidOf(helper, owner));
         runWholeVoid(helper, new GapingVoid(Reforge.GAPING_VOID.get(), helper.getLevel()));
@@ -126,8 +126,8 @@ public class ArmorAndVoidTests {
         // What the handshake would have left behind.
         channel.attr(AttributeKey.<String>valueOf("fml:netversion")).set(FMLNetworkConstants.NETVERSION);
         server.getPlayerList().placeNewPlayer(connection, player);
-        player.setGameMode(GameType.SURVIVAL);
-        Vector3d position = helper.absoluteVec(new Vector3d(8.5, 9.0, 8.5));
+        player.gameMode.setGameModeForPlayer(GameType.SURVIVAL);
+        Vec3d position = helper.absoluteVec(new Vec3d(8.5, 9.0, 8.5));
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         return player;
     }
@@ -138,7 +138,7 @@ public class ArmorAndVoidTests {
         saved.putUUID("Owner", owner);
         saved.putInt("Age", 100);
         gapingVoid.load(saved);
-        gapingVoid.moveTo(victim.position());
+        TestHelper.move(gapingVoid, victim.position());
         float before = victim.getHealth();
         gapingVoid.tick();
         return before - victim.getHealth();
@@ -182,7 +182,7 @@ public class ArmorAndVoidTests {
         }
         ServerPlayerEntity killer = joinedPlayer(helper);
         ServerPlayerEntity god = joinedPlayer(helper);
-        god.setGameMode(GameType.CREATIVE);
+        god.gameMode.setGameModeForPlayer(GameType.CREATIVE);
         BlockPos table = new BlockPos(8, 8, 8);
         helper.setBlock(table, Reforge.EXTREME_CRAFTING_TABLE.get());
         boolean pvp = server.isPvpAllowed();
@@ -195,7 +195,7 @@ public class ArmorAndVoidTests {
             spared = god.isAlive();
             server.setPvpAllowed(true);
             killer.attack(god);
-            killed = god.isDeadOrDying();
+            killed = god.getHealth() <= 0.0F;
             killer.gameMode.destroyBlock(helper.absolutePos(table));
         } finally {
             server.setPvpAllowed(pvp);
@@ -378,7 +378,7 @@ public class ArmorAndVoidTests {
             Check.that(helper.getLevel().getEntitiesOfClass(GapingVoid.class, area, GapingVoid::isAlive).size() == 1, "no void opened");
             helper.assertBlockNotPresent(Blocks.DIRT, 8, 7, 8);
             helper.assertBlockPresent(Blocks.OBSIDIAN, 8, 7, 7);
-            Check.that(pig.isDeadOrDying(), "pig survived");
+            Check.that(pig.getHealth() <= 0.0F, "pig survived");
         });
         helper.runAfterDelay(230, () -> {
             helper.getLevel().getServer().getPlayerList().remove(player);

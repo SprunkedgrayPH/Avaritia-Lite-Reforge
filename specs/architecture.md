@@ -19,5 +19,6 @@
 - **Matter Cluster** stores amounts as integers beside each stack, because a saved stack count is a single byte.
 - **Black holes:** `GapingVoid` (pearl, collapsed pet) and `PetBlackHole` share `BlackHoleRenderer` through the `BlackHole` interface. The void saves its owner's id and acts as them: its bites and explosion follow their game mode, land claims and the PvP setting. While its owner is offline it breaks nothing and hurts no other players. It pulls on both sides, because a player's client decides their movement.
 - **Pet ownership:** thrown items carry their thrower, which is how the pet tells junk from loot. It sleeps while its owner is away or dead, and is moved along when the owner changes dimension.
+- **Whether an item is in a slot** reaches `CosmicRenderer` through `ContextModel`, because this version doesn't tell it.
 - **The starfield** is `CosmicShader`, plain OpenGL 2 and GLSL 1.20, because mods can't add shaders to this version of the game.
 - **Tests** are in `src/test`, so they are not in the released jar. This version can't run game tests, so `TestServer` starts a small server with an empty world and `TestRun` gives each test its own place in it. One crafts every shaped recipe on a real Extreme Crafting Table, and one checks that every item can be made starting from vanilla items.

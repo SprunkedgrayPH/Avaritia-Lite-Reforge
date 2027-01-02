@@ -14,7 +14,7 @@ version = "0.6.3"
 group = mod_group_id
 base.archivesName = "$mod_id-$minecraft_version"
 
-// Minecraft 1.16 runs on Java 8.
+// Minecraft 1.15 runs on Java 8.
 java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 
 println "Java: ${providers.systemProperty('java.version').get()}, " +
@@ -56,6 +56,8 @@ minecraft {
 
         // Runs the tests (runTestData). See TestServer.
         register('data') {
+            // Without this it needs a screen.
+            systemProperty 'fml.earlyprogresswindow', 'false'
             args '--mod', mod_id, '--server', '--output', layout.buildDirectory.dir('unused').get().asFile.absolutePath
         }
     }

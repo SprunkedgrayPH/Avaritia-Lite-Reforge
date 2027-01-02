@@ -1,7 +1,7 @@
 package reforge;
 
-import net.minecraft.util.math.vector.Quaternion;
-import net.minecraft.util.math.vector.Vector3f;
+import net.minecraft.client.renderer.Quaternion;
+import net.minecraft.client.renderer.Vector3f;
 
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.SoundCategory;
@@ -13,7 +13,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.UseAction;
 import net.minecraft.world.World;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 
 /** Fires a fan of arrows by itself as soon as it is fully drawn, and needs no ammunition. */
 public class InfinityBowItem extends Item {
@@ -60,8 +60,8 @@ public class InfinityBowItem extends Item {
         Vector3f direction = new Vector3f(shooter.getViewVector(1.0F));
         direction.transform(new Quaternion(new Vector3f(shooter.getUpVector(1.0F)), degrees, true));
         arrow.shoot(direction.x(), direction.y(), direction.z(), LAUNCH_SPEED, 1.0F);
-        Vector3d motion = shooter.getDeltaMovement();
-        arrow.setDeltaMovement(arrow.getDeltaMovement().add(motion.x, shooter.isOnGround() ? 0.0 : motion.y, motion.z));
+        Vec3d motion = shooter.getDeltaMovement();
+        arrow.setDeltaMovement(arrow.getDeltaMovement().add(motion.x, shooter.onGround ? 0.0 : motion.y, motion.z));
         level.addFreshEntity(arrow);
     }
 }

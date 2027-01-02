@@ -10,13 +10,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.Direction;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.ITag;
+import net.minecraft.tags.Tag;
 import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -37,23 +38,23 @@ final class AreaMining {
     private static final Set<Material> AREA_MATERIALS = ImmutableSet.of(Material.STONE, Material.METAL, Material.HEAVY_METAL, Material.PISTON,
             Material.GRASS, Material.DIRT, Material.SAND, Material.CLAY, Material.TOP_SNOW, Material.SNOW, Material.ICE, Material.ICE_SOLID,
             Material.GLASS, Material.BUILDABLE_GLASS);
-    private static final ITag.INamedTag<Block> AREA_MINEABLE = blockTag("area_mineable");
+    private static final Tag<Block> AREA_MINEABLE = blockTag("area_mineable");
     /** The stone a Planet Eater digs through, although a shovel can't harvest it. */
-    static final ITag.INamedTag<Block> RUBBLE = blockTag("planet_eater_rubble");
+    static final Tag<Block> RUBBLE = blockTag("planet_eater_rubble");
     /** What a Planet Eater throws away. */
-    static final ITag.INamedTag<Item> TRASH = ItemTags.bind(Reforge.MOD_ID + ":planet_eater_trash");
-    private static final Set<Material> AXE_MATERIALS = ImmutableSet.of(Material.WOOD, Material.NETHER_WOOD, Material.LEAVES, Material.PLANT,
-            Material.REPLACEABLE_PLANT, Material.REPLACEABLE_FIREPROOF_PLANT, Material.WATER_PLANT, Material.REPLACEABLE_WATER_PLANT,
+    static final Tag<Item> TRASH = new ItemTags.Wrapper(new ResourceLocation(Reforge.MOD_ID, "planet_eater_trash"));
+    private static final Set<Material> AXE_MATERIALS = ImmutableSet.of(Material.WOOD, Material.LEAVES, Material.PLANT,
+            Material.REPLACEABLE_PLANT, Material.WATER_PLANT, Material.REPLACEABLE_WATER_PLANT,
             Material.BAMBOO, Material.BAMBOO_SAPLING, Material.VEGETABLE);
-    private static final ITag.INamedTag<Block> AXE_CLEARS = blockTag("natures_ruin_clears");
+    private static final Tag<Block> AXE_CLEARS = blockTag("natures_ruin_clears");
 
     private static final int RANGE = 8;
 
     private AreaMining() {
     }
 
-    private static ITag.INamedTag<Block> blockTag(String name) {
-        return BlockTags.bind(Reforge.MOD_ID + ":" + name);
+    private static Tag<Block> blockTag(String name) {
+        return new BlockTags.Wrapper(new ResourceLocation(Reforge.MOD_ID, name));
     }
 
     static boolean isAreaMineable(BlockState state) {

@@ -72,12 +72,12 @@ public class MachineBlock extends Block {
             ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
             serverPlayer.openMenu(machine);
         }
-        return ActionResultType.sidedSuccess(level.isClientSide);
+        return ActionResultType.SUCCESS;
     }
 
     @Override
     public void onRemove(BlockState state, World level, BlockPos pos, BlockState newState, boolean moving) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof MachineBlockEntity) {
+        if (state.getBlock() != newState.getBlock() && level.getBlockEntity(pos) instanceof MachineBlockEntity) {
             MachineBlockEntity machine = (MachineBlockEntity) level.getBlockEntity(pos);
             machine.dropContents();
         }

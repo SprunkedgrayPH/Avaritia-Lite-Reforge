@@ -18,9 +18,7 @@
       "conditions": {
         "items": [
           {
-            "items": [
-              "avaritia:extreme_crafting_table"
-            ]
+            "item": "avaritia:extreme_crafting_table"
           }
         ]
       }

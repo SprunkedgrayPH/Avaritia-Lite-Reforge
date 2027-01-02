@@ -13,7 +13,7 @@ import net.minecraft.world.World;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockRayTraceResult;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -24,7 +24,7 @@ public class InfinityHoeItem extends HoeItem {
     private static final int RADIUS = 4;
 
     public InfinityHoeItem(Properties properties) {
-        super(InfinityTier.INSTANCE, 0, 0.0F, properties);
+        super(InfinityTier.INSTANCE, 0.0F, properties);
     }
 
     @Override
@@ -41,7 +41,7 @@ public class InfinityHoeItem extends HoeItem {
             if (!player.mayUseItemAt(pos, Direction.UP, hoe) || !level.mayInteract(player, pos)) {
                 continue;
             }
-            BlockRayTraceResult hit = new BlockRayTraceResult(Vector3d.atCenterOf(pos), Direction.UP, pos, false);
+            BlockRayTraceResult hit = new BlockRayTraceResult(new Vec3d(pos).add(0.5, 0.5, 0.5), Direction.UP, pos, false);
             if (context.isSecondaryUseActive()) {
                 if (level instanceof ServerWorld) {
                     ServerWorld serverLevel = (ServerWorld) level;
@@ -49,13 +49,13 @@ public class InfinityHoeItem extends HoeItem {
                 }
                 continue;
             }
-            ItemUseContext tilling = new ItemUseContext(level, player, context.getHand(), hoe, hit);
+            ItemUseContext tilling = new ItemUseContext(player, context.getHand(), hit);
             if (TILLABLES.containsKey(level.getBlockState(pos).getBlock()) && level.isEmptyBlock(pos.above())
                     && (level.isClientSide || isAllowed(player, context.getHand(), hit))) {
                 super.useOn(tilling);
             }
         }
-        return ActionResultType.sidedSuccess(level.isClientSide);
+        return ActionResultType.SUCCESS;
     }
 
     private static void grow(ServerWorld level, BlockPos pos, PlayerEntity player, Hand hand, ItemStack hoe, BlockRayTraceResult hit) {
@@ -71,7 +71,7 @@ public class InfinityHoeItem extends HoeItem {
 
     /** The game only asks land-claim mods about the clicked block, so ask about each of the others too. */
     private static boolean isAllowed(PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
-        PlayerInteractEvent.RightClickBlock event = ForgeHooks.onRightClickBlock(player, hand, hit.getBlockPos(), hit);
+        PlayerInteractEvent.RightClickBlock event = ForgeHooks.onRightClickBlock(player, hand, hit.getBlockPos(), hit.getDirection());
         return !event.isCanceled() && event.getUseItem() != Event.Result.DENY;
     }
 }

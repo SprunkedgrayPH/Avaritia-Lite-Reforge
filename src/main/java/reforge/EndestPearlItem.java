@@ -28,6 +28,6 @@ public class EndestPearlItem extends Item {
         if (!player.abilities.instabuild) {
             stack.shrink(1);
         }
-        return ActionResult.sidedSuccess(stack, level.isClientSide);
+        return ActionResult.success(stack);
     }
 }

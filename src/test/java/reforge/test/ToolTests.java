@@ -1,5 +1,11 @@
 package reforge.test;
 
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Block;
+import net.minecraft.util.ResourceLocation;
+import java.util.Map;
+import com.google.common.collect.ImmutableMap;
+import net.minecraft.advancements.criterion.InventoryChangeTrigger;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -19,7 +25,7 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.entity.EntityType;
 import net.minecraft.inventory.EquipmentSlotType;
-import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.IronGolemEntity;
 import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 import net.minecraft.entity.boss.dragon.phase.PhaseType;
@@ -44,7 +50,7 @@ import net.minecraft.block.CropsBlock;
 import net.minecraft.tileentity.HopperTileEntity;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockRayTraceResult;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -62,21 +68,21 @@ import reforge.Reforge;
 public class ToolTests {
     private static final BlockPos CENTER = new BlockPos(8, 8, 8);
 
-    private static ServerPlayerEntity playerHolding(TestHelper helper, Item item, Vector3d relativePosition) {
+    private static ServerPlayerEntity playerHolding(TestHelper helper, Item item, Vec3d relativePosition) {
         StandIn player = new StandIn(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester"));
-        player.setGameMode(GameType.SURVIVAL);
-        Vector3d position = helper.absoluteVec(relativePosition);
+        player.gameMode.setGameModeForPlayer(GameType.SURVIVAL);
+        Vec3d position = helper.absoluteVec(relativePosition);
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         player.setItemInHand(Hand.MAIN_HAND, new ItemStack(item));
         return player;
     }
 
     private static ServerPlayerEntity playerHolding(TestHelper helper, Item item) {
-        return playerHolding(helper, item, new Vector3d(8.5, 9.0, 8.5));
+        return playerHolding(helper, item, new Vec3d(8.5, 9.0, 8.5));
     }
 
     private static PlayerEntity survivalPlayer(TestHelper helper) {
-        return new PlayerEntity(helper.getLevel(), BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "survivor")) {
+        return new PlayerEntity(helper.getLevel(), new GameProfile(UUID.randomUUID(), "survivor")) {
             @Override
             public boolean isSpectator() {
                 return false;
@@ -101,12 +107,12 @@ public class ToolTests {
     @GameTest
     public static void infinitySwordKillsThroughArmorAndTotem(TestHelper helper) {
         ZombieEntity zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, CENTER);
-        zombie.setItemSlot(EquipmentSlotType.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+        zombie.setItemSlot(EquipmentSlotType.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
         zombie.setItemInHand(Hand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
         zombie.setInvulnerable(true);
         zombie.invulnerableTime = 20;
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(zombie);
-        Check.that(zombie.isDeadOrDying(), "zombie survived");
+        Check.that(zombie.getHealth() <= 0.0F, "zombie survived");
         helper.succeed();
     }
 
@@ -115,7 +121,7 @@ public class ToolTests {
         WitherEntity wither = helper.spawnWithNoFreeWill(EntityType.WITHER, CENTER);
         wither.makeInvulnerable();
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(wither);
-        boolean dead = wither.isDeadOrDying();
+        boolean dead = wither.getHealth() <= 0.0F;
         wither.remove();
         Check.that(dead, "wither survived");
         helper.succeed();
@@ -125,7 +131,7 @@ public class ToolTests {
     public static void infinitySwordKillsDragonThroughAnyPart(TestHelper helper) {
         EnderDragonEntity dragon = helper.spawnWithNoFreeWill(EntityType.ENDER_DRAGON, CENTER);
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(dragon.getSubEntities()[2]);
-        boolean dying = dragon.isDeadOrDying() || dragon.getPhaseManager().getCurrentPhase().getPhase() == PhaseType.DYING;
+        boolean dying = dragon.getHealth() <= 0.0F || dragon.getPhaseManager().getCurrentPhase().getPhase() == PhaseType.DYING;
         dragon.remove();
         Check.that(dying, "dragon survived");
         helper.succeed();
@@ -138,7 +144,7 @@ public class ToolTests {
         attacker.setItemInHand(Hand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
         for (PlayerEntity victim : Arrays.asList(helper.makeMockPlayer(), survivalPlayer(helper))) {
             attacker.attack(victim);
-            Check.that(victim.isDeadOrDying(), (victim.isCreative() ? "creative" : "survival") + " player lived");
+            Check.that(victim.getHealth() <= 0.0F, (victim.isCreative() ? "creative" : "survival") + " player lived");
         }
         helper.succeed();
     }
@@ -163,7 +169,7 @@ public class ToolTests {
         Check.that(blocking.getHealth() == blocking.getMaxHealth(), "the block let something through");
         blocking.stopUsingItem();
         attacker.attack(blocking);
-        Check.that(blocking.isDeadOrDying(), "still blocked after letting go");
+        Check.that(blocking.getHealth() <= 0.0F, "still blocked after letting go");
         helper.succeed();
     }
 
@@ -243,13 +249,47 @@ public class ToolTests {
         for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-2, -4, -1), CENTER.offset(2, 5, 1))) {
             helper.setBlock(pos.immutable(), Blocks.COBBLESTONE);
         }
-        ServerPlayerEntity player = playerHolding(helper, Reforge.INFINITY_PICKAXE.get(), new Vector3d(8.5, 8.0, 4.5));
+        ServerPlayerEntity player = playerHolding(helper, Reforge.INFINITY_PICKAXE.get(), new Vec3d(8.5, 8.0, 4.5));
         switchMode(helper, player);
         player.gameMode.destroyBlock(helper.absolutePos(CENTER));
         helper.assertBlockPresent(Blocks.AIR, CENTER.above(5));
         helper.assertBlockPresent(Blocks.AIR, CENTER.below());
         helper.assertBlockPresent(Blocks.COBBLESTONE, CENTER.below(2));
         helper.succeed();
+    }
+
+    /** Conditions in data files that this version doesn't understand would quietly be met by everything. */
+    @GameTest
+    public static void onlyTheWorldBreakerIsLucky(TestHelper helper) {
+        BlockState ore = Blocks.DIAMOND_ORE.defaultBlockState();
+        List<ItemStack> drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(CENTER), null, null, new ItemStack(Items.DIAMOND_PICKAXE));
+        Check.that(drops.size() == 1 && drops.get(0).getCount() == 1, "an ordinary pickaxe got " + drops);
+        drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(CENTER), null, null, new ItemStack(Reforge.INFINITY_PICKAXE.get()));
+        Check.that(drops.size() == 1 && drops.get(0).getCount() == 4, "the World Breaker got " + drops);
+        helper.succeed();
+    }
+
+    /** The same for the advancements. */
+    @GameTest
+    public static void advancementsNeedTheRightItem(TestHelper helper) {
+        Map<String, Item> wanted = ImmutableMap.<String, Item>builder()
+                .put("dire_crafting", Reforge.EXTREME_CRAFTING_TABLE.get().asItem()).put("crystal_matrix", Reforge.CRYSTAL_MATRIX_INGOT.get())
+                .put("collector", Reforge.NEUTRON_COLLECTOR.get().asItem()).put("neutronium", Reforge.NEUTRONIUM_INGOT.get())
+                .put("singularity", Reforge.SINGULARITIES.get("emerald").get()).put("catalyst", Reforge.INFINITY_CATALYST.get())
+                .put("infinity", Reforge.INFINITY_INGOT.get()).build();
+        wanted.forEach((name, item) -> {
+            Check.that(!isMetBy(helper, name, Items.DIRT), "dirt is enough for " + name);
+            Check.that(isMetBy(helper, name, item), item + " is not enough for " + name);
+        });
+        helper.succeed();
+    }
+
+    private static boolean isMetBy(TestHelper helper, String advancement, Item item) {
+        PlayerEntity player = survivalPlayer(helper);
+        ItemStack stack = new ItemStack(item);
+        player.inventory.add(stack.copy());
+        return helper.getLevel().getServer().getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, advancement)).getCriteria().values().stream()
+                .allMatch(criterion -> ((InventoryChangeTrigger.Instance) criterion.getTrigger()).matches(player.inventory));
     }
 
     @GameTest
@@ -302,7 +342,7 @@ public class ToolTests {
         MinecraftForge.EVENT_BUS.addListener(protection);
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(zombie);
         MinecraftForge.EVENT_BUS.unregister(protection);
-        Check.that(!(zombie.isDeadOrDying()), "protected zombie died");
+        Check.that(zombie.isAlive(), "protected zombie died");
         helper.succeed();
     }
 
@@ -327,7 +367,7 @@ public class ToolTests {
     public static void clusterLosesNothingInCreative(TestHelper helper) {
         ItemStack cluster = MatterClusterItem.bundle(Arrays.asList(new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 64))).get(0);
         ServerPlayerEntity player = playerHolding(helper, Items.AIR);
-        player.setGameMode(GameType.CREATIVE);
+        player.gameMode.setGameModeForPlayer(GameType.CREATIVE);
         for (int slot = 0; slot < player.inventory.items.size(); slot++) {
             player.inventory.items.set(slot, new ItemStack(Items.STONE, 64));
         }
@@ -358,14 +398,14 @@ public class ToolTests {
 
     @GameTest
     public static void infinityBowFiresOnceDrawnAndRainsArrows(TestHelper helper) {
-        ServerPlayerEntity player = playerHolding(helper, Reforge.INFINITY_BOW.get(), new Vector3d(8.5, 8.0, 1.5));
+        ServerPlayerEntity player = playerHolding(helper, Reforge.INFINITY_BOW.get(), new Vec3d(8.5, 8.0, 1.5));
         ItemStack bow = player.getMainHandItem();
         bow.use(helper.getLevel(), player, Hand.MAIN_HAND);
         Check.that(player.isUsingItem() && player.getUseItemRemainingTicks() == InfinityBowItem.DRAW_TICKS, "bow is not being drawn");
         AxisAlignedBB area = new AxisAlignedBB(helper.absolutePos(CENTER)).inflate(40.0);
 
         IronGolemEntity target = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(8, 8, 6));
-        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);
+        target.getAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(1000.0);
         target.setHealth(1000.0F);
         bow.finishUsingItem(helper.getLevel(), player);
         List<HeavenArrow> shot = helper.getLevel().getEntitiesOfClass(HeavenArrow.class, area, HeavenArrow::isAlive);
@@ -436,7 +476,7 @@ public class ToolTests {
         BlockPos leaf = CENTER.above(6);
         helper.setBlock(leaf, Blocks.OAK_LEAVES);
         helper.setBlock(CENTER.east(3), Blocks.OAK_LOG);
-        startMining(helper, playerHolding(helper, Reforge.INFINITY_AXE.get(), new Vector3d(6.5, 8.0, 8.5)), CENTER);
+        startMining(helper, playerHolding(helper, Reforge.INFINITY_AXE.get(), new Vec3d(6.5, 8.0, 8.5)), CENTER);
         helper.assertBlockPresent(Blocks.AIR, CENTER.above(5));
         helper.assertBlockPresent(Blocks.AIR, leaf);
         helper.assertBlockPresent(Blocks.OAK_LOG, CENTER.east(3));
@@ -480,7 +520,7 @@ public class ToolTests {
 
     private static void useOn(TestHelper helper, ServerPlayerEntity player, BlockPos relativePos) {
         BlockPos pos = helper.absolutePos(relativePos);
-        player.getMainHandItem().useOn(new ItemUseContext(player, Hand.MAIN_HAND, new BlockRayTraceResult(Vector3d.atCenterOf(pos), Direction.UP, pos, false)));
+        player.getMainHandItem().useOn(new ItemUseContext(player, Hand.MAIN_HAND, new BlockRayTraceResult(new Vec3d(pos).add(0.5, 0.5, 0.5), Direction.UP, pos, false)));
     }
 
     @GameTest
@@ -490,7 +530,7 @@ public class ToolTests {
         skeleton.setHealth(0.01F);
         ServerPlayerEntity player = playerHolding(helper, Reforge.SKULLFIRE_SWORD.get());
         player.attack(skeleton);
-        Check.that(skeleton.isDeadOrDying(), "skeleton survived");
+        Check.that(skeleton.getHealth() <= 0.0F, "skeleton survived");
         helper.assertItemEntityPresent(Items.WITHER_SKELETON_SKULL, CENTER, 3.0);
         helper.succeed();
     }
@@ -512,7 +552,7 @@ public class ToolTests {
         ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) helper.getBlockEntity(CENTER);
         ServerPlayerEntity player = playerHolding(helper, Items.AIR);
         int crafted = 0;
-        for (ICraftingRecipe recipe : helper.getLevel().getRecipeManager().getAllRecipesFor(IRecipeType.CRAFTING)) {
+        for (ICraftingRecipe recipe : helper.recipes(IRecipeType.CRAFTING)) {
             if (!recipe.getId().getNamespace().equals(Reforge.MOD_ID) || !(recipe instanceof ShapedRecipe)) {
                 continue;
             }
@@ -549,7 +589,7 @@ public class ToolTests {
         ServerPlayerEntity player = playerHolding(helper, Items.AIR);
         ((ExtremeTableMenu) table.createMenu(1, player.inventory, player)).getSlot(81).set(new ItemStack(Items.DIAMOND, 7));
         ExtremeTableBlockEntity reloaded = new ExtremeTableBlockEntity();
-        reloaded.load(table.getBlockState(), table.save(new CompoundNBT()));
+        reloaded.load(table.save(new CompoundNBT()));
         ExtremeTableMenu reopened = (ExtremeTableMenu) reloaded.createMenu(1, player.inventory, player);
         Check.that(reopened.getSlot(81).getItem().getCount() == 7, "items were lost on save");
         helper.setBlock(CENTER, Blocks.AIR);

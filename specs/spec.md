@@ -36,9 +36,8 @@ Hoppers can fill and empty both. Breaking one drops everything inside.
 | Nether Quartz | 300 | 64 |
 | Golden | 200 | 48 |
 | Diamond, Emerald | 100 | 16 |
-| Netherite | 12 | 2 |
 
-This Minecraft version has no copper or amethyst, so those two singularities are missing and the catalyst doesn't need them. Diamond, Emerald and Netherite are ours; the original has no such singularities.
+This Minecraft version has no copper, amethyst or netherite, so those three singularities are missing and the catalyst doesn't need them. Diamond and Emerald are ours; the original has no such singularities.
 
 ## Tools
 
@@ -78,7 +77,7 @@ The original's achievements, as a page of advancements: from The First Seal to I
 
 ## Pet black hole
 
-Our own idea. It is crafted from an Endest Pearl, Neutronium Ingots and Crying Obsidian. Right-click lets it out, and it follows its owner. Only the owner can touch it.
+Our own idea. It is crafted from an Endest Pearl, Neutronium Ingots and Obsidian. Right-click lets it out, and it follows its owner. Only the owner can touch it.
 
 - **Feeding:** it eats only what its owner throws, so mined blocks, loot and items dropped on death are safe. It grows from 0.2 to 3.2 blocks wide.
 - **Hunting:** once it has eaten 512 items it also eats monsters, stronger ones as it grows. Named monsters are safe.

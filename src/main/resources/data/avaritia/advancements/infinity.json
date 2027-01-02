@@ -18,9 +18,7 @@
       "conditions": {
         "items": [
           {
-            "items": [
-              "avaritia:infinity_ingot"
-            ]
+            "item": "avaritia:infinity_ingot"
           }
         ]
       }

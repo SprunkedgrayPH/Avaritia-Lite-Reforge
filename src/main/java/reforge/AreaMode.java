@@ -28,7 +28,7 @@ public final class AreaMode {
     /** Flying or falling doesn't slow these tools down. */
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (!event.getPlayer().isOnGround() && isOn(event.getPlayer().getMainHandItem())) {
+        if (!event.getPlayer().onGround && isOn(event.getPlayer().getMainHandItem())) {
             event.setNewSpeed(event.getNewSpeed() * 5.0F);
         }
     }
@@ -43,6 +43,6 @@ public final class AreaMode {
             stack.getOrCreateTag().putBoolean(TAG, turnedOn);
             player.displayClientMessage(new TranslationTextComponent(turnedOn ? "tip.avaritia.mode.area" : "tip.avaritia.mode.single"), true);
         }
-        return ActionResult.sidedSuccess(stack, level.isClientSide);
+        return ActionResult.success(stack);
     }
 }

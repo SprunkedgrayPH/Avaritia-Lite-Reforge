@@ -29,7 +29,6 @@ import net.minecraft.item.crafting.ShapedRecipe;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.tileentity.TileEntityType;
-import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.material.Material;
 import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.extensions.IForgeContainerType;
@@ -72,13 +71,13 @@ public class Reforge {
     public static final RegistryObject<Block> COMPRESSED_CRAFTING_TABLE = block("compressed_crafting_table", Material.WOOD, 4.0F, SoundType.WOOD);
     public static final RegistryObject<Block> DOUBLE_COMPRESSED_CRAFTING_TABLE = block("double_compressed_crafting_table", Material.WOOD, 8.0F, SoundType.WOOD);
     public static final RegistryObject<Block> EXTREME_CRAFTING_TABLE = blockWithItem("extreme_crafting_table",
-            () -> new ExtremeTableBlock(AbstractBlock.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.GLASS)));
+            () -> new ExtremeTableBlock(Block.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.GLASS)));
 
     // Machines
     public static final RegistryObject<Block> NEUTRON_COLLECTOR = blockWithItem("neutron_collector",
-            () -> new MachineBlock(AbstractBlock.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.NEUTRON_COLLECTOR_ENTITY.get()));
+            () -> new MachineBlock(Block.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.NEUTRON_COLLECTOR_ENTITY.get()));
     public static final RegistryObject<Block> COMPRESSOR = blockWithItem("neutronium_compressor",
-            () -> new MachineBlock(AbstractBlock.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.COMPRESSOR_ENTITY.get()));
+            () -> new MachineBlock(Block.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.COMPRESSOR_ENTITY.get()));
 
     // Material blocks
     public static final RegistryObject<Block> CRYSTAL_MATRIX = block("crystal_matrix", Material.METAL, 20.0F, SoundType.GLASS);
@@ -96,7 +95,7 @@ public class Reforge {
     public static final RegistryObject<Item> INFINITY_INGOT = ITEMS.register("infinity_ingot", () -> new Item(infinity()));
 
     public static final Map<String, RegistryObject<Item>> SINGULARITIES = singularities("iron", "golden", "lapis", "redstone", "nether_quartz",
-            "diamond", "emerald", "netherite");
+            "diamond", "emerald");
 
     // Food and the pearl
     public static final RegistryObject<Item> ULTIMATE_STEW = food("ultimate_stew", Effects.REGENERATION);
@@ -104,7 +103,7 @@ public class Reforge {
     public static final RegistryObject<Item> ENDEST_PEARL = ITEMS.register("endest_pearl", () -> new EndestPearlItem(cosmic(properties().rarity(Rarity.RARE))));
 
     /** Our own idea, not from Avaritia. */
-    public static final RegistryObject<Item> PET_BLACK_HOLE = ITEMS.register("pet_black_hole", () -> new PetBlackHoleItem(properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
+    public static final RegistryObject<Item> PET_BLACK_HOLE = ITEMS.register("pet_black_hole", () -> new PetBlackHoleItem(properties().rarity(Rarity.EPIC).stacksTo(1)));
 
     // Armor
     public static final RegistryObject<Item> INFINITY_HELMET = ITEMS.register("infinity_helmet", () -> new InfinityArmorItem(EquipmentSlotType.HEAD, infinity()));
@@ -120,20 +119,20 @@ public class Reforge {
     public static final RegistryObject<Item> INFINITY_SHOVEL = ITEMS.register("infinity_shovel", () -> new InfinityShovelItem(infinity()));
     public static final RegistryObject<Item> INFINITY_AXE = ITEMS.register("infinity_axe", () -> new InfinityAxeItem(infinity()));
     public static final RegistryObject<Item> INFINITY_HOE = ITEMS.register("infinity_hoe", () -> new InfinityHoeItem(infinity()));
-    public static final RegistryObject<Item> MATTER_CLUSTER = ITEMS.register("matter_cluster", () -> new MatterClusterItem(cosmic(new Item.Properties().stacksTo(1).fireResistant())));
+    public static final RegistryObject<Item> MATTER_CLUSTER = ITEMS.register("matter_cluster", () -> new MatterClusterItem(cosmic(new Item.Properties().stacksTo(1))));
 
     public static final RegistryObject<EntityType<HeavenArrow>> HEAVEN_ARROW = ENTITY_TYPES.register("heaven_arrow",
             () -> EntityType.Builder.<HeavenArrow>of(HeavenArrow::new, EntityClassification.MISC)
-                    .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(1).build("heaven_arrow"));
+                    .sized(0.5F, 0.5F).setTrackingRange(128).setUpdateInterval(1).build("heaven_arrow"));
     public static final RegistryObject<EntityType<EndestPearl>> ENDEST_PEARL_ENTITY = ENTITY_TYPES.register("endest_pearl",
             () -> EntityType.Builder.<EndestPearl>of(EndestPearl::new, EntityClassification.MISC)
-                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).build("endest_pearl"));
+                    .sized(0.25F, 0.25F).setTrackingRange(64).setUpdateInterval(10).build("endest_pearl"));
     public static final RegistryObject<EntityType<GapingVoid>> GAPING_VOID = ENTITY_TYPES.register("gaping_void",
             () -> EntityType.Builder.<GapingVoid>of(GapingVoid::new, EntityClassification.MISC)
-                    .sized(0.1F, 0.1F).fireImmune().clientTrackingRange(16).updateInterval(1).build("gaping_void"));
+                    .sized(0.1F, 0.1F).fireImmune().setTrackingRange(256).setUpdateInterval(1).build("gaping_void"));
     public static final RegistryObject<EntityType<PetBlackHole>> PET_BLACK_HOLE_ENTITY = ENTITY_TYPES.register("pet_black_hole",
             () -> EntityType.Builder.<PetBlackHole>of(PetBlackHole::new, EntityClassification.MISC)
-                    .sized(0.2F, 0.2F).fireImmune().clientTrackingRange(8).updateInterval(1).build("pet_black_hole"));
+                    .sized(0.2F, 0.2F).fireImmune().setTrackingRange(128).setUpdateInterval(1).build("pet_black_hole"));
 
     public static final RegistryObject<SoundEvent> GAPING_VOID_SOUND = SOUNDS.register("gaping_void",
             () -> new SoundEvent(new ResourceLocation(MOD_ID, "gaping_void")));
@@ -174,7 +173,7 @@ public class Reforge {
     }
 
     private static Item.Properties infinity() {
-        return cosmic(properties().rarity(COSMIC).fireResistant());
+        return cosmic(properties().rarity(COSMIC));
     }
 
     /** Lets {@link CosmicRenderer} draw the item, if its model asks for that. */
@@ -204,7 +203,7 @@ public class Reforge {
     }
 
     private static RegistryObject<Block> block(String name, Material material, float hardness, SoundType sound) {
-        return blockWithItem(name, () -> new Block(AbstractBlock.Properties.of(material).strength(hardness, hardness * 20.0F).sound(sound)));
+        return blockWithItem(name, () -> new Block(Block.Properties.of(material).strength(hardness, hardness * 20.0F).sound(sound)));
     }
 
     private static RegistryObject<Block> blockWithItem(String name, Supplier<Block> supplier) {

@@ -21,7 +21,7 @@ import net.minecraft.item.IArmorMaterial;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.world.World;
-import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -105,15 +105,15 @@ public class InfinityArmorItem extends ArmorItem {
 
     private static void boost(PlayerEntity player) {
         boolean flying = player.abilities.flying;
-        if (!player.isOnGround() && !flying && !player.isInWater()) {
+        if (!player.onGround && !flying && !player.isInWater()) {
             return;
         }
         float speed = BOOST * (flying ? 1.1F : 1.0F) * (player.isShiftKeyDown() ? 0.1F : 1.0F);
         if (player.zza != 0.0F) {
-            player.moveRelative(player.zza > 0.0F ? speed : speed * 0.3F, new Vector3d(0.0, 0.0, Math.signum(player.zza)));
+            player.moveRelative(player.zza > 0.0F ? speed : speed * 0.3F, new Vec3d(0.0, 0.0, Math.signum(player.zza)));
         }
         if (player.xxa != 0.0F) {
-            player.moveRelative(speed * 0.5F, new Vector3d(Math.signum(player.xxa), 0.0, 0.0));
+            player.moveRelative(speed * 0.5F, new Vec3d(Math.signum(player.xxa), 0.0, 0.0));
         }
     }
 
@@ -207,7 +207,7 @@ public class InfinityArmorItem extends ArmorItem {
 
         @Override
         public SoundEvent getEquipSound() {
-            return SoundEvents.ARMOR_EQUIP_NETHERITE;
+            return SoundEvents.ARMOR_EQUIP_DIAMOND;
         }
 
         @Override
@@ -222,11 +222,6 @@ public class InfinityArmorItem extends ArmorItem {
 
         @Override
         public float getToughness() {
-            return 0.0F;
-        }
-
-        @Override
-        public float getKnockbackResistance() {
             return 0.0F;
         }
     }

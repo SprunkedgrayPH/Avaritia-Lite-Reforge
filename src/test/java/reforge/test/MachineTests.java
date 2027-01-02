@@ -79,7 +79,7 @@ public class MachineTests {
 
     @GameTest
     public static void compressorMakesEverySingularity(TestHelper helper) {
-        List<CompressorRecipe> recipes = helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get());
+        List<CompressorRecipe> recipes = helper.recipes(Reforge.COMPRESSING.get());
         Check.that(recipes.size() == Reforge.SINGULARITIES.size(), recipes.size() + " recipes");
         for (CompressorRecipe recipe : recipes) {
             helper.setBlock(CENTER, Blocks.AIR);
@@ -106,7 +106,7 @@ public class MachineTests {
         Check.that(!(slots.insertItem(INPUT, new ItemStack(Items.GOLD_BLOCK), false).isEmpty()), "mixed materials");
 
         CompressorBlockEntity reloaded = new CompressorBlockEntity();
-        reloaded.load(compressor.getBlockState(), compressor.save(new CompoundNBT()));
+        reloaded.load(compressor.save(new CompoundNBT()));
         reloaded.setLevelAndPosition(helper.getLevel(), compressor.getBlockPos());
         int needed = ironBlocksNeeded(helper);
         feed(reloaded, new ItemStack(Items.IRON_BLOCK), needed - 40);
@@ -134,13 +134,13 @@ public class MachineTests {
     }
 
     private static int ironBlocksNeeded(TestHelper helper) {
-        return helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get()).stream()
+        return helper.recipes(Reforge.COMPRESSING.get()).stream()
                 .filter(recipe -> recipe.ingredient().test(new ItemStack(Items.IRON_BLOCK))).findFirst().orElseThrow(AssertionError::new).count();
     }
 
     @GameTest
     public static void compressorRecipeReachesClients(TestHelper helper) {
-        CompressorRecipe recipe = helper.getLevel().getRecipeManager().getAllRecipesFor(Reforge.COMPRESSING.get()).get(0);
+        CompressorRecipe recipe = helper.recipes(Reforge.COMPRESSING.get()).get(0);
         PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
         Reforge.COMPRESSING_SERIALIZER.get().toNetwork(buffer, recipe);
         CompressorRecipe received = Reforge.COMPRESSING_SERIALIZER.get().fromNetwork(recipe.id(), buffer);

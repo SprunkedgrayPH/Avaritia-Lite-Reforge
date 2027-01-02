@@ -5,13 +5,13 @@ import com.mojang.blaze3d.vertex.IVertexBuilder;
 
 import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.culling.ClippingHelper;
+import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererManager;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.Entity;
-import net.minecraft.util.math.vector.Matrix4f;
+import net.minecraft.client.renderer.Matrix4f;
 import reforge.BlackHole;
 import reforge.Reforge;
 
@@ -25,7 +25,7 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
     }
 
     @Override
-    public boolean shouldRender(T hole, ClippingHelper frustum, double cameraX, double cameraY, double cameraZ) {
+    public boolean shouldRender(T hole, ClippingHelperImpl frustum, double cameraX, double cameraY, double cameraZ) {
         return true;
     }
 

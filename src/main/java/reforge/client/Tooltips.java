@@ -8,7 +8,6 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.Util;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.IFormattableTextComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -39,7 +38,7 @@ public class Tooltips {
             lines.add(1, new TranslationTextComponent(description).withStyle(TextFormatting.DARK_GRAY, TextFormatting.ITALIC));
         }
         if (stack.getItem() instanceof InfinitySwordItem) {
-            String damage = I18n.get("attribute.name.generic.attack_damage");
+            String damage = I18n.get("attribute.name.generic.attackDamage");
             lines.replaceAll(line -> line.getString().contains(damage)
                     ? new StringTextComponent(" +").withStyle(TextFormatting.BLUE).append(moving(I18n.get("tip.avaritia.infinity"), RAINBOW, MILLIS_PER_STEP)).append(" " + damage)
                     : line);
@@ -52,9 +51,9 @@ public class Tooltips {
         }
     }
 
-    private static IFormattableTextComponent moving(String text, TextFormatting[] colors, int millisPerStep) {
+    private static ITextComponent moving(String text, TextFormatting[] colors, int millisPerStep) {
         int offset = (int) (Util.getMillis() / millisPerStep % colors.length);
-        IFormattableTextComponent result = new StringTextComponent("");
+        ITextComponent result = new StringTextComponent("");
         for (int index = 0; index < text.length(); index++) {
             result.append(new StringTextComponent(text.substring(index, index + 1)).withStyle(colors[(index + colors.length - offset) % colors.length]));
         }

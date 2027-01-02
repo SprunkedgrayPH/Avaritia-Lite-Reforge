@@ -17,7 +17,7 @@ import net.minecraft.item.SwordItem;
 import net.minecraft.item.UseAction;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.entity.PartEntity;
+import net.minecraft.entity.boss.dragon.EnderDragonPartEntity;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -33,7 +33,7 @@ public class InfinitySwordItem extends SwordItem {
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, PlayerEntity player, Entity entity) {
-        Entity target = entity instanceof PartEntity<?> ? ((PartEntity<?>) entity).getParent() : entity;
+        Entity target = entity instanceof EnderDragonPartEntity ? ((EnderDragonPartEntity) entity).parentMob : entity;
         if (!(target instanceof LivingEntity)) {
             return false;
         }
@@ -71,7 +71,7 @@ public class InfinitySwordItem extends SwordItem {
             victim.setHealth(0.0F);
             victim.die(source);
         }
-        if (wasGod && victim.isDeadOrDying()) {
+        if (wasGod && victim.getHealth() <= 0.0F) {
             Advancements.award(player, "creative_kill");
         }
     }

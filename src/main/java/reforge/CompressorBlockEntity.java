@@ -11,7 +11,6 @@ import net.minecraft.inventory.container.Container;
 import net.minecraft.util.IIntArray;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
-import net.minecraft.block.BlockState;
 
 /** Swallows one kind of block until it has enough to make a singularity. */
 public class CompressorBlockEntity extends MachineBlockEntity {
@@ -82,8 +81,8 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    public void load(BlockState state, CompoundNBT tag) {
-        super.load(state, tag);
+    public void load(CompoundNBT tag) {
+        super.load(tag);
         material = ItemStack.of(tag.getCompound("Material"));
         amount = material.isEmpty() ? 0 : tag.getInt("Amount");
     }

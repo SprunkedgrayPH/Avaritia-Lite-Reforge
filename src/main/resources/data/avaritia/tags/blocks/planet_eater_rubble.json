@@ -1,7 +1,10 @@
 {
   "values": [
-    "#minecraft:base_stone_overworld",
-    "#minecraft:base_stone_nether",
+    "minecraft:stone",
+    "minecraft:granite",
+    "minecraft:diorite",
+    "minecraft:andesite",
+    "minecraft:netherrack",
     "#forge:cobblestone"
   ]
 }

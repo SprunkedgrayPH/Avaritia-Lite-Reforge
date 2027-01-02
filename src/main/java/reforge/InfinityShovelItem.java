@@ -41,6 +41,6 @@ public class InfinityShovelItem extends ShovelItem {
 
     private static boolean canMine(ItemStack stack, BlockState state) {
         return AreaMining.isAreaMineable(state) && state.getDestroySpeed(EmptyBlockReader.INSTANCE, BlockPos.ZERO) >= 0.0F
-                && (!state.requiresCorrectToolForDrops() || stack.isCorrectToolForDrops(state) || state.is(AreaMining.RUBBLE));
+                && (state.getMaterial().isAlwaysDestroyable() || stack.canDestroySpecial(state) || state.is(AreaMining.RUBBLE));
     }
 }

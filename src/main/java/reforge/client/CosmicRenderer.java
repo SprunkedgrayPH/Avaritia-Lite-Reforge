@@ -2,7 +2,6 @@ package reforge.client;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import net.minecraft.client.renderer.model.ItemCameraTransforms;
 import java.util.Map;
 import java.util.Set;
 
@@ -66,6 +65,8 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
     static final int FULL_BRIGHT = LightTexture.pack(15, 15);
     private static final Random RANDOM = new Random();
     private static CosmicRenderer instance;
+    /** See {@link ContextModel}. */
+    static boolean inGui;
 
     private CosmicRenderer() {
     }
@@ -82,9 +83,8 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
     }
 
     @Override
-    public void renderByItem(ItemStack stack, ItemCameraTransforms.TransformType context, MatrixStack pose, IRenderTypeBuffer buffers, int light, int overlay) {
+    public void renderByItem(ItemStack stack, MatrixStack pose, IRenderTypeBuffer buffers, int light, int overlay) {
         String name = ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
-        boolean inGui = context == ItemCameraTransforms.TransformType.GUI;
         boolean isSingularity = name.endsWith("_singularity");
         float opacity = 1.0F;
         String modelName = name;
@@ -129,7 +129,9 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
     private static void drawModel(String name, RenderType type, ItemStack stack, MatrixStack pose, IRenderTypeBuffer buffers, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
         IBakedModel model = minecraft.getModelManager().getModel(model(name));
-        minecraft.getItemRenderer().renderModelLists(model, stack, light, overlay, pose, buffers.getBuffer(type));
+        IVertexBuilder consumer = buffers.getBuffer(type);
+        // No side and no block state: that is how the game asks for an item's picture.
+        minecraft.getItemRenderer().renderQuadList(pose, consumer, model.getQuads(null, null, RANDOM), stack, light, overlay);
         finish(buffers, type);
     }
 

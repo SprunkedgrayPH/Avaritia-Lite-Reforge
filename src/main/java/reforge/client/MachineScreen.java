@@ -1,7 +1,6 @@
 package reforge.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.ResourceLocation;
@@ -20,41 +19,37 @@ public class MachineScreen extends ContainerScreen<MachineMenu> {
     }
 
     @Override
-    protected void init() {
-        super.init();
-        titleLabelX = (imageWidth - font.width(title)) / 2;
+    public void render(int mouseX, int mouseY, float partialTick) {
+        renderBackground();
+        super.render(mouseX, mouseY, partialTick);
+        renderTooltip(mouseX, mouseY);
     }
 
     @Override
-    public void render(MatrixStack pose, int mouseX, int mouseY, float partialTick) {
-        renderBackground(pose);
-        super.render(pose, mouseX, mouseY, partialTick);
-        renderTooltip(pose, mouseX, mouseY);
-    }
-
-    @Override
-    protected void renderBg(MatrixStack pose, float partialTick, int mouseX, int mouseY) {
+    protected void renderBg(float partialTick, int mouseX, int mouseY) {
         ResourceLocation background = menu.hasInput() ? COMPRESSOR : COLLECTOR;
         RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
         minecraft.getTextureManager().bind(background);
-        blit(pose, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        blit(leftPos, topPos, 0, 0, imageWidth, imageHeight);
         if (menu.hasInput() && menu.needed() > 0) {
-            blit(pose, leftPos + 79, topPos + 26, 176, 14, menu.done() * ARROW_WIDTH / menu.needed() + 1, 16);
+            blit(leftPos + 79, topPos + 26, 176, 14, menu.done() * ARROW_WIDTH / menu.needed() + 1, 16);
         }
     }
 
     @Override
-    protected void renderLabels(MatrixStack pose, int mouseX, int mouseY) {
-        super.renderLabels(pose, mouseX, mouseY);
+    protected void renderLabels(int mouseX, int mouseY) {
+        String name = title.getColoredString();
+        font.draw(name, (imageWidth - font.width(name)) / 2.0F, 6.0F, TEXT_COLOR);
+        font.draw(inventory.getDisplayName().getColoredString(), 8.0F, imageHeight - 94.0F, TEXT_COLOR);
         if (menu.needed() == 0) {
             return;
         }
         if (menu.hasInput()) {
-            font.draw(pose, menu.done() + " / " + menu.needed(), 41, 49, TEXT_COLOR);
-            font.draw(pose, menu.material().getDescription(), 41, 60, TEXT_COLOR);
+            font.draw(menu.done() + " / " + menu.needed(), 41, 49, TEXT_COLOR);
+            font.draw(menu.material().getDescription().getColoredString(), 41, 60, TEXT_COLOR);
         } else {
             String percent = menu.done() * 100 / menu.needed() + "%";
-            font.draw(pose, percent, (imageWidth - font.width(percent)) / 2, 60, TEXT_COLOR);
+            font.draw(percent, (imageWidth - font.width(percent)) / 2, 60, TEXT_COLOR);
         }
     }
 }

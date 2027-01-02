@@ -27,7 +27,7 @@ final class Advancements {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (event.getState().is(Reforge.EXTREME_CRAFTING_TABLE.get())) {
+        if (event.getState().getBlock() == Reforge.EXTREME_CRAFTING_TABLE.get()) {
             award(event.getPlayer(), "dire_uncrafting");
         }
     }
