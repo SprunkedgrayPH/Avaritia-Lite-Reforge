@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "avaritia-tests",
+  "version": "1",
+  "entrypoints": {
+    "fabric-gametest": [
+      "reforge.test.ArmorAndVoidTests",
+      "reforge.test.FabricTests",
+      "reforge.test.MachineTests",
+      "reforge.test.ToolTests"
+    ],
+    "client": ["reforge.test.Screenshots"]
+  },
+  "depends": { "avaritia": "*" }
+}

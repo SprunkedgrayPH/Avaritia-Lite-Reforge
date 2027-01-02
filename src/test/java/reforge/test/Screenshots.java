@@ -1,11 +1,12 @@
 package reforge.test;
 
-import reforge.MatterClusterItem;
-import java.util.stream.Stream;
-import java.util.stream.Collectors;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -25,29 +26,27 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.RegistryObject;
 import reforge.ExtremeTableBlockEntity;
 import reforge.GapingVoid;
 import reforge.MachineBlockEntity;
+import reforge.MatterClusterItem;
 import reforge.PetBlackHole;
 import reforge.Reforge;
+import reforge.Registered;
 
 /** With SCREENSHOTS=1, runTestClient makes a flat world, saves pictures to run/screenshots and quits. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
-public class Screenshots {
+public class Screenshots implements ClientModInitializer {
     private static boolean started;
     private static int ticks;
 
-    @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (System.getenv("SCREENSHOTS") == null || event.phase != TickEvent.Phase.END) {
-            return;
+    @Override
+    public void onInitializeClient() {
+        if (System.getenv("SCREENSHOTS") != null) {
+            ClientTickEvents.END_CLIENT_TICK.register(Screenshots::onTick);
         }
+    }
+
+    private static void onTick(Minecraft minecraft) {
         if (!started && minecraft.screen instanceof TitleScreen) {
             started = true;
             minecraft.options.pauseOnLostFocus = false;
@@ -63,7 +62,7 @@ public class Screenshots {
         minecraft.gui.getChat().clearMessages(true);
         switch (ticks++) {
             case 40 -> onServer(player -> {
-                List<RegistryObject<Item>> items = List.copyOf(Reforge.ITEMS.getEntries());
+                List<Registered<Item>> items = List.copyOf(Reforge.ITEMS.getEntries());
                 for (int slot = 0; slot < items.size(); slot++) {
                     player.getInventory().items.set((slot + 9) % 36, new ItemStack(items.get(slot).get()));
                 }
