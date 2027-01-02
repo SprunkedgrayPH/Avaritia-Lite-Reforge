@@ -109,7 +109,7 @@ public class Reforge implements ModInitializer {
     public static final Registered<Item> INFINITY_SHOVEL = cosmic("infinity_shovel", properties -> new InfinityShovelItem(properties));
     public static final Registered<Item> INFINITY_AXE = cosmic("infinity_axe", properties -> new InfinityAxeItem(properties));
     public static final Registered<Item> INFINITY_HOE = cosmic("infinity_hoe", properties -> new InfinityHoeItem(properties));
-    public static final Registered<Item> MATTER_CLUSTER = ITEMS.register("matter_cluster", () -> new MatterClusterItem(properties().stacksTo(1).fireResistant()));
+    public static final Registered<Item> MATTER_CLUSTER = ITEMS.register("matter_cluster", () -> new MatterClusterItem(new Item.Properties().stacksTo(1).fireResistant()));
 
     public static final Registered<EntityType<HeavenArrow>> HEAVEN_ARROW = ENTITY_TYPES.register("heaven_arrow",
             () -> EntityType.Builder.<HeavenArrow>of(HeavenArrow::new, MobCategory.MISC)
