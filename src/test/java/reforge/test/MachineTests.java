@@ -189,7 +189,8 @@ public class MachineTests {
         helper.succeed();
     }
 
+    /** A barrier is what the game shows for an ingredient that nothing matches. */
     private static boolean isVanilla(Item item) {
-        return BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft");
+        return item != Items.BARRIER && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft");
     }
 }
