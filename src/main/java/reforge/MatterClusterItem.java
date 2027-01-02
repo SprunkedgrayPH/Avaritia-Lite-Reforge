@@ -1,30 +1,30 @@
 package reforge;
 
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.block.Block;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.util.Constants;
-import net.minecraft.item.Item;
-import net.minecraft.util.text.StringTextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.world.item.Item;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.nbt.ListNBT;
-import net.minecraft.nbt.INBT;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.world.World;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -85,7 +85,7 @@ public class MatterClusterItem extends Item {
         List<Entry> current = new ArrayList<>();
         int currentBytes = 0;
         for (Entry entry : merged) {
-            int entryBytes = TagSize.of(entry.stack().save(new CompoundNBT()));
+            int entryBytes = TagSize.of(entry.stack().save(new CompoundTag()));
             if (!current.isEmpty() && (current.size() == MAX_KINDS || currentBytes + entryBytes > MAX_BYTES)) {
                 result.add(clusterOf(current));
                 current.clear();
@@ -150,7 +150,7 @@ public class MatterClusterItem extends Item {
                     known = index;
                 }
             }
-            int entryBytes = known >= 0 ? 0 : TagSize.of(entry.stack().save(new CompoundNBT()));
+            int entryBytes = known >= 0 ? 0 : TagSize.of(entry.stack().save(new CompoundTag()));
             boolean fits = known >= 0 || filled.size() < MAX_KINDS && bytes + entryBytes <= MAX_BYTES;
             int moving = fits ? Math.max(0, Math.min(room, entry.amount())) : 0;
             if (moving > 0) {
@@ -172,8 +172,8 @@ public class MatterClusterItem extends Item {
     }
 
     @Override
-    public ITextComponent getName(ItemStack stack) {
-        return countItems(stack) >= FULL_LOOK ? new TranslationTextComponent("item.avaritia.matter_cluster.critical") : super.getName(stack);
+    public Component getName(ItemStack stack) {
+        return countItems(stack) >= FULL_LOOK ? new TranslatableComponent("item.avaritia.matter_cluster.critical") : super.getName(stack);
     }
 
     public static int countItems(ItemStack cluster) {
@@ -183,8 +183,8 @@ public class MatterClusterItem extends Item {
     public static List<Entry> read(ItemStack cluster) {
         List<Entry> entries = new ArrayList<>();
         if (cluster.hasTag()) {
-            for (INBT tag : cluster.getTag().getList(CONTENTS, Constants.NBT.TAG_COMPOUND)) {
-                CompoundNBT entryTag = (CompoundNBT) tag;
+            for (Tag tag : cluster.getTag().getList(CONTENTS, Constants.NBT.TAG_COMPOUND)) {
+                CompoundTag entryTag = (CompoundTag) tag;
                 entries.add(new Entry(ItemStack.of(entryTag.getCompound(STACK)), entryTag.getInt(AMOUNT)));
             }
         }
@@ -192,10 +192,10 @@ public class MatterClusterItem extends Item {
     }
 
     private static void write(ItemStack cluster, List<Entry> entries) {
-        ListNBT contents = new ListNBT();
+        ListTag contents = new ListTag();
         for (Entry entry : entries) {
-            CompoundNBT entryTag = new CompoundNBT();
-            entryTag.put(STACK, entry.stack().save(new CompoundNBT()));
+            CompoundTag entryTag = new CompoundTag();
+            entryTag.put(STACK, entry.stack().save(new CompoundTag()));
             entryTag.putInt(AMOUNT, entry.amount());
             contents.add(entryTag);
         }
@@ -203,10 +203,10 @@ public class MatterClusterItem extends Item {
     }
 
     @Override
-    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack cluster = player.getItemInHand(hand);
         if (level.isClientSide) {
-            return new ActionResult<>(ActionResultType.SUCCESS, cluster);
+            return new InteractionResultHolder<>(InteractionResult.SUCCESS, cluster);
         }
         List<Entry> leftover = new ArrayList<>();
         for (Entry entry : read(cluster)) {
@@ -223,25 +223,25 @@ public class MatterClusterItem extends Item {
             }
         }
         if (leftover.isEmpty()) {
-            return new ActionResult<>(ActionResultType.SUCCESS, ItemStack.EMPTY);
+            return new InteractionResultHolder<>(InteractionResult.SUCCESS, ItemStack.EMPTY);
         }
         write(cluster, leftover);
-        player.displayClientMessage(new TranslationTextComponent("item.avaritia.matter_cluster.full"), true);
-        return new ActionResult<>(ActionResultType.SUCCESS, cluster);
+        player.displayClientMessage(new TranslatableComponent("item.avaritia.matter_cluster.full"), true);
+        return new InteractionResultHolder<>(InteractionResult.SUCCESS, cluster);
     }
 
-    private static boolean hasRoomFor(PlayerInventory inventory, ItemStack stack) {
+    private static boolean hasRoomFor(Inventory inventory, ItemStack stack) {
         return inventory.getFreeSlot() != -1 || inventory.getSlotWithRemainingSpace(stack) != -1;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         List<Entry> entries = read(stack);
         for (Entry entry : entries.subList(0, Math.min(TOOLTIP_LINES, entries.size()))) {
-            tooltip.add(new StringTextComponent(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(TextFormatting.DARK_GRAY));
+            tooltip.add(new TextComponent(entry.amount() + "x ").append(entry.stack().getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
         }
         if (entries.size() > TOOLTIP_LINES) {
-            tooltip.add(new TranslationTextComponent("item.avaritia.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(TextFormatting.DARK_GRAY));
+            tooltip.add(new TranslatableComponent("item.avaritia.matter_cluster.more", entries.size() - TOOLTIP_LINES).withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }

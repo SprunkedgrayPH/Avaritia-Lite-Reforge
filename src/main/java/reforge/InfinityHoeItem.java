@@ -1,19 +1,19 @@
 package reforge;
 
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.Direction;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.HoeItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUseContext;
-import net.minecraft.world.World;
-import net.minecraft.block.IGrowable;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockRayTraceResult;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -28,12 +28,12 @@ public class InfinityHoeItem extends HoeItem {
     }
 
     @Override
-    public ActionResultType useOn(ItemUseContext context) {
-        PlayerEntity player = context.getPlayer();
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
         if (player == null) {
-            return ActionResultType.PASS;
+            return InteractionResult.PASS;
         }
-        World level = context.getLevel();
+        Level level = context.getLevel();
         ItemStack hoe = context.getItemInHand();
         BlockPos center = context.getClickedPos();
         for (BlockPos cursor : BlockPos.betweenClosed(center.offset(-RADIUS, -1, -RADIUS), center.offset(RADIUS, 1, RADIUS))) {
@@ -41,36 +41,36 @@ public class InfinityHoeItem extends HoeItem {
             if (!player.mayUseItemAt(pos, Direction.UP, hoe) || !level.mayInteract(player, pos)) {
                 continue;
             }
-            BlockRayTraceResult hit = new BlockRayTraceResult(new Vec3d(pos).add(0.5, 0.5, 0.5), Direction.UP, pos, false);
+            BlockHitResult hit = new BlockHitResult(new Vec3(pos).add(0.5, 0.5, 0.5), Direction.UP, pos, false);
             if (context.isSneaking()) {
-                if (level instanceof ServerWorld) {
-                    ServerWorld serverLevel = (ServerWorld) level;
+                if (level instanceof ServerLevel) {
+                    ServerLevel serverLevel = (ServerLevel) level;
                     grow(serverLevel, pos, player, context.getHand(), hoe, hit);
                 }
                 continue;
             }
-            ItemUseContext tilling = new ItemUseContext(player, context.getHand(), hit);
+            UseOnContext tilling = new UseOnContext(player, context.getHand(), hit);
             if (TILLABLES.containsKey(level.getBlockState(pos).getBlock()) && level.isEmptyBlock(pos.above())
                     && (level.isClientSide || isAllowed(player, context.getHand(), hit))) {
                 super.useOn(tilling);
             }
         }
-        return ActionResultType.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
-    private static void grow(ServerWorld level, BlockPos pos, PlayerEntity player, Hand hand, ItemStack hoe, BlockRayTraceResult hit) {
+    private static void grow(ServerLevel level, BlockPos pos, Player player, InteractionHand hand, ItemStack hoe, BlockHitResult hit) {
         BlockState state = level.getBlockState(pos);
         // Skips grass, which would otherwise cover the whole field in flowers.
-        if (state.getBlock() instanceof IGrowable && !state.isSolidRender(level, pos)
-                && ((IGrowable) state.getBlock()).isValidBonemealTarget(level, pos, state, false) && isAllowed(player, hand, hit)
+        if (state.getBlock() instanceof BonemealableBlock && !state.isSolidRender(level, pos)
+                && ((BonemealableBlock) state.getBlock()).isValidBonemealTarget(level, pos, state, false) && isAllowed(player, hand, hit)
                 && ForgeEventFactory.onApplyBonemeal(player, level, pos, state, hoe.copy()) == 0) {
-            IGrowable plant = (IGrowable) state.getBlock();
+            BonemealableBlock plant = (BonemealableBlock) state.getBlock();
             plant.performBonemeal(level, level.random, pos, state);
         }
     }
 
     /** The game only asks land-claim mods about the clicked block, so ask about each of the others too. */
-    private static boolean isAllowed(PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
+    private static boolean isAllowed(Player player, InteractionHand hand, BlockHitResult hit) {
         PlayerInteractEvent.RightClickBlock event = ForgeHooks.onRightClickBlock(player, hand, hit.getBlockPos(), hit.getDirection());
         return !event.isCanceled() && event.getUseItem() != Event.Result.DENY;
     }

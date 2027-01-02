@@ -1,17 +1,17 @@
 package reforge.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import net.minecraft.client.gui.screen.inventory.ContainerScreen;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
 import reforge.ExtremeTableMenu;
 import reforge.Reforge;
 
-public class ExtremeTableScreen extends ContainerScreen<ExtremeTableMenu> {
+public class ExtremeTableScreen extends AbstractContainerScreen<ExtremeTableMenu> {
     private static final ResourceLocation BACKGROUND = new ResourceLocation(Reforge.MOD_ID, "textures/gui/extreme_crafting_table.png");
 
-    public ExtremeTableScreen(ExtremeTableMenu menu, PlayerInventory inventory, ITextComponent title) {
+    public ExtremeTableScreen(ExtremeTableMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 238;
         imageHeight = 256;

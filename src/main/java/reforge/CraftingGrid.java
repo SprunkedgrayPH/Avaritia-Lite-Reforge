@@ -1,18 +1,18 @@
 package reforge;
 
-import net.minecraft.util.NonNullList;
-import net.minecraft.inventory.ItemStackHelper;
-import net.minecraft.item.crafting.RecipeItemHelper;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.CraftingInventory;
-import net.minecraft.item.ItemStack;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.player.StackedContents;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.ItemStack;
 
 /** A crafting grid that keeps its items in a list it is given. This version's own grid always makes a new one. */
-class CraftingGrid extends CraftingInventory {
+class CraftingGrid extends CraftingContainer {
     private final NonNullList<ItemStack> items;
-    private final Container menu;
+    private final AbstractContainerMenu menu;
 
-    CraftingGrid(Container menu, int width, int height, NonNullList<ItemStack> items) {
+    CraftingGrid(AbstractContainerMenu menu, int width, int height, NonNullList<ItemStack> items) {
         super(menu, width, height);
         this.menu = menu;
         this.items = items;
@@ -35,12 +35,12 @@ class CraftingGrid extends CraftingInventory {
 
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
-        return ItemStackHelper.takeItem(items, slot);
+        return ContainerHelper.takeItem(items, slot);
     }
 
     @Override
     public ItemStack removeItem(int slot, int amount) {
-        ItemStack removed = ItemStackHelper.removeItem(items, slot, amount);
+        ItemStack removed = ContainerHelper.removeItem(items, slot, amount);
         if (!removed.isEmpty()) {
             menu.slotsChanged(this);
         }
@@ -59,7 +59,7 @@ class CraftingGrid extends CraftingInventory {
     }
 
     @Override
-    public void fillStackedContents(RecipeItemHelper contents) {
+    public void fillStackedContents(StackedContents contents) {
         items.forEach(contents::accountSimpleStack);
     }
 }

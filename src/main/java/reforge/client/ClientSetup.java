@@ -1,7 +1,7 @@
 package reforge.client;
 
 import com.mojang.blaze3d.platform.GLX;
-import net.minecraft.client.renderer.entity.EntityRendererManager;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import com.google.common.collect.ImmutableMap;
@@ -9,11 +9,11 @@ import java.util.Arrays;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import java.util.Map;
 
-import net.minecraft.client.gui.ScreenManager;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
-import net.minecraft.client.renderer.entity.SpriteRenderer;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.item.Item;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
@@ -57,13 +57,13 @@ public class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         RenderingRegistry.registerEntityRenderingHandler(HeavenArrow.class, HeavenArrowRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(EndestPearl.class,
-                manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
+                manager -> new ThrownItemRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
         RenderingRegistry.registerEntityRenderingHandler(GapingVoid.class, BlackHoleRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(PetBlackHole.class, BlackHoleRenderer::new);
         DeferredWorkQueue.runLater(() -> {
-            ScreenManager.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
-            ScreenManager.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
-            ScreenManager.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
+            MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
+            MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
+            MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
             for (RegistryObject<Item> tool : Arrays.asList(Reforge.INFINITY_PICKAXE, Reforge.INFINITY_SHOVEL)) {
                 tool.get().addProperty(new ResourceLocation(Reforge.MOD_ID, "area_mode"),
                         (stack, level, entity) -> AreaMode.isOn(stack) ? 1.0F : 0.0F);
@@ -111,7 +111,7 @@ public class ClientSetup {
     private static class HeavenArrowRenderer extends ArrowRenderer<HeavenArrow> {
         private static final ResourceLocation TEXTURE = new ResourceLocation(Reforge.MOD_ID, "textures/entity/heaven_arrow.png");
 
-        HeavenArrowRenderer(EntityRendererManager manager) {
+        HeavenArrowRenderer(EntityRenderDispatcher manager) {
             super(manager);
         }
 

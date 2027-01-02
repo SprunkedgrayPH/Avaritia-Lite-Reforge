@@ -1,8 +1,8 @@
 package reforge.client;
 
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.client.renderer.Tessellator;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
 import org.lwjgl.opengl.GL11;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
@@ -10,13 +10,13 @@ import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.tileentity.ItemStackTileEntityRenderer;
+import net.minecraft.client.renderer.EntityBlockRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.model.IBakedModel;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
 import java.util.Random;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
@@ -26,7 +26,7 @@ import reforge.Reforge;
  * Draws an item in layers: a halo behind some when they are in a slot, then the normal picture ("name_base"), then for
  * cosmic items the starfield wherever the mask ("name_mask") is white.
  */
-public class CosmicRenderer extends ItemStackTileEntityRenderer {
+public class CosmicRenderer extends EntityBlockRenderer {
     /** Size is in pixels past each edge of the slot. A pulsing item also has a jittering ghost of itself behind it. */
     static class Halo {
         final String texture;
@@ -115,7 +115,7 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
     private static String pullSuffix(ItemStack bow) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null) {
-            for (PlayerEntity player : minecraft.level.players()) {
+            for (Player player : minecraft.level.players()) {
                 if (player.isUsingItem() && player.getUseItem() == bow) {
                     int pulledTicks = InfinityBowItem.DRAW_TICKS - player.getUseItemRemainingTicks();
                     return "_pulling_" + Math.min(2, pulledTicks * 3 / InfinityBowItem.DRAW_TICKS);
@@ -127,9 +127,9 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
 
     private static void drawModel(String name, ItemStack stack) {
         Minecraft minecraft = Minecraft.getInstance();
-        IBakedModel model = minecraft.getModelManager().getModel(model(name));
-        Tessellator tessellator = Tessellator.getInstance();
-        tessellator.getBuilder().begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK_NORMALS);
+        BakedModel model = minecraft.getModelManager().getModel(model(name));
+        Tesselator tessellator = Tesselator.getInstance();
+        tessellator.getBuilder().begin(GL11.GL_QUADS, DefaultVertexFormat.BLOCK_NORMALS);
         // No side and no block state: that is how the game asks for an item's picture.
         minecraft.getItemRenderer().renderQuadList(tessellator.getBuilder(), model.getQuads(null, null, RANDOM), -1, stack);
         tessellator.end();
@@ -141,13 +141,13 @@ public class CosmicRenderer extends ItemStackTileEntityRenderer {
         float low = -growth;
         float high = 1.0F + growth;
         Layers.bright(() -> {
-            BufferBuilder builder = Tessellator.getInstance().getBuilder();
-            builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().getBuilder();
+            builder.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             corner(builder, low, low, depth, argb, sprite.getU0(), sprite.getV1());
             corner(builder, high, low, depth, argb, sprite.getU1(), sprite.getV1());
             corner(builder, high, high, depth, argb, sprite.getU1(), sprite.getV0());
             corner(builder, low, high, depth, argb, sprite.getU0(), sprite.getV0());
-            Tessellator.getInstance().end();
+            Tesselator.getInstance().end();
         });
     }
 

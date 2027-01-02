@@ -1,37 +1,37 @@
 package reforge;
 
-import net.minecraft.block.JigsawBlock;
-import net.minecraft.block.StructureBlock;
-import net.minecraft.block.CommandBlockBlock;
-import net.minecraft.block.material.Material;
+import net.minecraft.world.level.block.JigsawBlock;
+import net.minecraft.world.level.block.StructureBlock;
+import net.minecraft.world.level.block.CommandBlock;
+import net.minecraft.world.level.material.Material;
 import com.google.common.collect.ImmutableSet;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.Direction;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.Tag;
-import net.minecraft.entity.item.ItemEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
-import net.minecraft.block.Block;
-import net.minecraft.block.FlowingFluidBlock;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockRayTraceResult;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.util.math.RayTraceContext;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeHooks;
 
 /** Mines many blocks at once and packs the drops into a Matter Cluster. */
@@ -68,37 +68,37 @@ final class AreaMining {
     }
 
     private static boolean isForGameMasters(Block block) {
-        return block instanceof CommandBlockBlock || block instanceof StructureBlock || block instanceof JigsawBlock;
+        return block instanceof CommandBlock || block instanceof StructureBlock || block instanceof JigsawBlock;
     }
 
     /** Players can only tell this themselves on the client. */
-    private static RayTraceResult lookingAt(PlayerEntity player) {
-        Vec3d eyes = player.getEyePosition(1.0F);
-        return player.level.clip(new RayTraceContext(eyes, eyes.add(player.getViewVector(1.0F).scale(10.0)),
-                RayTraceContext.BlockMode.OUTLINE, RayTraceContext.FluidMode.NONE, player));
+    private static HitResult lookingAt(Player player) {
+        Vec3 eyes = player.getEyePosition(1.0F);
+        return player.level.clip(new ClipContext(eyes, eyes.add(player.getViewVector(1.0F).scale(10.0)),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     }
 
     /** 16x16x16 around a floor or ceiling. Hitting a wall digs a tunnel instead: one block below to thirteen above. */
-    static Iterable<BlockPos> area(BlockPos origin, PlayerEntity player) {
-        RayTraceResult looking = lookingAt(player);
-        boolean wall = looking instanceof BlockRayTraceResult && ((BlockRayTraceResult) looking).getType() == RayTraceResult.Type.BLOCK && ((BlockRayTraceResult) looking).getDirection().getAxis() != Direction.Axis.Y;
+    static Iterable<BlockPos> area(BlockPos origin, Player player) {
+        HitResult looking = lookingAt(player);
+        boolean wall = looking instanceof BlockHitResult && ((BlockHitResult) looking).getType() == HitResult.Type.BLOCK && ((BlockHitResult) looking).getDirection().getAxis() != Direction.Axis.Y;
         return BlockPos.betweenClosed(origin.offset(-RANGE, wall ? -1 : -RANGE, -RANGE), origin.offset(RANGE - 1, wall ? 13 : RANGE - 1, RANGE - 1));
     }
 
-    static boolean isUnbreakable(World level, BlockPos pos, BlockState state) {
+    static boolean isUnbreakable(Level level, BlockPos pos, BlockState state) {
         return state.getDestroySpeed(level, pos) < 0.0F;
     }
 
-    static boolean mayMine(ServerWorld level, ServerPlayerEntity player, BlockPos pos) {
+    static boolean mayMine(ServerLevel level, ServerPlayer player, BlockPos pos) {
         return level.isLoaded(pos) && level.mayInteract(player, pos)
                 && !player.blockActionRestricted(level, pos, player.gameMode.getGameModeForPlayer());
     }
 
-    static void mine(ItemStack tool, BlockPos center, Iterable<BlockPos> positions, ServerPlayerEntity player,
+    static void mine(ItemStack tool, BlockPos center, Iterable<BlockPos> positions, ServerPlayer player,
             Predicate<BlockState> canMine, Predicate<ItemStack> isTrash) {
-        ServerWorld level = player.getLevel();
+        ServerLevel level = player.getLevel();
         List<ItemStack> drops = new ArrayList<>();
-        AxisAlignedBB mined = new AxisAlignedBB(center);
+        AABB mined = new AABB(center);
         int totalExperience = 0;
         for (BlockPos cursor : positions) {
             BlockPos pos = cursor.immutable();
@@ -106,7 +106,7 @@ final class AreaMining {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
-            if (state.isAir() || state.getBlock() instanceof FlowingFluidBlock || isForGameMasters(state.getBlock()) || !canMine.test(state)) {
+            if (state.isAir() || state.getBlock() instanceof LiquidBlock || isForGameMasters(state.getBlock()) || !canMine.test(state)) {
                 continue;
             }
             // Firing the break event per block lets land-claim mods protect their area.
@@ -114,13 +114,13 @@ final class AreaMining {
             if (experience == -1) {
                 continue;
             }
-            TileEntity blockEntity = level.getBlockEntity(pos);
+            BlockEntity blockEntity = level.getBlockEntity(pos);
             boolean unbreakable = isUnbreakable(level, pos, state);
             if (!state.removedByPlayer(level, pos, player, !player.isCreative(), level.getFluidState(pos))) {
                 continue;
             }
             state.getBlock().destroy(level, pos, state);
-            mined = mined.minmax(new AxisAlignedBB(pos));
+            mined = mined.minmax(new AABB(pos));
             if (!player.isCreative()) {
                 Block.getDrops(state, level, pos, blockEntity, player, tool).stream().filter(isTrash.negate()).forEach(drops::add);
                 if (unbreakable) {

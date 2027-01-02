@@ -1,10 +1,10 @@
 package reforge;
 
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.util.IIntArray;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
 
 /** Makes a Pile of Neutrons out of nothing every few minutes, or seconds in the lite mode. */
 public class NeutronCollectorBlockEntity extends MachineBlockEntity {
@@ -31,12 +31,12 @@ public class NeutronCollectorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected IIntArray progress() {
+    protected ContainerData progress() {
         return new MachineMenu.Progress(() -> ticks, () -> Grind.current().ticksPerPile, Reforge.NEUTRON_PILE);
     }
 
     @Override
-    public Container createMenu(int id, PlayerInventory inventory, PlayerEntity player) {
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return new MachineMenu(Reforge.NEUTRON_COLLECTOR_MENU.get(), id, inventory, this);
     }
 }

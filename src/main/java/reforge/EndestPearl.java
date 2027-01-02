@@ -1,18 +1,18 @@
 package reforge;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.projectile.ProjectileItemEntity;
-import net.minecraft.item.Item;
-import net.minecraft.world.World;
-import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 
-public class EndestPearl extends ProjectileItemEntity {
-    public EndestPearl(EntityType<? extends EndestPearl> type, World level) {
+public class EndestPearl extends ThrowableItemProjectile {
+    public EndestPearl(EntityType<? extends EndestPearl> type, Level level) {
         super(type, level);
     }
 
-    public EndestPearl(World level, LivingEntity thrower) {
+    public EndestPearl(Level level, LivingEntity thrower) {
         super(Reforge.ENDEST_PEARL_ENTITY.get(), thrower, level);
     }
 
@@ -22,7 +22,7 @@ public class EndestPearl extends ProjectileItemEntity {
     }
 
     @Override
-    protected void onHit(RayTraceResult result) {
+    protected void onHit(HitResult result) {
         if (!level.isClientSide) {
             GapingVoid.open(level, result.getLocation(), getOwner());
             remove();

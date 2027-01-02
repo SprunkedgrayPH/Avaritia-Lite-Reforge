@@ -2,22 +2,22 @@ package reforge;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.util.NonNullList;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.inventory.ItemStackHelper;
-import net.minecraft.inventory.container.INamedContainerProvider;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
-public class ExtremeTableBlockEntity extends TileEntity implements INamedContainerProvider {
+public class ExtremeTableBlockEntity extends BlockEntity implements MenuProvider {
     final NonNullList<ItemStack> items = NonNullList.withSize(ExtremeTableMenu.GRID_SIZE * ExtremeTableMenu.GRID_SIZE, ItemStack.EMPTY);
     /** Only one player at a time: two open screens could each take a result for the same ingredients. */
-    @Nullable PlayerEntity user;
+    @Nullable Player user;
 
     public ExtremeTableBlockEntity() {
         super(Reforge.EXTREME_TABLE_ENTITY.get());
@@ -28,28 +28,28 @@ public class ExtremeTableBlockEntity extends TileEntity implements INamedContain
     }
 
     @Override
-    public ITextComponent getDisplayName() {
+    public Component getDisplayName() {
         // Blocks can only tell their own name on the client.
-        return new TranslationTextComponent(getBlockState().getBlock().getDescriptionId());
+        return new TranslatableComponent(getBlockState().getBlock().getDescriptionId());
     }
 
     @Override
-    public Container createMenu(int id, PlayerInventory inventory, PlayerEntity player) {
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         user = player;
         return new ExtremeTableMenu(id, inventory, this);
     }
 
     @Override
-    public CompoundNBT save(CompoundNBT tag) {
+    public CompoundTag save(CompoundTag tag) {
         super.save(tag);
-        ItemStackHelper.saveAllItems(tag, items);
+        ContainerHelper.saveAllItems(tag, items);
         return tag;
     }
 
     @Override
-    public void load(CompoundNBT tag) {
+    public void load(CompoundTag tag) {
         super.load(tag);
         items.clear();
-        ItemStackHelper.loadAllItems(tag, items);
+        ContainerHelper.loadAllItems(tag, items);
     }
 }

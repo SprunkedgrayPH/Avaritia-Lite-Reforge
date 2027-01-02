@@ -1,17 +1,17 @@
 package reforge.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import org.lwjgl.opengl.GL11;
 
-import net.minecraft.client.renderer.culling.ICamera;
+import net.minecraft.client.renderer.culling.Culler;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererManager;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import reforge.BlackHole;
 import reforge.Reforge;
 
@@ -20,12 +20,12 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
     private static final ResourceLocation HALO = new ResourceLocation(Reforge.MOD_ID, "textures/entity/void_halo.png");
     private static final int SEGMENTS = 48;
 
-    public BlackHoleRenderer(EntityRendererManager manager) {
+    public BlackHoleRenderer(EntityRenderDispatcher manager) {
         super(manager);
     }
 
     @Override
-    public boolean shouldRender(T hole, ICamera frustum, double cameraX, double cameraY, double cameraZ) {
+    public boolean shouldRender(T hole, Culler frustum, double cameraX, double cameraY, double cameraZ) {
         return true;
     }
 
@@ -34,7 +34,7 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         float diameter = hole.diameter(partialTick);
         int shade = (int) (hole.whiteness(partialTick) * 255.0F);
         int argb = 0xFF000000 | shade << 16 | shade << 8 | shade;
-        BufferBuilder builder = Tessellator.getInstance().getBuilder();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
         GlStateManager.pushMatrix();
         GlStateManager.translated(x, y + hole.centerHeight(partialTick), z);
@@ -43,17 +43,17 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         bindTexture(hole);
         Layers.bright(() -> {
             float reach = 0.58F * diameter;
-            builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+            builder.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             CosmicRenderer.corner(builder, -reach, -reach, 0.0F, argb, 0.0F, 1.0F);
             CosmicRenderer.corner(builder, reach, -reach, 0.0F, argb, 1.0F, 1.0F);
             CosmicRenderer.corner(builder, reach, reach, 0.0F, argb, 1.0F, 0.0F);
             CosmicRenderer.corner(builder, -reach, reach, 0.0F, argb, 0.0F, 0.0F);
-            Tessellator.getInstance().end();
+            Tesselator.getInstance().end();
         });
         GlStateManager.popMatrix();
 
         Layers.solid(() -> {
-            builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+            builder.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_COLOR);
             for (int ring = 0; ring < SEGMENTS / 2; ring++) {
                 for (int segment = 0; segment < SEGMENTS; segment++) {
                     point(builder, diameter / 2.0F, ring, segment, argb);
@@ -62,14 +62,14 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
                     point(builder, diameter / 2.0F, ring, segment + 1, argb);
                 }
             }
-            Tessellator.getInstance().end();
+            Tesselator.getInstance().end();
             if (hole.hasEyes()) {
                 faceCamera();
                 boolean blinking = hole.tickCount % 80 < 4;
-                builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+                builder.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_COLOR);
                 drawEye(builder, -0.16F * diameter, diameter, blinking);
                 drawEye(builder, 0.16F * diameter, diameter, blinking);
-                Tessellator.getInstance().end();
+                Tesselator.getInstance().end();
             }
         });
         GlStateManager.popMatrix();
@@ -95,7 +95,7 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
     private static void point(BufferBuilder builder, float radius, int ring, int segment, int argb) {
         float down = (float) (Math.PI * 2.0) * ring / SEGMENTS;
         float around = (float) (Math.PI * 2.0) * segment / SEGMENTS;
-        CosmicRenderer.tint(builder.vertex(radius * MathHelper.sin(down) * MathHelper.cos(around), radius * MathHelper.cos(down), radius * MathHelper.sin(down) * MathHelper.sin(around)), argb).endVertex();
+        CosmicRenderer.tint(builder.vertex(radius * Mth.sin(down) * Mth.cos(around), radius * Mth.cos(down), radius * Mth.sin(down) * Mth.sin(around)), argb).endVertex();
     }
 
     @Override
