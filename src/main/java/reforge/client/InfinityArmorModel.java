@@ -3,6 +3,7 @@ package reforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -12,44 +13,29 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import reforge.InfinityArmorItem;
 import reforge.Reforge;
 
 /** Infinity armor on the body: stars, pulsing gems, wings in flight, and a starry sheen with flashing eyes for a full set. */
 public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
-    public static final IClientItemExtensions EXTENSIONS = new IClientItemExtensions() {
-        @Override
-        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-            return CosmicRenderer.instance();
-        }
-
-        @Override
-        public HumanoidModel<?> getHumanoidArmorModel(LivingEntity wearer, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
-            InfinityArmorModel model = slot == EquipmentSlot.LEGS ? LEGGINGS : ARMOR;
-            model.wearer = wearer;
-            model.slot = slot;
-            return model;
-        }
-    };
-
     private static final InfinityArmorModel ARMOR = new InfinityArmorModel(1.0F, 0);
     private static final InfinityArmorModel LEGGINGS = new InfinityArmorModel(0.5F, 32);
     private static final InfinityArmorModel SHEEN = new InfinityArmorModel(0.0F, 0);
     private static final ModelPart WINGS = wings();
 
+    private static final ResourceLocation TEXTURE = texture("infinity_armor");
     private static final ResourceLocation MASK = texture("infinity_armor_mask");
     private static final ResourceLocation SHEEN_MASK = texture("infinity_armor_mask2");
     private static final ResourceLocation EYES = texture("infinity_armor_eyes");
@@ -66,7 +52,20 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     private static ResourceLocation texture(String name) {
-        return new ResourceLocation(Reforge.MOD_ID, "textures/models/armor/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/models/armor/" + name + ".png");
+    }
+
+    static void render(PoseStack pose, MultiBufferSource buffers, ItemStack stack, LivingEntity wearer, EquipmentSlot slot, int light, HumanoidModel<LivingEntity> body) {
+        InfinityArmorModel model = slot == EquipmentSlot.LEGS ? LEGGINGS : ARMOR;
+        model.wearer = wearer;
+        model.slot = slot;
+        body.copyPropertiesTo(model);
+        model.setAllVisible(false);
+        model.head.visible = model.hat.visible = slot == EquipmentSlot.HEAD;
+        model.body.visible = slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS;
+        model.rightArm.visible = model.leftArm.visible = slot == EquipmentSlot.CHEST;
+        model.rightLeg.visible = model.leftLeg.visible = slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET;
+        ArmorRenderer.renderPart(pose, buffers, light, stack, model, TEXTURE);
     }
 
     private static LayerDefinition layer(float thickness, int textureY) {
@@ -94,39 +93,39 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     @Override
-    public void renderToBuffer(PoseStack pose, VertexConsumer consumer, int light, int overlay, float red, float green, float blue, float alpha) {
-        super.renderToBuffer(pose, consumer, light, overlay, red, green, blue, alpha);
+    public void renderToBuffer(PoseStack pose, VertexConsumer consumer, int light, int overlay, int color) {
+        super.renderToBuffer(pose, consumer, light, overlay, color);
 
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         boolean fullSet = slot == EquipmentSlot.HEAD && InfinityArmorItem.hasFullSet(wearer);
         if (fullSet) {
             copyPropertiesTo(SHEEN);
             SHEEN.setAllVisible(true);
-            drawStars(SHEEN_MASK, buffers, stars -> SHEEN.renderParts(pose, stars, light, 1.0F, 1.0F, 1.0F, 1.0F));
+            drawStars(SHEEN_MASK, buffers, stars -> SHEEN.renderParts(pose, stars, light, -1));
         }
-        drawStars(MASK, buffers, stars -> renderParts(pose, stars, light, 1.0F, 1.0F, 1.0F, 1.0F));
+        drawStars(MASK, buffers, stars -> renderParts(pose, stars, light, -1));
 
         long time = wearer.level().getGameTime();
         float glow = (float) Math.pow(Math.sin(time / 10.0) * 0.5 + 0.5, 6) * 0.5F;
+        int glowColor = FastColor.ARGB32.colorFromFloat(glow, 0.84F, 1.0F, 0.95F);
         if (slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS) {
-            draw(CosmicRenderType.GLOW.apply(EYES), buffers, gems -> renderParts(pose, gems, LightTexture.FULL_BRIGHT, 0.84F, 1.0F, 0.95F, glow));
+            draw(CosmicRenderType.GLOW.apply(EYES), buffers, gems -> renderParts(pose, gems, LightTexture.FULL_BRIGHT, glowColor));
         }
         if (fullSet) {
-            int color = Mth.hsvToRgb(RandomSource.create(time / 3 * 1723609L).nextFloat(), 1.0F, 1.0F);
-            draw(RenderType.entityTranslucentEmissive(EYES), buffers, eyes -> hat.render(pose, eyes, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    (color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, 1.0F));
+            int flash = FastColor.ARGB32.opaque(Mth.hsvToRgb(RandomSource.create(time / 3 * 1723609L).nextFloat(), 1.0F, 1.0F));
+            draw(RenderType.entityTranslucentEmissive(EYES), buffers, eyes -> hat.render(pose, eyes, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, flash));
         }
         if (slot == EquipmentSlot.CHEST && wearer instanceof Player player && player.getAbilities().flying) {
             WINGS.copyFrom(body);
             draw(RenderType.entityCutoutNoCull(WING), buffers, wing -> WINGS.render(pose, wing, light, OverlayTexture.NO_OVERLAY));
             drawStars(WING_MASK, buffers, stars -> WINGS.render(pose, stars, light, OverlayTexture.NO_OVERLAY));
             draw(CosmicRenderType.GLOW.apply(WING_GLOW), buffers, wing -> WINGS.render(pose, wing, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    0.84F, 1.0F, 0.95F, glow));
+                    glowColor));
         }
     }
 
-    private void renderParts(PoseStack pose, VertexConsumer consumer, int light, float red, float green, float blue, float alpha) {
-        super.renderToBuffer(pose, consumer, light, OverlayTexture.NO_OVERLAY, red, green, blue, alpha);
+    private void renderParts(PoseStack pose, VertexConsumer consumer, int light, int color) {
+        super.renderToBuffer(pose, consumer, light, OverlayTexture.NO_OVERLAY, color);
     }
 
     private interface Drawing {

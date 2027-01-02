@@ -1,14 +1,17 @@
 package reforge;
 
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Map;
 
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -16,25 +19,21 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import reforge.client.InfinityArmorModel;
 
 /** Each piece has a power of its own, and the full set stops all damage. Only the Sword of the Cosmos still hurts a little. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 public class InfinityArmorItem extends ArmorItem {
+    /** These are saved with the player, so that leaving the game with the armor on and coming back without it works too. */
     private static final String FLIGHT_GRANTED = Reforge.MOD_ID + ".flight";
+    private static final String NIGHT_VISION_GRANTED = Reforge.MOD_ID + ".night_vision";
+    private static final int NIGHT_VISION_TICKS = 400;
+    /** The screen starts to flicker when less than 200 ticks are left. */
+    private static final int NIGHT_VISION_RENEW = 220;
     private static final float BOOST = 0.15F;
     private static final double JUMP_BOOST = 0.4;
 
     public InfinityArmorItem(Type type, Properties properties) {
-        super(Material.INSTANCE, type, properties);
+        super(BuiltInRegistries.ARMOR_MATERIAL.wrapAsHolder(Reforge.INFINITY_ARMOR.get()), type, properties.stacksTo(1));
     }
 
     private static boolean isWearing(LivingEntity wearer, EquipmentSlot slot) {
@@ -46,26 +45,35 @@ public class InfinityArmorItem extends ArmorItem {
                 && isWearing(wearer, EquipmentSlot.LEGS) && isWearing(wearer, EquipmentSlot.FEET);
     }
 
-    @Override
-    public void onArmorTick(ItemStack stack, Level level, Player player) {
-        switch (type) {
-            case HELMET -> {
-                player.setAirSupply(player.getMaxAirSupply());
-                player.getFoodData().eat(20, 20.0F);
-            }
-            case CHESTPLATE -> {
-                if (!level.isClientSide) {
-                    List<MobEffect> harmful = player.getActiveEffects().stream().map(MobEffectInstance::getEffect)
-                            .filter(effect -> effect.getCategory() == MobEffectCategory.HARMFUL).toList();
-                    harmful.forEach(player::removeEffect);
-                }
-            }
-            case LEGGINGS -> player.clearFire();
-            case BOOTS -> {
-                // The player's own game decides how they move; the server follows.
-                if (level.isClientSide && player.isLocalPlayer()) {
-                    boost(player);
-                }
+    private static void tickHelmet(Player player) {
+        player.setAirSupply(player.getMaxAirSupply());
+        player.getFoodData().eat(20, 20.0F);
+        if (!player.level().isClientSide) {
+            giveNightVision(player);
+        }
+    }
+
+    private static void removeHarmfulEffects(Player player) {
+        List<Holder<MobEffect>> harmful = player.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                .filter(effect -> effect.value().getCategory() == MobEffectCategory.HARMFUL).toList();
+        harmful.forEach(player::removeEffect);
+    }
+
+    /** Leaves a longer potion alone. */
+    private static void giveNightVision(Player player) {
+        MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
+        if (current == null || current.endsWithin(NIGHT_VISION_RENEW)) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_TICKS, 0, true, false, false));
+            player.addTag(NIGHT_VISION_GRANTED);
+        }
+    }
+
+    private static void takeNightVision(Player player) {
+        if (player.getTags().contains(NIGHT_VISION_GRANTED)) {
+            player.removeTag(NIGHT_VISION_GRANTED);
+            MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
+            if (current != null && current.endsWithin(NIGHT_VISION_TICKS) && !current.isVisible()) {
+                player.removeEffect(MobEffects.NIGHT_VISION);
             }
         }
     }
@@ -84,22 +92,36 @@ public class InfinityArmorItem extends ArmorItem {
         }
     }
 
-    /** Runs without the breastplate too, because flight has to be taken away again. */
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        Player player = event.player;
-        if (event.phase != TickEvent.Phase.END || player.level().isClientSide) {
+    /** Runs without the armor too, because flight and night vision have to be taken away again. */
+    public static void onPlayerTick(Player player) {
+        if (isWearing(player, EquipmentSlot.HEAD)) {
+            tickHelmet(player);
+        }
+        if (isWearing(player, EquipmentSlot.LEGS)) {
+            player.clearFire();
+        }
+        if (player.level().isClientSide) {
+            // The player's own game decides how they move; the server follows.
+            if (isWearing(player, EquipmentSlot.FEET) && player.isLocalPlayer()) {
+                boost(player);
+            }
             return;
         }
-        boolean granted = player.getPersistentData().getBoolean(FLIGHT_GRANTED);
+        if (isWearing(player, EquipmentSlot.CHEST)) {
+            removeHarmfulEffects(player);
+        }
+        if (!isWearing(player, EquipmentSlot.HEAD)) {
+            takeNightVision(player);
+        }
+        boolean granted = player.getTags().contains(FLIGHT_GRANTED);
         if (isWearing(player, EquipmentSlot.CHEST)) {
             if (!granted || !player.getAbilities().mayfly) {
-                player.getPersistentData().putBoolean(FLIGHT_GRANTED, true);
+                player.addTag(FLIGHT_GRANTED);
                 player.getAbilities().mayfly = true;
                 player.onUpdateAbilities();
             }
         } else if (granted) {
-            player.getPersistentData().remove(FLIGHT_GRANTED);
+            player.removeTag(FLIGHT_GRANTED);
             if (!player.isCreative() && !player.isSpectator()) {
                 player.getAbilities().mayfly = false;
                 player.getAbilities().flying = false;
@@ -108,23 +130,14 @@ public class InfinityArmorItem extends ArmorItem {
         }
     }
 
-    @SubscribeEvent
-    public static void onJump(LivingEvent.LivingJumpEvent event) {
-        if (event.getEntity() instanceof Player player && isWearing(player, EquipmentSlot.FEET)) {
-            player.setDeltaMovement(player.getDeltaMovement().add(0.0, JUMP_BOOST, 0.0));
+    public static void onJump(LivingEntity jumper) {
+        if (jumper instanceof Player && isWearing(jumper, EquipmentSlot.FEET)) {
+            jumper.setDeltaMovement(jumper.getDeltaMovement().add(0.0, JUMP_BOOST, 0.0));
         }
     }
 
-    @SubscribeEvent
-    public static void onAttacked(LivingAttackEvent event) {
-        if (event.getEntity() instanceof Player player && hasFullSet(player) && !event.getSource().is(InfinitySwordItem.DAMAGE_TYPE)) {
-            event.setCanceled(true);
-        }
-    }
-
-    @Override
-    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String layer) {
-        return Reforge.MOD_ID + ":textures/models/armor/infinity_armor.png";
+    static boolean allowDamage(LivingEntity victim, DamageSource source, float amount) {
+        return !(victim instanceof Player && hasFullSet(victim) && !source.is(InfinitySwordItem.DAMAGE_TYPE));
     }
 
     /** The glint would draw the whole model, stars and all, a second time. */
@@ -133,57 +146,8 @@ public class InfinityArmorItem extends ArmorItem {
         return false;
     }
 
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(InfinityArmorModel.EXTENSIONS);
-    }
-
-    private enum Material implements ArmorMaterial {
-        INSTANCE;
-
-        /** Zero means it never wears out. */
-        @Override
-        public int getDurabilityForType(Type type) {
-            return 0;
-        }
-
-        @Override
-        public int getDefenseForType(Type type) {
-            return switch (type) {
-                case HELMET, BOOTS -> 6;
-                case CHESTPLATE -> 16;
-                case LEGGINGS -> 12;
-            };
-        }
-
-        @Override
-        public int getEnchantmentValue() {
-            return 1000;
-        }
-
-        @Override
-        public SoundEvent getEquipSound() {
-            return SoundEvents.ARMOR_EQUIP_NETHERITE;
-        }
-
-        @Override
-        public Ingredient getRepairIngredient() {
-            return Ingredient.EMPTY;
-        }
-
-        @Override
-        public String getName() {
-            return Reforge.MOD_ID + ":infinity";
-        }
-
-        @Override
-        public float getToughness() {
-            return 0.0F;
-        }
-
-        @Override
-        public float getKnockbackResistance() {
-            return 0.0F;
-        }
+    static ArmorMaterial createMaterial() {
+        return new ArmorMaterial(Map.of(Type.HELMET, 6, Type.CHESTPLATE, 16, Type.LEGGINGS, 12, Type.BOOTS, 6), 1000, SoundEvents.ARMOR_EQUIP_NETHERITE,
+                () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "infinity"))), 0.0F, 0.0F);
     }
 }

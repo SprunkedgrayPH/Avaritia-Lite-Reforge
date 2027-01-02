@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "fabric:load_conditions": [
+    {
+      "condition": "avaritia:grind",
+      "mode": "LITE"
+    }
+  ],
+  "pattern": [
+    "       II",
+    "      III",
+    "     III ",
+    " D  III  ",
+    " DDIII   ",
+    "  DII    ",
+    " NNDD    ",
+    "NNN DD   ",
+    "XN       "
+  ],
+  "key": {
+    "I": {
+      "item": "avaritia:infinity_ingot"
+    },
+    "D": {
+      "item": "avaritia:crystal_matrix_ingot"
+    },
+    "N": {
+      "item": "avaritia:neutronium_ingot"
+    },
+    "X": {
+      "item": "avaritia:infinity_catalyst"
+    }
+  },
+  "result": {
+    "id": "avaritia:infinity_sword",
+    "count": 1
+  }
+}

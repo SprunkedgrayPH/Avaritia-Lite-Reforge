@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "     N   ",
+    " IIIIII  ",
+    "IIIIIII  ",
+    "I    II  ",
+    "     N   ",
+    "     N   ",
+    "     N   ",
+    "     N   ",
+    "     X   "
+  ],
+  "key": {
+    "I": {
+      "item": "avaritia:infinity_ingot"
+    },
+    "N": {
+      "item": "avaritia:neutronium_ingot"
+    },
+    "X": {
+      "item": "avaritia:infinity_catalyst"
+    }
+  },
+  "result": {
+    "id": "avaritia:infinity_hoe",
+    "count": 1
+  }
+}

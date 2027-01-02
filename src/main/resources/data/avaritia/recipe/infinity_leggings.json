@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNNNNNNNN",
+    "NIIIXIIIN",
+    "NINNXNNIN",
+    "NIN   NIN",
+    "NCN   NCN",
+    "NIN   NIN",
+    "NIN   NIN",
+    "NIN   NIN",
+    "NNN   NNN"
+  ],
+  "key": {
+    "I": {
+      "item": "avaritia:infinity_ingot"
+    },
+    "X": {
+      "item": "avaritia:infinity_catalyst"
+    },
+    "C": {
+      "item": "avaritia:crystal_matrix"
+    },
+    "N": {
+      "item": "avaritia:neutronium_ingot"
+    }
+  },
+  "result": {
+    "id": "avaritia:infinity_leggings",
+    "count": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "avaritia:compressing",
+  "ingredient": {
+    "item": "minecraft:copper_block"
+  },
+  "count": 400,
+  "lite_count": 64,
+  "result": {
+    "id": "avaritia:copper_singularity"
+  }
+}

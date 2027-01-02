@@ -9,8 +9,8 @@ import reforge.MachineMenu;
 import reforge.Reforge;
 
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
-    private static final ResourceLocation COMPRESSOR = new ResourceLocation(Reforge.MOD_ID, "textures/gui/neutronium_compressor.png");
-    private static final ResourceLocation COLLECTOR = new ResourceLocation(Reforge.MOD_ID, "textures/gui/neutron_collector.png");
+    private static final ResourceLocation COMPRESSOR = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/gui/neutronium_compressor.png");
+    private static final ResourceLocation COLLECTOR = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/gui/neutron_collector.png");
     private static final int TEXT_COLOR = 0x404040;
     private static final int ARROW_WIDTH = 24;
 
@@ -26,7 +26,6 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }

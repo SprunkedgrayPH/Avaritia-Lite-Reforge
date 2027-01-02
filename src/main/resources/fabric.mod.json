@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "avaritia",
+  "version": "${version}",
+  "name": "Avaritia Lite Reforge",
+  "description": "An Avaritia-inspired endgame mod. Cosmic shader from Re:Avaritia (MIT).",
+  "authors": ["SprunkedgrayPH"],
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["reforge.Reforge"],
+    "client": ["reforge.client.ClientSetup"]
+  },
+  "mixins": ["avaritia.mixins.json"],
+  "accessWidener": "avaritia.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21"
+  }
+}

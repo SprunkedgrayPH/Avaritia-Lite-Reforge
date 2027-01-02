@@ -1,9 +1,8 @@
 package reforge;
 
-import java.util.function.Consumer;
-
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,12 +11,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import reforge.client.CosmicRenderer;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
-/** Fires by itself as soon as it is fully drawn, and needs no arrows. */
+/** Fires a fan of arrows by itself as soon as it is fully drawn, and needs no ammunition. */
 public class InfinityBowItem extends Item {
     public static final int DRAW_TICKS = 13;
+    /** Odd, so that one arrow goes straight ahead. */
+    public static final int ARROWS_PER_SHOT = 5;
+    private static final float DEGREES_BETWEEN_ARROWS = 5.0F;
     private static final float LAUNCH_SPEED = 3.0F;
 
     public InfinityBowItem(Properties properties) {
@@ -31,7 +33,7 @@ public class InfinityBowItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity user) {
         return DRAW_TICKS;
     }
 
@@ -43,16 +45,22 @@ public class InfinityBowItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity shooter) {
         if (!level.isClientSide) {
-            HeavenArrow arrow = new HeavenArrow(level, shooter);
-            arrow.shootFromRotation(shooter, shooter.getXRot(), shooter.getYRot(), 0.0F, LAUNCH_SPEED, 1.0F);
-            level.addFreshEntity(arrow);
+            for (int index = 0; index < ARROWS_PER_SHOT; index++) {
+                fire(level, shooter, (index - ARROWS_PER_SHOT / 2) * DEGREES_BETWEEN_ARROWS);
+            }
             level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.0F, 1.2F);
         }
         return stack;
     }
 
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(CosmicRenderer.EXTENSIONS);
+    /** Turns around the shooter's own up direction, so the fan keeps its width when aiming steeply. */
+    private static void fire(Level level, LivingEntity shooter, float degrees) {
+        HeavenArrow arrow = new HeavenArrow(level, shooter);
+        Vector3f up = shooter.getUpVector(1.0F).toVector3f();
+        Vector3f direction = shooter.getViewVector(1.0F).toVector3f().rotateAxis(degrees * Mth.DEG_TO_RAD, up.x, up.y, up.z);
+        arrow.shoot(direction.x, direction.y, direction.z, LAUNCH_SPEED, 1.0F);
+        Vec3 motion = shooter.getDeltaMovement();
+        arrow.setDeltaMovement(arrow.getDeltaMovement().add(motion.x, shooter.onGround() ? 0.0 : motion.y, motion.z));
+        level.addFreshEntity(arrow);
     }
 }

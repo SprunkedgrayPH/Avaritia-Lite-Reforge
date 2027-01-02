@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "avaritia:crystal_matrix_ingot"
+    },
+    "title": {
+      "translate": "advancements.avaritia.crystal_matrix.title"
+    },
+    "description": {
+      "translate": "advancements.avaritia.crystal_matrix.description"
+    },
+    "frame": "task",
+    "background": "avaritia:textures/block/neutronium_block.png"
+  },
+  "criteria": {
+    "got_it": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "avaritia:crystal_matrix_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

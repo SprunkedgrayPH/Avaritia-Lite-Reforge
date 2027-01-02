@@ -17,7 +17,7 @@ import reforge.Reforge;
 
 /** A perfectly black ball with a soft dark edge that always faces the player. */
 public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRenderer<T> {
-    private static final ResourceLocation HALO = new ResourceLocation(Reforge.MOD_ID, "textures/entity/void_halo.png");
+    private static final ResourceLocation HALO = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/entity/void_halo.png");
     private static final int SEGMENTS = 48;
 
     public BlackHoleRenderer(EntityRendererProvider.Context context) {
@@ -74,17 +74,17 @@ public class BlackHoleRenderer<T extends Entity & BlackHole> extends EntityRende
         float halfWidth = 0.05F * diameter;
         float halfHeight = blinking ? 0.01F * diameter : 0.09F * diameter;
         float y = 0.05F * diameter;
-        float z = -0.51F * diameter;
-        consumer.vertex(matrix, x - halfWidth, y - halfHeight, z).color(0xFFFFFFFF).endVertex();
-        consumer.vertex(matrix, x + halfWidth, y - halfHeight, z).color(0xFFFFFFFF).endVertex();
-        consumer.vertex(matrix, x + halfWidth, y + halfHeight, z).color(0xFFFFFFFF).endVertex();
-        consumer.vertex(matrix, x - halfWidth, y + halfHeight, z).color(0xFFFFFFFF).endVertex();
+        float z = 0.51F * diameter;
+        consumer.addVertex(matrix, x - halfWidth, y - halfHeight, z).setColor(0xFFFFFFFF);
+        consumer.addVertex(matrix, x + halfWidth, y - halfHeight, z).setColor(0xFFFFFFFF);
+        consumer.addVertex(matrix, x + halfWidth, y + halfHeight, z).setColor(0xFFFFFFFF);
+        consumer.addVertex(matrix, x - halfWidth, y + halfHeight, z).setColor(0xFFFFFFFF);
     }
 
     private static void point(VertexConsumer consumer, Matrix4f matrix, float radius, int ring, int segment, int argb) {
         float down = Mth.TWO_PI * ring / SEGMENTS;
         float around = Mth.TWO_PI * segment / SEGMENTS;
-        consumer.vertex(matrix, radius * Mth.sin(down) * Mth.cos(around), radius * Mth.cos(down), radius * Mth.sin(down) * Mth.sin(around)).color(argb).endVertex();
+        consumer.addVertex(matrix, radius * Mth.sin(down) * Mth.cos(around), radius * Mth.cos(down), radius * Mth.sin(down) * Mth.sin(around)).setColor(argb);
     }
 
     @Override
