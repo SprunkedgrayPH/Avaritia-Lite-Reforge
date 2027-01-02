@@ -9,8 +9,6 @@ import org.lwjgl.opengl.GL13;
  */
 final class Layers {
     private static final int SAVED = GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_FOG_BIT;
-    /** As bright as in full daylight. */
-    private static final float FULL_BRIGHT = 240.0F;
 
     private Layers() {
     }
@@ -98,7 +96,10 @@ final class Layers {
         GL11.glPopAttrib();
     }
 
+    /** Leaves out the game's light, because night vision turns even full light blue in this version (MC-58177, which Forge fixes). */
     private static void brighten() {
-        GL13.glMultiTexCoord2f(GL13.GL_TEXTURE1, FULL_BRIGHT, FULL_BRIGHT);
+        GL13.glActiveTexture(GL13.GL_TEXTURE1);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
     }
 }

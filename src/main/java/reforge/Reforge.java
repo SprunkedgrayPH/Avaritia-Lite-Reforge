@@ -1,213 +1,213 @@
 package reforge;
 
-import reforge.client.CosmicRenderer;
 import java.util.Arrays;
-import net.minecraftforge.fml.ModLoadingContext;
-import com.google.common.base.Suppliers;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
-import net.minecraft.ChatFormatting;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.client.itemgroup.FabricItemGroupBuilder;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Material;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import net.minecraftforge.common.extensions.IForgeContainerType;
-import net.minecraftforge.common.loot.GlobalLootModifierSerializer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.fml.RegistryObject;
 
-@Mod(Reforge.MOD_ID)
-public class Reforge {
+public class Reforge implements ModInitializer {
     public static final String MOD_ID = "avaritia";
 
-    public static final DeferredRegister<Block> BLOCKS = new DeferredRegister<>(ForgeRegistries.BLOCKS, MOD_ID);
-    public static final DeferredRegister<Item> ITEMS = new DeferredRegister<>(ForgeRegistries.ITEMS, MOD_ID);
-    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = new DeferredRegister<>(ForgeRegistries.ENTITIES, MOD_ID);
-    public static final DeferredRegister<SoundEvent> SOUNDS = new DeferredRegister<>(ForgeRegistries.SOUND_EVENTS, MOD_ID);
-    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = new DeferredRegister<>(ForgeRegistries.TILE_ENTITIES, MOD_ID);
-    public static final DeferredRegister<MenuType<?>> MENUS = new DeferredRegister<>(ForgeRegistries.CONTAINERS, MOD_ID);
-    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = new DeferredRegister<>(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
+    public static final Registrar<Block> BLOCKS = new Registrar<>(Registry.BLOCK);
+    public static final Registrar<Item> ITEMS = new Registrar<>(Registry.ITEM);
+    public static final Registrar<EntityType<?>> ENTITY_TYPES = new Registrar<>(Registry.ENTITY_TYPE);
+    public static final Registrar<SoundEvent> SOUNDS = new Registrar<>(Registry.SOUND_EVENT);
+    public static final Registrar<BlockEntityType<?>> BLOCK_ENTITIES = new Registrar<>(Registry.BLOCK_ENTITY_TYPE);
+    public static final Registrar<MenuType<?>> MENUS = new Registrar<>(Registry.MENU);
+    public static final Registrar<RecipeType<?>> RECIPE_TYPES = new Registrar<>(Registry.RECIPE_TYPE);
+    public static final Registrar<RecipeSerializer<?>> RECIPE_SERIALIZERS = new Registrar<>(Registry.RECIPE_SERIALIZER);
 
-    private static final DeferredRegister<GlobalLootModifierSerializer<?>> LOOT_MODIFIERS =
-            new DeferredRegister<>(ForgeRegistries.LOOT_MODIFIER_SERIALIZERS, MOD_ID);
+    private static final CreativeModeTab TAB = FabricItemGroupBuilder.build(new ResourceLocation(MOD_ID, "main"), () -> Reforge.INFINITY_CATALYST.get().getDefaultInstance());
 
-    private static final CreativeModeTab TAB = new CreativeModeTab(MOD_ID) {
-        @Override
-        public ItemStack makeIcon() {
-            return INFINITY_CATALYST.get().getDefaultInstance();
-        }
-    };
-
-    public static final Rarity COSMIC = Rarity.create("COSMIC", ChatFormatting.RED);
+    /** Items whose names are red, which none of the game's own rarities are. */
+    private static final Set<Item> COSMIC = new HashSet<>();
 
     // Crafting tables
-    public static final RegistryObject<Block> COMPRESSED_CRAFTING_TABLE = block("compressed_crafting_table", Material.WOOD, 4.0F, SoundType.WOOD);
-    public static final RegistryObject<Block> DOUBLE_COMPRESSED_CRAFTING_TABLE = block("double_compressed_crafting_table", Material.WOOD, 8.0F, SoundType.WOOD);
-    public static final RegistryObject<Block> EXTREME_CRAFTING_TABLE = blockWithItem("extreme_crafting_table",
+    public static final Registered<Block> COMPRESSED_CRAFTING_TABLE = block("compressed_crafting_table", Material.WOOD, 4.0F, SoundType.WOOD);
+    public static final Registered<Block> DOUBLE_COMPRESSED_CRAFTING_TABLE = block("double_compressed_crafting_table", Material.WOOD, 8.0F, SoundType.WOOD);
+    public static final Registered<Block> EXTREME_CRAFTING_TABLE = blockWithItem("extreme_crafting_table",
             () -> new ExtremeTableBlock(Block.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.GLASS)));
 
     // Machines
-    public static final RegistryObject<Block> NEUTRON_COLLECTOR = blockWithItem("neutron_collector",
+    public static final Registered<Block> NEUTRON_COLLECTOR = blockWithItem("neutron_collector",
             () -> new MachineBlock(Block.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.NEUTRON_COLLECTOR_ENTITY.get()));
-    public static final RegistryObject<Block> COMPRESSOR = blockWithItem("neutronium_compressor",
+    public static final Registered<Block> COMPRESSOR = blockWithItem("neutronium_compressor",
             () -> new MachineBlock(Block.Properties.of(Material.METAL).strength(20.0F, 1200.0F).sound(SoundType.METAL), () -> Reforge.COMPRESSOR_ENTITY.get()));
 
     // Material blocks
-    public static final RegistryObject<Block> CRYSTAL_MATRIX = block("crystal_matrix", Material.METAL, 20.0F, SoundType.GLASS);
-    public static final RegistryObject<Block> NEUTRONIUM_BLOCK = block("neutronium_block", Material.METAL, 40.0F, SoundType.METAL);
-    public static final RegistryObject<Block> INFINITY_BLOCK = block("infinity_block", Material.METAL, 60.0F, SoundType.METAL);
+    public static final Registered<Block> CRYSTAL_MATRIX = block("crystal_matrix", Material.METAL, 20.0F, SoundType.GLASS);
+    public static final Registered<Block> NEUTRONIUM_BLOCK = block("neutronium_block", Material.METAL, 40.0F, SoundType.METAL);
+    public static final Registered<Block> INFINITY_BLOCK = block("infinity_block", Material.METAL, 60.0F, SoundType.METAL);
 
     // Materials
-    public static final RegistryObject<Item> DIAMOND_LATTICE = material("diamond_lattice", Rarity.UNCOMMON);
-    public static final RegistryObject<Item> CRYSTAL_MATRIX_INGOT = material("crystal_matrix_ingot", Rarity.RARE);
-    public static final RegistryObject<Item> NEUTRON_PILE = glowing("neutron_pile", Rarity.UNCOMMON);
-    public static final RegistryObject<Item> NEUTRONIUM_NUGGET = glowing("neutronium_nugget", Rarity.UNCOMMON);
-    public static final RegistryObject<Item> NEUTRONIUM_INGOT = glowing("neutronium_ingot", Rarity.RARE);
-    public static final RegistryObject<Item> RECORD_FRAGMENT = material("record_fragment", Rarity.COMMON);
-    public static final RegistryObject<Item> INFINITY_CATALYST = glowing("infinity_catalyst", Rarity.EPIC);
-    public static final RegistryObject<Item> INFINITY_INGOT = ITEMS.register("infinity_ingot", () -> new Item(infinity()));
+    public static final Registered<Item> DIAMOND_LATTICE = material("diamond_lattice", Rarity.UNCOMMON);
+    public static final Registered<Item> CRYSTAL_MATRIX_INGOT = material("crystal_matrix_ingot", Rarity.RARE);
+    public static final Registered<Item> NEUTRON_PILE = glowing("neutron_pile", Rarity.UNCOMMON);
+    public static final Registered<Item> NEUTRONIUM_NUGGET = glowing("neutronium_nugget", Rarity.UNCOMMON);
+    public static final Registered<Item> NEUTRONIUM_INGOT = glowing("neutronium_ingot", Rarity.RARE);
+    public static final Registered<Item> RECORD_FRAGMENT = material("record_fragment", Rarity.COMMON);
+    public static final Registered<Item> INFINITY_CATALYST = glowing("infinity_catalyst", Rarity.EPIC);
+    public static final Registered<Item> INFINITY_INGOT = cosmic("infinity_ingot", properties -> new Item(properties));
 
-    public static final Map<String, RegistryObject<Item>> SINGULARITIES = singularities("iron", "golden", "lapis", "redstone", "nether_quartz",
+    public static final Map<String, Registered<Item>> SINGULARITIES = singularities("iron", "golden", "lapis", "redstone", "nether_quartz",
             "diamond", "emerald");
 
     // Food and the pearl
-    public static final RegistryObject<Item> ULTIMATE_STEW = food("ultimate_stew", MobEffects.REGENERATION);
-    public static final RegistryObject<Item> COSMIC_MEATBALLS = food("cosmic_meatballs", MobEffects.DAMAGE_BOOST);
-    public static final RegistryObject<Item> ENDEST_PEARL = ITEMS.register("endest_pearl", () -> new EndestPearlItem(cosmic(properties().rarity(Rarity.RARE))));
+    public static final Registered<Item> ULTIMATE_STEW = food("ultimate_stew", MobEffects.REGENERATION);
+    public static final Registered<Item> COSMIC_MEATBALLS = food("cosmic_meatballs", MobEffects.DAMAGE_BOOST);
+    public static final Registered<Item> ENDEST_PEARL = ITEMS.register("endest_pearl", () -> new EndestPearlItem(properties().rarity(Rarity.RARE)));
 
     /** Our own idea, not from Avaritia. */
-    public static final RegistryObject<Item> PET_BLACK_HOLE = ITEMS.register("pet_black_hole", () -> new PetBlackHoleItem(properties().rarity(Rarity.EPIC).stacksTo(1)));
+    public static final Registered<Item> PET_BLACK_HOLE = ITEMS.register("pet_black_hole", () -> new PetBlackHoleItem(properties().rarity(Rarity.EPIC).stacksTo(1)));
 
     // Armor
-    public static final RegistryObject<Item> INFINITY_HELMET = ITEMS.register("infinity_helmet", () -> new InfinityArmorItem(EquipmentSlot.HEAD, infinity()));
-    public static final RegistryObject<Item> INFINITY_BREASTPLATE = ITEMS.register("infinity_breastplate", () -> new InfinityArmorItem(EquipmentSlot.CHEST, infinity()));
-    public static final RegistryObject<Item> INFINITY_LEGGINGS = ITEMS.register("infinity_leggings", () -> new InfinityArmorItem(EquipmentSlot.LEGS, infinity()));
-    public static final RegistryObject<Item> INFINITY_BOOTS = ITEMS.register("infinity_boots", () -> new InfinityArmorItem(EquipmentSlot.FEET, infinity()));
+    public static final Registered<Item> INFINITY_HELMET = cosmic("infinity_helmet", properties -> new InfinityArmorItem(EquipmentSlot.HEAD, properties));
+    public static final Registered<Item> INFINITY_BREASTPLATE = cosmic("infinity_breastplate", properties -> new InfinityArmorItem(EquipmentSlot.CHEST, properties));
+    public static final Registered<Item> INFINITY_LEGGINGS = cosmic("infinity_leggings", properties -> new InfinityArmorItem(EquipmentSlot.LEGS, properties));
+    public static final Registered<Item> INFINITY_BOOTS = cosmic("infinity_boots", properties -> new InfinityArmorItem(EquipmentSlot.FEET, properties));
 
     // Tools
-    public static final RegistryObject<Item> SKULLFIRE_SWORD = ITEMS.register("skullfire_sword", () -> new SkullfireSwordItem(properties().rarity(Rarity.EPIC)));
-    public static final RegistryObject<Item> INFINITY_SWORD = ITEMS.register("infinity_sword", () -> new InfinitySwordItem(infinity()));
-    public static final RegistryObject<Item> INFINITY_BOW = ITEMS.register("infinity_bow", () -> new InfinityBowItem(infinity().stacksTo(1)));
-    public static final RegistryObject<Item> INFINITY_PICKAXE = ITEMS.register("infinity_pickaxe", () -> new InfinityPickaxeItem(infinity()));
-    public static final RegistryObject<Item> INFINITY_SHOVEL = ITEMS.register("infinity_shovel", () -> new InfinityShovelItem(infinity()));
-    public static final RegistryObject<Item> INFINITY_AXE = ITEMS.register("infinity_axe", () -> new InfinityAxeItem(infinity()));
-    public static final RegistryObject<Item> INFINITY_HOE = ITEMS.register("infinity_hoe", () -> new InfinityHoeItem(infinity()));
-    public static final RegistryObject<Item> MATTER_CLUSTER = ITEMS.register("matter_cluster", () -> new MatterClusterItem(cosmic(new Item.Properties().stacksTo(1))));
+    public static final Registered<Item> SKULLFIRE_SWORD = ITEMS.register("skullfire_sword", () -> new SkullfireSwordItem(properties().rarity(Rarity.EPIC)));
+    public static final Registered<Item> INFINITY_SWORD = cosmic("infinity_sword", properties -> new InfinitySwordItem(properties));
+    public static final Registered<Item> INFINITY_BOW = cosmic("infinity_bow", properties -> new InfinityBowItem(properties.stacksTo(1)));
+    public static final Registered<Item> INFINITY_PICKAXE = cosmic("infinity_pickaxe", properties -> new InfinityPickaxeItem(properties));
+    public static final Registered<Item> INFINITY_SHOVEL = cosmic("infinity_shovel", properties -> new InfinityShovelItem(properties));
+    public static final Registered<Item> INFINITY_AXE = cosmic("infinity_axe", properties -> new InfinityAxeItem(properties));
+    public static final Registered<Item> INFINITY_HOE = cosmic("infinity_hoe", properties -> new InfinityHoeItem(properties));
+    public static final Registered<Item> MATTER_CLUSTER = ITEMS.register("matter_cluster", () -> new MatterClusterItem(new Item.Properties().stacksTo(1)));
 
-    public static final RegistryObject<EntityType<HeavenArrow>> HEAVEN_ARROW = ENTITY_TYPES.register("heaven_arrow",
-            () -> EntityType.Builder.<HeavenArrow>of(HeavenArrow::new, MobCategory.MISC)
-                    .sized(0.5F, 0.5F).setTrackingRange(128).setUpdateInterval(1).build("heaven_arrow"));
-    public static final RegistryObject<EntityType<EndestPearl>> ENDEST_PEARL_ENTITY = ENTITY_TYPES.register("endest_pearl",
-            () -> EntityType.Builder.<EndestPearl>of(EndestPearl::new, MobCategory.MISC)
-                    .sized(0.25F, 0.25F).setTrackingRange(64).setUpdateInterval(10).build("endest_pearl"));
-    public static final RegistryObject<EntityType<GapingVoid>> GAPING_VOID = ENTITY_TYPES.register("gaping_void",
-            () -> EntityType.Builder.<GapingVoid>of(GapingVoid::new, MobCategory.MISC)
-                    .sized(0.1F, 0.1F).fireImmune().setTrackingRange(256).setUpdateInterval(1).build("gaping_void"));
-    public static final RegistryObject<EntityType<PetBlackHole>> PET_BLACK_HOLE_ENTITY = ENTITY_TYPES.register("pet_black_hole",
-            () -> EntityType.Builder.<PetBlackHole>of(PetBlackHole::new, MobCategory.MISC)
-                    .sized(0.2F, 0.2F).fireImmune().setTrackingRange(128).setUpdateInterval(1).build("pet_black_hole"));
+    public static final Registered<EntityType<HeavenArrow>> HEAVEN_ARROW = ENTITY_TYPES.register("heaven_arrow",
+            () -> FabricEntityTypeBuilder.<HeavenArrow>create(MobCategory.MISC, HeavenArrow::new)
+                    .dimensions(EntityDimensions.scalable(0.5F, 0.5F)).trackable(128, 1).build());
+    public static final Registered<EntityType<EndestPearl>> ENDEST_PEARL_ENTITY = ENTITY_TYPES.register("endest_pearl",
+            () -> FabricEntityTypeBuilder.<EndestPearl>create(MobCategory.MISC, EndestPearl::new)
+                    .dimensions(EntityDimensions.scalable(0.25F, 0.25F)).trackable(64, 10).build());
+    public static final Registered<EntityType<GapingVoid>> GAPING_VOID = ENTITY_TYPES.register("gaping_void",
+            () -> FabricEntityTypeBuilder.<GapingVoid>create(MobCategory.MISC, GapingVoid::new)
+                    .dimensions(EntityDimensions.scalable(0.1F, 0.1F)).fireImmune().trackable(256, 1).build());
+    public static final Registered<EntityType<PetBlackHole>> PET_BLACK_HOLE_ENTITY = ENTITY_TYPES.register("pet_black_hole",
+            () -> FabricEntityTypeBuilder.<PetBlackHole>create(MobCategory.MISC, PetBlackHole::new)
+                    .dimensions(EntityDimensions.scalable(0.2F, 0.2F)).fireImmune().trackable(128, 1).build());
 
-    public static final RegistryObject<SoundEvent> GAPING_VOID_SOUND = SOUNDS.register("gaping_void",
+    public static final Registered<SoundEvent> GAPING_VOID_SOUND = SOUNDS.register("gaping_void",
             () -> new SoundEvent(new ResourceLocation(MOD_ID, "gaping_void")));
 
-    public static final RegistryObject<BlockEntityType<ExtremeTableBlockEntity>> EXTREME_TABLE_ENTITY = BLOCK_ENTITIES.register("extreme_crafting_table",
+    public static final Registered<BlockEntityType<ExtremeTableBlockEntity>> EXTREME_TABLE_ENTITY = BLOCK_ENTITIES.register("extreme_crafting_table",
             () -> BlockEntityType.Builder.of(ExtremeTableBlockEntity::new, EXTREME_CRAFTING_TABLE.get()).build(null));
-    public static final RegistryObject<MenuType<ExtremeTableMenu>> EXTREME_TABLE_MENU = MENUS.register("extreme_crafting_table",
-            () -> IForgeContainerType.create((id, inventory, data) -> new ExtremeTableMenu(id, inventory)));
+    public static final Registered<MenuType<ExtremeTableMenu>> EXTREME_TABLE_MENU = MENUS.register("extreme_crafting_table",
+            () -> new MenuType<>(ExtremeTableMenu::new));
 
-    public static final RegistryObject<BlockEntityType<NeutronCollectorBlockEntity>> NEUTRON_COLLECTOR_ENTITY = BLOCK_ENTITIES.register("neutron_collector",
+    public static final Registered<BlockEntityType<NeutronCollectorBlockEntity>> NEUTRON_COLLECTOR_ENTITY = BLOCK_ENTITIES.register("neutron_collector",
             () -> BlockEntityType.Builder.of(NeutronCollectorBlockEntity::new, NEUTRON_COLLECTOR.get()).build(null));
-    public static final RegistryObject<BlockEntityType<CompressorBlockEntity>> COMPRESSOR_ENTITY = BLOCK_ENTITIES.register("neutronium_compressor",
+    public static final Registered<BlockEntityType<CompressorBlockEntity>> COMPRESSOR_ENTITY = BLOCK_ENTITIES.register("neutronium_compressor",
             () -> BlockEntityType.Builder.of(CompressorBlockEntity::new, COMPRESSOR.get()).build(null));
-    public static final RegistryObject<MenuType<MachineMenu>> NEUTRON_COLLECTOR_MENU = MENUS.register("neutron_collector",
-            () -> IForgeContainerType.create((id, inventory, data) -> MachineMenu.onClient(Reforge.NEUTRON_COLLECTOR_MENU.get(), id, inventory, 1)));
-    public static final RegistryObject<MenuType<MachineMenu>> COMPRESSOR_MENU = MENUS.register("neutronium_compressor",
-            () -> IForgeContainerType.create((id, inventory, data) -> MachineMenu.onClient(Reforge.COMPRESSOR_MENU.get(), id, inventory, 2)));
+    public static final Registered<MenuType<MachineMenu>> NEUTRON_COLLECTOR_MENU = MENUS.register("neutron_collector",
+            () -> new MenuType<>((id, inventory) -> MachineMenu.onClient(Reforge.NEUTRON_COLLECTOR_MENU.get(), id, inventory, 1)));
+    public static final Registered<MenuType<MachineMenu>> COMPRESSOR_MENU = MENUS.register("neutronium_compressor",
+            () -> new MenuType<>((id, inventory) -> MachineMenu.onClient(Reforge.COMPRESSOR_MENU.get(), id, inventory, 2)));
 
-    public static final Supplier<RecipeType<CompressorRecipe>> COMPRESSING = Suppliers.memoize(() -> RecipeType.register(MOD_ID + ":compressing"));
-    public static final RegistryObject<RecipeSerializer<CompressorRecipe>> COMPRESSING_SERIALIZER = RECIPE_SERIALIZERS.register("compressing", () -> {
-        // Recipe types have no registration of their own in this version, so this one goes along with its serializer.
-        COMPRESSING.get();
-        return new CompressorRecipe.Serializer();
-    });
+    public static final Registered<RecipeType<CompressorRecipe>> COMPRESSING = RECIPE_TYPES.register("compressing",
+            () -> new RecipeType<CompressorRecipe>() { });
+    public static final Registered<RecipeSerializer<CompressorRecipe>> COMPRESSING_SERIALIZER = RECIPE_SERIALIZERS.register("compressing", CompressorRecipe.Serializer::new);
 
-    public Reforge() {
-        // Lets ordinary shaped recipes be up to 9x9. The big ones only fit in the Extreme Crafting Table.
-        ShapedRecipe.setCraftingSize(ExtremeTableMenu.GRID_SIZE, ExtremeTableMenu.GRID_SIZE);
-        CraftingHelper.register(new Grind.Condition.Serializer());
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Grind.CONFIG);
-        LOOT_MODIFIERS.register("world_breaker_luck", WorldBreakerLuck.Serializer::new);
-        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
-        Arrays.asList(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_SERIALIZERS, LOOT_MODIFIERS).forEach(register -> register.register(modEventBus));
+    @Override
+    public void onInitialize() {
+        Arrays.asList(BLOCKS, ITEMS, ENTITY_TYPES, SOUNDS, BLOCK_ENTITIES, MENUS, RECIPE_TYPES, RECIPE_SERIALIZERS).forEach(Registrar::registerAll);
+
+        PlayerBlockBreakEvents.BEFORE.register(AreaMining::beforeBreak);
+        PlayerBlockBreakEvents.AFTER.register(Advancements::onBreak);
+        ServerEntityEvents.ENTITY_LOAD.register(Fireproof::onLoad);
+        AttackBlockCallback.EVENT.register(InfinityPickaxeItem::onLeftClickBlock);
+        AttackEntityCallback.EVENT.register(InfinitySwordItem::onAttack);
     }
 
     private static Item.Properties properties() {
         return new Item.Properties().tab(TAB);
     }
 
-    private static Item.Properties infinity() {
-        return cosmic(properties().rarity(COSMIC));
+    public static ItemStack copyWithCount(ItemStack stack, int count) {
+        ItemStack copy = stack.copy();
+        copy.setCount(count);
+        return copy;
     }
 
-    /** Lets {@link CosmicRenderer} draw the item, if its model asks for that. */
-    private static Item.Properties cosmic(Item.Properties properties) {
-        return properties.setTEISR(() -> CosmicRenderer::instance);
+    public static boolean isSame(ItemStack stack, ItemStack other) {
+        return stack.sameItem(other) && ItemStack.tagMatches(stack, other);
     }
 
-    private static RegistryObject<Item> material(String name, Rarity rarity) {
+    public static boolean isCosmic(ItemStack stack) {
+        return COSMIC.contains(stack.getItem());
+    }
+
+    private static Registered<Item> cosmic(String name, Function<Item.Properties, Item> constructor) {
+        return ITEMS.register(name, () -> {
+            Item item = constructor.apply(properties().rarity(Rarity.EPIC));
+            COSMIC.add(item);
+            return item;
+        });
+    }
+
+    private static Registered<Item> material(String name, Rarity rarity) {
         return ITEMS.register(name, () -> new Item(properties().rarity(rarity)));
     }
 
-    private static RegistryObject<Item> glowing(String name, Rarity rarity) {
-        return ITEMS.register(name, () -> new Item(cosmic(properties().rarity(rarity))));
+    private static Registered<Item> glowing(String name, Rarity rarity) {
+        return ITEMS.register(name, () -> new Item(properties().rarity(rarity)));
     }
 
-    private static RegistryObject<Item> food(String name, MobEffect effect) {
+    private static Registered<Item> food(String name, MobEffect effect) {
         return ITEMS.register(name, () -> new Item(properties().rarity(Rarity.RARE).food(new FoodProperties.Builder()
                 .nutrition(20).saturationMod(20.0F).effect(new MobEffectInstance(effect, 300, 1), 1.0F).build())));
     }
 
-    private static Map<String, RegistryObject<Item>> singularities(String... materials) {
-        Map<String, RegistryObject<Item>> singularities = new LinkedHashMap<>();
+    private static Map<String, Registered<Item>> singularities(String... materials) {
+        Map<String, Registered<Item>> singularities = new LinkedHashMap<>();
         for (String material : materials) {
-            singularities.put(material, ITEMS.register(material + "_singularity", () -> new Item(cosmic(properties().rarity(Rarity.UNCOMMON)))));
+            singularities.put(material, ITEMS.register(material + "_singularity", () -> new Item(properties().rarity(Rarity.UNCOMMON))));
         }
         return singularities;
     }
 
-    private static RegistryObject<Block> block(String name, Material material, float hardness, SoundType sound) {
+    private static Registered<Block> block(String name, Material material, float hardness, SoundType sound) {
         return blockWithItem(name, () -> new Block(Block.Properties.of(material).strength(hardness, hardness * 20.0F).sound(sound)));
     }
 
-    private static RegistryObject<Block> blockWithItem(String name, Supplier<Block> supplier) {
-        RegistryObject<Block> block = BLOCKS.register(name, supplier);
+    private static Registered<Block> blockWithItem(String name, Supplier<Block> supplier) {
+        Registered<Block> block = BLOCKS.register(name, supplier);
         ITEMS.register(name, () -> new BlockItem(block.get(), properties()));
         return block;
     }

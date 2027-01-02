@@ -1,28 +1,28 @@
 package reforge;
 
-import com.google.common.collect.ImmutableSet;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.Set;
+
+import com.google.common.collect.ImmutableSet;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ForgeHooks;
 
 /** Fells the whole tree when it breaks a log, unless its owner sneaks. Sneak + right-click clears all wood and plants around. */
-public class InfinityAxeItem extends AxeItem {
+public class InfinityAxeItem extends AxeItem implements AreaTool {
     private static final int MAX_TREE_BLOCKS = 2048;
     private static final int CLEAR_RANGE = 13;
 
@@ -36,14 +36,11 @@ public class InfinityAxeItem extends AxeItem {
     }
 
     @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
+    public boolean mineArea(ItemStack stack, BlockPos pos, ServerPlayer player) {
         if (player.isSneaking() || !player.level.getBlockState(pos).is(BlockTags.LOGS)) {
             return false;
         }
-        if (player instanceof ServerPlayer) {
-            ServerPlayer serverPlayer = (ServerPlayer) player;
-            AreaMining.mine(stack, pos, findTree(player.level, pos), serverPlayer, state -> true, drop -> false);
-        }
+        AreaMining.mine(stack, pos, findTree(player.level, pos), player, state -> true, drop -> false);
         return true;
     }
 
@@ -69,7 +66,7 @@ public class InfinityAxeItem extends AxeItem {
         for (BlockPos cursor : area) {
             BlockPos pos = cursor.immutable();
             if (AreaMining.mayMine(level, player, pos) && level.getBlockState(pos).getBlock() == Blocks.GRASS_BLOCK
-                    && ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos) != -1) {
+                    && AreaMining.isAllowed(level, player, pos)) {
                 level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
             }
         }

@@ -1,0 +1,27 @@
+{
+  "required": true,
+  "package": "reforge.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "BlockStateMixin",
+    "ExplosionMixin",
+    "ItemEntityMixin",
+    "ItemStackMixin",
+    "LivingEntityMixin",
+    "MobEffectAccessor",
+    "PlayerMixin",
+    "RecipeManagerMixin",
+    "ServerPlayerMixin",
+    "ShapedRecipeMixin",
+    "ShapelessRecipeMixin"
+  ],
+  "client": [
+    "AbstractArmorLayerMixin",
+    "ClientPacketListenerMixin",
+    "EntityBlockRendererMixin",
+    "ItemRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

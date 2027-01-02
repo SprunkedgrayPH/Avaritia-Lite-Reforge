@@ -1,6 +1,7 @@
 package reforge.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

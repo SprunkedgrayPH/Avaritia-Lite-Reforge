@@ -1,5 +1,6 @@
 package reforge;
 
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -14,10 +15,6 @@ import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.Event;
 
 /** Tills a 9x9 field. Sneaking makes everything in that field grow instead. */
 public class InfinityHoeItem extends HoeItem {
@@ -45,7 +42,7 @@ public class InfinityHoeItem extends HoeItem {
             if (context.isSneaking()) {
                 if (level instanceof ServerLevel) {
                     ServerLevel serverLevel = (ServerLevel) level;
-                    grow(serverLevel, pos, player, context.getHand(), hoe, hit);
+                    grow(serverLevel, pos, player, context.getHand(), hit);
                 }
                 continue;
             }
@@ -58,12 +55,11 @@ public class InfinityHoeItem extends HoeItem {
         return InteractionResult.SUCCESS;
     }
 
-    private static void grow(ServerLevel level, BlockPos pos, Player player, InteractionHand hand, ItemStack hoe, BlockHitResult hit) {
+    private static void grow(ServerLevel level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockState state = level.getBlockState(pos);
         // Skips grass, which would otherwise cover the whole field in flowers.
         if (state.getBlock() instanceof BonemealableBlock && !state.isSolidRender(level, pos)
-                && ((BonemealableBlock) state.getBlock()).isValidBonemealTarget(level, pos, state, false) && isAllowed(player, hand, hit)
-                && ForgeEventFactory.onApplyBonemeal(player, level, pos, state, hoe.copy()) == 0) {
+                && ((BonemealableBlock) state.getBlock()).isValidBonemealTarget(level, pos, state, false) && isAllowed(player, hand, hit)) {
             BonemealableBlock plant = (BonemealableBlock) state.getBlock();
             plant.performBonemeal(level, level.random, pos, state);
         }
@@ -71,7 +67,6 @@ public class InfinityHoeItem extends HoeItem {
 
     /** The game only asks land-claim mods about the clicked block, so ask about each of the others too. */
     private static boolean isAllowed(Player player, InteractionHand hand, BlockHitResult hit) {
-        PlayerInteractEvent.RightClickBlock event = ForgeHooks.onRightClickBlock(player, hand, hit.getBlockPos(), hit.getDirection());
-        return !event.isCanceled() && event.getUseItem() != Event.Result.DENY;
+        return UseBlockCallback.EVENT.invoker().interact(player, player.level, hand, hit) == InteractionResult.PASS;
     }
 }

@@ -1,18 +1,21 @@
 package reforge.test;
 
 import java.util.ArrayList;
-import reforge.MatterClusterItem;
-import java.util.stream.Stream;
-import java.util.stream.Collectors;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -22,29 +25,27 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.LevelType;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.RegistryObject;
 import reforge.ExtremeTableBlockEntity;
 import reforge.GapingVoid;
 import reforge.MachineBlockEntity;
+import reforge.MatterClusterItem;
 import reforge.PetBlackHole;
 import reforge.Reforge;
+import reforge.Registered;
 
 /** With SCREENSHOTS=1, runTestClient makes a flat world, saves pictures to run/screenshots and quits. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
-public class Screenshots {
+public class Screenshots implements ClientModInitializer {
     private static boolean started;
     private static int ticks;
 
-    @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (System.getenv("SCREENSHOTS") == null || event.phase != TickEvent.Phase.END) {
-            return;
+    @Override
+    public void onInitializeClient() {
+        if (System.getenv("SCREENSHOTS") != null) {
+            ClientTickEvents.END_CLIENT_TICK.register(Screenshots::onTick);
         }
+    }
+
+    private static void onTick(Minecraft minecraft) {
         if (!started && minecraft.screen instanceof TitleScreen) {
             started = true;
             minecraft.options.pauseOnLostFocus = false;
@@ -60,7 +61,7 @@ public class Screenshots {
         switch (ticks++) {
             case 40:
                 onServer(player -> {
-                List<RegistryObject<Item>> items = new ArrayList<>(Reforge.ITEMS.getEntries());
+                List<Registered<Item>> items = new ArrayList<>(Reforge.ITEMS.getEntries());
                 for (int slot = 0; slot < items.size(); slot++) {
                     player.inventory.items.set((slot + 9) % 36, new ItemStack(items.get(slot).get()));
                 }
@@ -158,13 +159,13 @@ public class Screenshots {
                 });
                 break;
             case 280:
-                KeyMapping.set(minecraft.options.keyUse.getKey(), true);
+                KeyMapping.set(InputConstants.getKey(minecraft.options.keyUse.saveString()), true);
                 break;
             case 313:
                 save(minecraft, "9-bow-and-void.png");
                 break;
             case 316:
-                KeyMapping.set(minecraft.options.keyUse.getKey(), false);
+                KeyMapping.set(InputConstants.getKey(minecraft.options.keyUse.saveString()), false);
                 break;
             case 320:
                 onServer(player -> {

@@ -23,7 +23,7 @@ public class HeavenArrow extends AbstractArrow {
         super(type, level);
         setBaseDamage(BASE_DAMAGE);
         setCritArrow(true);
-        pickup = PickupStatus.DISALLOWED;
+        pickup = Pickup.DISALLOWED;
     }
 
     public HeavenArrow(Level level, LivingEntity shooter) {

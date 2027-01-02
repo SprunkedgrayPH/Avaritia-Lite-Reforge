@@ -7,16 +7,16 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /** Runs one test after the other, each in a fresh place of its own, far away from the others. */
 class TestRun {
-    private static final List<Class<?>> TESTS = Arrays.asList(ToolTests.class, MachineTests.class, ArmorAndVoidTests.class);
+    private static final List<Class<?>> TESTS = Arrays.asList(FabricTests.class, ToolTests.class, MachineTests.class, ArmorAndVoidTests.class);
     private static final Logger LOGGER = LogManager.getLogger();
     private static final int DISTANCE = 160;
     private static final int HEIGHT = 100;
