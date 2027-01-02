@@ -1,5 +1,11 @@
 package reforge.test;
 
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Block;
+import net.minecraft.util.ResourceLocation;
+import java.util.Map;
+import com.google.common.collect.ImmutableMap;
+import net.minecraft.advancements.criterion.InventoryChangeTrigger;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -250,6 +256,40 @@ public class ToolTests {
         helper.assertBlockPresent(Blocks.AIR, CENTER.below());
         helper.assertBlockPresent(Blocks.COBBLESTONE, CENTER.below(2));
         helper.succeed();
+    }
+
+    /** Conditions in data files that this version doesn't understand would quietly be met by everything. */
+    @GameTest
+    public static void onlyTheWorldBreakerIsLucky(TestHelper helper) {
+        BlockState ore = Blocks.DIAMOND_ORE.defaultBlockState();
+        List<ItemStack> drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(CENTER), null, null, new ItemStack(Items.DIAMOND_PICKAXE));
+        Check.that(drops.size() == 1 && drops.get(0).getCount() == 1, "an ordinary pickaxe got " + drops);
+        drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(CENTER), null, null, new ItemStack(Reforge.INFINITY_PICKAXE.get()));
+        Check.that(drops.size() == 1 && drops.get(0).getCount() == 4, "the World Breaker got " + drops);
+        helper.succeed();
+    }
+
+    /** The same for the advancements. */
+    @GameTest
+    public static void advancementsNeedTheRightItem(TestHelper helper) {
+        Map<String, Item> wanted = ImmutableMap.<String, Item>builder()
+                .put("dire_crafting", Reforge.EXTREME_CRAFTING_TABLE.get().asItem()).put("crystal_matrix", Reforge.CRYSTAL_MATRIX_INGOT.get())
+                .put("collector", Reforge.NEUTRON_COLLECTOR.get().asItem()).put("neutronium", Reforge.NEUTRONIUM_INGOT.get())
+                .put("singularity", Reforge.SINGULARITIES.get("emerald").get()).put("catalyst", Reforge.INFINITY_CATALYST.get())
+                .put("infinity", Reforge.INFINITY_INGOT.get()).build();
+        wanted.forEach((name, item) -> {
+            Check.that(!isMetBy(helper, name, Items.DIRT), "dirt is enough for " + name);
+            Check.that(isMetBy(helper, name, item), item + " is not enough for " + name);
+        });
+        helper.succeed();
+    }
+
+    private static boolean isMetBy(TestHelper helper, String advancement, Item item) {
+        PlayerEntity player = survivalPlayer(helper);
+        ItemStack stack = new ItemStack(item);
+        player.inventory.add(stack.copy());
+        return helper.getLevel().getServer().getAdvancements().getAdvancement(new ResourceLocation(Reforge.MOD_ID, advancement)).getCriteria().values().stream()
+                .allMatch(criterion -> ((InventoryChangeTrigger.Instance) criterion.getTrigger()).matches(player.inventory, stack, 0, 35, 1));
     }
 
     @GameTest

@@ -18,9 +18,7 @@
       "conditions": {
         "items": [
           {
-            "items": [
-              "avaritia:neutronium_ingot"
-            ]
+            "item": "avaritia:neutronium_ingot"
           }
         ]
       }

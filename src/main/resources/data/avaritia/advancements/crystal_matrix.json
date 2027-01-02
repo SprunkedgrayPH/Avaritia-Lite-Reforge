@@ -18,9 +18,7 @@
       "conditions": {
         "items": [
           {
-            "items": [
-              "avaritia:crystal_matrix_ingot"
-            ]
+            "item": "avaritia:crystal_matrix_ingot"
           }
         ]
       }
