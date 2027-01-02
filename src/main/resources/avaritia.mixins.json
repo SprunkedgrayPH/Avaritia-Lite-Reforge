@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "reforge.mixin",
+  "compatibilityLevel": "JAVA_16",
+  "mixins": [
+    "BlockStateMixin",
+    "ExplosionMixin",
+    "ItemEntityMixin",
+    "ItemStackMixin",
+    "LivingEntityMixin",
+    "PlayerMixin",
+    "ShapedRecipeMixin",
+    "ShapelessRecipeMixin"
+  ],
+  "client": [
+    "GameRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

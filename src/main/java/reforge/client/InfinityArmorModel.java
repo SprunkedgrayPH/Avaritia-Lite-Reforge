@@ -1,8 +1,11 @@
 package reforge.client;
 
+import java.util.Random;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -12,45 +15,27 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import java.util.Random;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.IItemRenderProperties;
 import reforge.InfinityArmorItem;
 import reforge.Reforge;
 
 /** Infinity armor on the body: stars, pulsing gems, wings in flight, and a starry sheen with flashing eyes for a full set. */
 public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
-    public static final IItemRenderProperties EXTENSIONS = new IItemRenderProperties() {
-        @Override
-        public BlockEntityWithoutLevelRenderer getItemStackRenderer() {
-            return CosmicRenderer.instance();
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public <A extends HumanoidModel<?>> A getArmorModel(LivingEntity wearer, ItemStack stack, EquipmentSlot slot, A original) {
-            InfinityArmorModel model = slot == EquipmentSlot.LEGS ? LEGGINGS : ARMOR;
-            model.wearer = wearer;
-            model.slot = slot;
-            return (A) model;
-        }
-    };
-
     private static final InfinityArmorModel ARMOR = new InfinityArmorModel(1.0F, 0);
     private static final InfinityArmorModel LEGGINGS = new InfinityArmorModel(0.5F, 32);
     private static final InfinityArmorModel SHEEN = new InfinityArmorModel(0.0F, 0);
     private static final ModelPart WINGS = wings();
 
+    private static final ResourceLocation TEXTURE = texture("infinity_armor");
     private static final ResourceLocation MASK = texture("infinity_armor_mask");
     private static final ResourceLocation SHEEN_MASK = texture("infinity_armor_mask2");
     private static final ResourceLocation EYES = texture("infinity_armor_eyes");
@@ -68,6 +53,19 @@ public class InfinityArmorModel extends HumanoidModel<LivingEntity> {
 
     private static ResourceLocation texture(String name) {
         return new ResourceLocation(Reforge.MOD_ID, "textures/models/armor/" + name + ".png");
+    }
+
+    static void render(PoseStack pose, MultiBufferSource buffers, ItemStack stack, LivingEntity wearer, EquipmentSlot slot, int light, HumanoidModel<LivingEntity> body) {
+        InfinityArmorModel model = slot == EquipmentSlot.LEGS ? LEGGINGS : ARMOR;
+        model.wearer = wearer;
+        model.slot = slot;
+        body.copyPropertiesTo(model);
+        model.setAllVisible(false);
+        model.head.visible = model.hat.visible = slot == EquipmentSlot.HEAD;
+        model.body.visible = slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS;
+        model.rightArm.visible = model.leftArm.visible = slot == EquipmentSlot.CHEST;
+        model.rightLeg.visible = model.leftLeg.visible = slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET;
+        ArmorRenderer.renderPart(pose, buffers, light, stack, model, TEXTURE);
     }
 
     private static LayerDefinition layer(float thickness, int textureY) {

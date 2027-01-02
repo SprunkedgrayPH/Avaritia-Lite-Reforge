@@ -4,12 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.tag.TagFactory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.Tag;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -18,13 +19,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GameMasterBlock;
+import net.minecraft.world.level.block.InfestedBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.common.ForgeHooks;
+import org.jetbrains.annotations.Nullable;
 
 /** Mines many blocks at once and packs the drops into a Matter Cluster. */
 final class AreaMining {
@@ -33,16 +35,19 @@ final class AreaMining {
     /** The stone a Planet Eater digs through, although a shovel can't harvest it. */
     static final Tag.Named<Block> RUBBLE = blockTag("planet_eater_rubble");
     /** What a Planet Eater throws away. */
-    static final Tag.Named<Item> TRASH = ItemTags.bind(Reforge.MOD_ID + ":planet_eater_trash");
+    static final Tag.Named<Item> TRASH = TagFactory.ITEM.create(new ResourceLocation(Reforge.MOD_ID, "planet_eater_trash"));
     static final Tag.Named<Block> AXE_CLEARS = blockTag("natures_ruin_clears");
 
     private static final int RANGE = 8;
+
+    /** Set while other mods are asked about a block, so that this mod does not take that for a new block to mine. */
+    private static boolean asking;
 
     private AreaMining() {
     }
 
     private static Tag.Named<Block> blockTag(String name) {
-        return BlockTags.bind(Reforge.MOD_ID + ":" + name);
+        return TagFactory.BLOCK.create(new ResourceLocation(Reforge.MOD_ID, name));
     }
 
     /** 16x16x16 around a floor or ceiling. Hitting a wall digs a tunnel instead: one block below to thirteen above. */
@@ -61,12 +66,28 @@ final class AreaMining {
                 && !player.blockActionRestricted(level, pos, player.gameMode.getGameModeForPlayer());
     }
 
+    /** Asks other mods, so that land claims are respected. */
+    static boolean isAllowed(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        boolean wasAsking = asking;
+        asking = true;
+        try {
+            return PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, level.getBlockState(pos), level.getBlockEntity(pos));
+        } finally {
+            asking = wasAsking;
+        }
+    }
+
+    /** Lets a tool mine its whole area in place of the one block. */
+    static boolean beforeBreak(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity) {
+        ItemStack stack = player.getMainHandItem();
+        return asking || !(player instanceof ServerPlayer serverPlayer && stack.getItem() instanceof AreaTool tool && tool.mineArea(stack, pos, serverPlayer));
+    }
+
     static void mine(ItemStack tool, BlockPos center, Iterable<BlockPos> positions, ServerPlayer player,
             Predicate<BlockState> canMine, Predicate<ItemStack> isTrash) {
         ServerLevel level = player.getLevel();
         List<ItemStack> drops = new ArrayList<>();
         AABB mined = new AABB(center);
-        int totalExperience = 0;
         for (BlockPos cursor : positions) {
             BlockPos pos = cursor.immutable();
             if (!mayMine(level, player, pos)) {
@@ -76,24 +97,27 @@ final class AreaMining {
             if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getBlock() instanceof GameMasterBlock || !canMine.test(state)) {
                 continue;
             }
-            // Firing the break event per block lets land-claim mods protect their area.
-            int experience = ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos);
-            if (experience == -1) {
+            if (!isAllowed(level, player, pos)) {
                 continue;
             }
             BlockEntity blockEntity = level.getBlockEntity(pos);
             boolean unbreakable = isUnbreakable(level, pos, state);
-            if (!state.removedByPlayer(level, pos, player, !player.isCreative(), level.getFluidState(pos))) {
+            state.getBlock().playerWillDestroy(level, pos, state, player);
+            if (!level.removeBlock(pos, false)) {
                 continue;
             }
             state.getBlock().destroy(level, pos, state);
+            PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(level, player, pos, state, blockEntity);
             mined = mined.minmax(new AABB(pos));
             if (!player.isCreative()) {
                 Block.getDrops(state, level, pos, blockEntity, player, tool).stream().filter(isTrash.negate()).forEach(drops::add);
                 if (unbreakable) {
                     drops.add(new ItemStack(state.getBlock()));
                 }
-                totalExperience += experience;
+                // Silverfish would pour out by the dozen.
+                if (!(state.getBlock() instanceof InfestedBlock)) {
+                    state.spawnAfterBreak(level, pos, tool);
+                }
             }
         }
 
@@ -104,9 +128,6 @@ final class AreaMining {
         }
         for (ItemStack cluster : MatterClusterItem.bundle(drops)) {
             Block.popResource(level, center, cluster);
-        }
-        if (totalExperience > 0) {
-            level.getBlockState(center).getBlock().popExperience(level, center, totalExperience);
         }
     }
 }

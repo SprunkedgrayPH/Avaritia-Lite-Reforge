@@ -1,14 +1,14 @@
 package reforge;
 
-import net.minecraftforge.common.ForgeMod;
-import net.minecraft.world.phys.Vec3;
 import java.util.Map;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,12 +20,9 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.phys.Vec3;
 
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
-public class InfinityPickaxeItem extends PickaxeItem {
+public class InfinityPickaxeItem extends PickaxeItem implements AreaTool {
     private static final int FORTUNE = 10;
     private static final double LAUNCH_SPEED = 5.0;
 
@@ -39,7 +36,7 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     @Override
-    public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+    public boolean isCorrectToolForDrops(BlockState state) {
         return true;
     }
 
@@ -84,38 +81,29 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     /** The game never lets a survival player break bedrock and similar blocks, so those are handled here. */
-    @SubscribeEvent
-    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)
-                || !(event.getItemStack().getItem() instanceof InfinityPickaxeItem)
-                || player.isCreative()) {
-            return;
+    static InteractionResult onLeftClickBlock(Player attacker, Level world, InteractionHand hand, BlockPos pos, Direction side) {
+        if (!(attacker instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()
+                || !(player.getItemInHand(hand).getItem() instanceof InfinityPickaxeItem)) {
+            return InteractionResult.PASS;
         }
         ServerLevel level = player.getLevel();
-        BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
-        if (!AreaMining.isUnbreakable(level, pos, state) || !canReach(player, pos) || !level.mayInteract(player, pos)) {
-            return;
+        boolean canReach = player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) <= 36.0;
+        if (!AreaMining.isUnbreakable(level, pos, state) || !canReach || !level.mayInteract(player, pos)) {
+            return InteractionResult.PASS;
         }
-        event.setCanceled(true);
         if (player.gameMode.destroyBlock(pos)) {
             Block.popResource(level, pos, new ItemStack(state.getBlock()));
         }
-    }
-
-    private static boolean canReach(ServerPlayer player, BlockPos pos) {
-        double reach = player.getAttributeValue(ForgeMod.REACH_DISTANCE.get()) + 1.5;
-        return player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) < reach * reach;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
+    public boolean mineArea(ItemStack stack, BlockPos pos, ServerPlayer player) {
         if (!AreaMode.isOn(stack) || !player.level.getBlockState(pos).is(AreaMining.AREA_MINEABLE)) {
             return false;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
-            AreaMining.mine(stack, pos, AreaMining.area(pos, player), serverPlayer, state -> state.is(AreaMining.AREA_MINEABLE), drop -> false);
-        }
+        AreaMining.mine(stack, pos, AreaMining.area(pos, player), player, state -> state.is(AreaMining.AREA_MINEABLE), drop -> false);
         return true;
     }
 }

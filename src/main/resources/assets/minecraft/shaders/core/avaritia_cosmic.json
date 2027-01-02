@@ -1,7 +1,7 @@
 {
   "blend": { "func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha" },
-  "vertex": "avaritia:cosmic",
-  "fragment": "avaritia:cosmic",
+  "vertex": "avaritia_cosmic",
+  "fragment": "avaritia_cosmic",
   "attributes": ["Position", "Color", "UV0", "UV2", "Normal"],
   "samplers": [{ "name": "Sampler0" }, { "name": "Sampler1" }, { "name": "Sampler2" }],
   "uniforms": [

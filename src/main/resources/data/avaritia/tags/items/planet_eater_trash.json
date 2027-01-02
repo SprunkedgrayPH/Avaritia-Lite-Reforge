@@ -1,9 +1,12 @@
 {
   "values": [
     "minecraft:dirt",
-    "#forge:sand",
-    "#forge:gravel",
-    "#forge:cobblestone",
-    "#forge:netherrack"
+    "#minecraft:sand",
+    "minecraft:gravel",
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:infested_cobblestone",
+    "minecraft:cobbled_deepslate",
+    "minecraft:netherrack"
   ]
 }

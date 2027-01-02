@@ -4,20 +4,18 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 import com.mojang.authlib.GameProfile;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -46,15 +44,9 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.player.BonemealEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
+import reforge.AreaMode;
 import reforge.ExtremeTableBlockEntity;
 import reforge.ExtremeTableMenu;
-import reforge.AreaMode;
 import reforge.HeavenArrow;
 import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
@@ -64,7 +56,7 @@ public class ToolTests {
     private static final BlockPos CENTER = new BlockPos(8, 8, 8);
 
     private static ServerPlayer playerHolding(GameTestHelper helper, Item item, Vec3 relativePosition) {
-        StandIn player = new StandIn(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester"));
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester")) { };
         player.setGameMode(GameType.SURVIVAL);
         Vec3 position = helper.absoluteVec(relativePosition);
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
@@ -99,7 +91,7 @@ public class ToolTests {
         return MatterClusterItem.read(cluster).stream().filter(entry -> entry.stack().is(item)).mapToInt(MatterClusterItem.Entry::amount).sum();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinitySwordKillsThroughArmorAndTotem(GameTestHelper helper) {
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, CENTER);
         zombie.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
@@ -111,7 +103,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinitySwordKillsSpawningWither(GameTestHelper helper) {
         WitherBoss wither = helper.spawnWithNoFreeWill(EntityType.WITHER, CENTER);
         wither.makeInvulnerable();
@@ -122,7 +114,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinitySwordKillsDragonThroughAnyPart(GameTestHelper helper) {
         EnderDragon dragon = helper.spawnWithNoFreeWill(EntityType.ENDER_DRAGON, CENTER);
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(dragon.getSubEntities()[2]);
@@ -132,11 +124,11 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinitySwordKillsEvenCreativePlayers(GameTestHelper helper) {
         // An ordinary mock player, because fake players can never hurt other players.
-        Player attacker = survivalPlayer(helper);
-        attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
+        helper.getLevel().getServer().setPvpAllowed(true);
+        Player attacker = playerHolding(helper, Reforge.INFINITY_SWORD.get());
         for (Player victim : List.of(helper.makeMockPlayer(), survivalPlayer(helper))) {
             attacker.attack(victim);
             Check.that(victim.isDeadOrDying(), (victim.isCreative() ? "creative" : "survival") + " player lived");
@@ -144,10 +136,10 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinitySwordBarelyHurtsInfinityArmorAndIsBlocked(GameTestHelper helper) {
-        Player attacker = survivalPlayer(helper);
-        attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
+        helper.getLevel().getServer().setPvpAllowed(true);
+        Player attacker = playerHolding(helper, Reforge.INFINITY_SWORD.get());
         Player armored = survivalPlayer(helper);
         armored.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
         armored.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
@@ -168,7 +160,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinityPickaxeMinesBedrockInSurvival(GameTestHelper helper) {
         helper.setBlock(CENTER, Blocks.BEDROCK);
         startMining(helper, playerHolding(helper, Reforge.INFINITY_PICKAXE.get()), CENTER);
@@ -177,7 +169,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinityPickaxeCannotReachFarBedrock(GameTestHelper helper) {
         BlockPos far = new BlockPos(1, 1, 1);
         helper.setBlock(far, Blocks.BEDROCK);
@@ -186,7 +178,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinityPickaxeInstantlyMinesObsidian(GameTestHelper helper) {
         helper.setBlock(CENTER, Blocks.OBSIDIAN);
         startMining(helper, playerHolding(helper, Reforge.INFINITY_PICKAXE.get()), CENTER);
@@ -206,7 +198,7 @@ public class ToolTests {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(CENTER)).inflate(7));
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinityPickaxeAreaModeBundlesEverythingButWood(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-5, -5, -5), CENTER.offset(5, 5, 5))) {
             helper.setBlock(pos.immutable(), Blocks.COBBLESTONE);
@@ -239,7 +231,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinityPickaxeTunnelsThroughWalls(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-2, -4, -1), CENTER.offset(2, 5, 1))) {
             helper.setBlock(pos.immutable(), Blocks.COBBLESTONE);
@@ -253,7 +245,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void infinityPickaxeIsLuckyAndHammers(GameTestHelper helper) {
         helper.setBlock(CENTER, Blocks.DIAMOND_ORE);
         ServerPlayer player = playerHolding(helper, Items.AIR);
@@ -271,7 +263,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void pickedUpClustersMerge(GameTestHelper helper) {
         ServerPlayer player = playerHolding(helper, Items.AIR);
         player.getInventory().items.set(5, MatterClusterItem.bundle(List.of(new ItemStack(Items.DIRT, 64), new ItemStack(Items.STICK, 3))).get(0));
@@ -292,22 +284,17 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", batch = "protected")
+    @GameTest(template = "avaritia:empty", batch = "protected")
     public static void infinitySwordRespectsProtectionMods(GameTestHelper helper) {
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, CENTER);
-        Consumer<LivingAttackEvent> protection = event -> {
-            if (event.getEntity() == zombie) {
-                event.setCanceled(true);
-            }
-        };
-        MinecraftForge.EVENT_BUS.addListener(protection);
+        Claims.safeFromHarm = victim -> victim == zombie;
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(zombie);
-        MinecraftForge.EVENT_BUS.unregister(protection);
+        Claims.clear();
         Check.that(!(zombie.isDeadOrDying()), "protected zombie died");
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void clusterLeavesContainersLooseAndSplitsBigContents(GameTestHelper helper) {
         List<ItemStack> drops = new ArrayList<>(List.of(new ItemStack(Items.SHULKER_BOX), new ItemStack(Reforge.MATTER_CLUSTER.get())));
         for (int index = 0; index < 4; index++) {
@@ -324,7 +311,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void clusterLosesNothingInCreative(GameTestHelper helper) {
         ItemStack cluster = MatterClusterItem.bundle(List.of(new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 64))).get(0);
         ServerPlayer player = playerHolding(helper, Items.AIR);
@@ -340,7 +327,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void clusterKeepsWhatDoesNotFit(GameTestHelper helper) {
         ItemStack cluster = MatterClusterItem.bundle(List.of(new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 64), new ItemStack(Items.DIRT, 64))).get(0);
         ServerPlayer player = playerHolding(helper, Items.AIR);
@@ -357,7 +344,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", batch = "infinityBow")
+    @GameTest(template = "avaritia:empty", batch = "infinityBow")
     public static void infinityBowFiresOnceDrawnAndRainsArrows(GameTestHelper helper) {
         ServerPlayer player = playerHolding(helper, Reforge.INFINITY_BOW.get(), new Vec3(8.5, 8.0, 1.5));
         ItemStack bow = player.getMainHandItem();
@@ -401,7 +388,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void shovelDigsAreaOnlyInItsSecondMode(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(6, 6, 6, 10, 8, 10)) {
             helper.setBlock(pos, Blocks.DIRT);
@@ -429,7 +416,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void axeFellsWholeTree(GameTestHelper helper) {
         for (int height = 0; height < 6; height++) {
             helper.setBlock(CENTER.above(height), Blocks.OAK_LOG);
@@ -445,7 +432,7 @@ public class ToolTests {
     }
 
     /** Reaches past its own arena, so it runs alone. */
-    @GameTest(template = "empty", batch = "axeClears")
+    @GameTest(template = "avaritia:empty", batch = "axeClears")
     public static void axeClearsAllWoodAndPlantsAround(GameTestHelper helper) {
         helper.setBlock(CENTER, Blocks.GRASS_BLOCK);
         helper.setBlock(CENTER.above(), Blocks.POPPY);
@@ -463,7 +450,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void hoeTillsAndGrowsField(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(CENTER.offset(-4, 0, -4), CENTER.offset(4, 0, 4))) {
             helper.setBlock(pos.immutable(), Blocks.DIRT);
@@ -484,7 +471,7 @@ public class ToolTests {
         player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void skullfireSwordBeheadsSkeletons(GameTestHelper helper) {
         Skeleton skeleton = helper.spawnWithNoFreeWill(EntityType.SKELETON, CENTER);
         // Fake players don't tick, so they always hit at minimum strength.
@@ -496,7 +483,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void endestPearlsStackTo64(GameTestHelper helper) {
         ServerPlayer player = playerHolding(helper, Items.AIR);
         for (int count = 0; count < 64; count++) {
@@ -507,7 +494,7 @@ public class ToolTests {
     }
 
     /** Lays every one of our 9x9 recipes out on a real table and takes the result. */
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void extremeTableCraftsEveryRecipe(GameTestHelper helper) {
         helper.setBlock(CENTER, Reforge.EXTREME_CRAFTING_TABLE.get());
         ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) helper.getBlockEntity(CENTER);
@@ -523,7 +510,7 @@ public class ToolTests {
                 ItemStack[] options = shaped.getIngredients().get(index).getItems();
                 if (options.length > 0) {
                     int slot = 1 + index % shaped.getWidth() + index / shaped.getWidth() * ExtremeTableMenu.GRID_SIZE;
-                    menu.getSlot(slot).set(ItemHandlerHelper.copyStackWithSize(options[0], 1));
+                    menu.getSlot(slot).set(Reforge.copyWithCount(options[0], 1));
                 }
             }
             ItemStack expected = shaped.getResultItem();
@@ -542,7 +529,7 @@ public class ToolTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void extremeTableKeepsAndDropsItems(GameTestHelper helper) {
         helper.setBlock(CENTER, Reforge.EXTREME_CRAFTING_TABLE.get());
         ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) helper.getBlockEntity(CENTER);
@@ -558,17 +545,14 @@ public class ToolTests {
     }
 
     /** A land-claim mod protects one block of the field and one plant. */
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void hoeRespectsProtectedBlocks(GameTestHelper helper) {
         BlockPos claimed = CENTER.east(2);
         BlockPos claimedPlant = CENTER.west(2).above();
         for (BlockPos pos : List.of(CENTER, claimed, claimedPlant.below())) {
             helper.setBlock(pos, Blocks.DIRT);
         }
-        Consumer<PlayerInteractEvent.RightClickBlock> denyClick = event -> event.setCanceled(event.getPos().equals(helper.absolutePos(claimed)));
-        Consumer<BonemealEvent> denyGrowth = event -> event.setCanceled(event.getPos().equals(helper.absolutePos(claimedPlant)));
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerInteractEvent.RightClickBlock.class, denyClick);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BonemealEvent.class, denyGrowth);
+        Claims.safeFromClicks = pos -> pos.equals(helper.absolutePos(claimed)) || pos.equals(helper.absolutePos(claimedPlant));
         try {
             ServerPlayer player = playerHolding(helper, Reforge.INFINITY_HOE.get());
             useOn(helper, player, CENTER);
@@ -581,13 +565,12 @@ public class ToolTests {
             Check.that(helper.getBlockState(CENTER.above()).getValue(CropBlock.AGE) > 0, "wheat did not grow");
             Check.that(helper.getBlockState(claimedPlant).getValue(CropBlock.AGE) == 0, "protected wheat grew");
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(denyClick);
-            MinecraftForge.EVENT_BUS.unregister(denyGrowth);
+            Claims.clear();
         }
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void reopenedTableRespectsLimitedCrafting(GameTestHelper helper) {
         helper.setBlock(CENTER, Reforge.EXTREME_CRAFTING_TABLE.get());
         ExtremeTableBlockEntity table = (ExtremeTableBlockEntity) helper.getBlockEntity(CENTER);

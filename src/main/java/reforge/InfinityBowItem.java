@@ -2,7 +2,6 @@ package reforge;
 
 import com.mojang.math.Quaternion;
 import com.mojang.math.Vector3f;
-import java.util.function.Consumer;
 
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -15,8 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.IItemRenderProperties;
-import reforge.client.CosmicRenderer;
 
 /** Fires a fan of arrows by itself as soon as it is fully drawn, and needs no ammunition. */
 public class InfinityBowItem extends Item {
@@ -66,10 +63,5 @@ public class InfinityBowItem extends Item {
         Vec3 motion = shooter.getDeltaMovement();
         arrow.setDeltaMovement(arrow.getDeltaMovement().add(motion.x, shooter.isOnGround() ? 0.0 : motion.y, motion.z));
         level.addFreshEntity(arrow);
-    }
-
-    @Override
-    public void initializeClient(Consumer<IItemRenderProperties> consumer) {
-        consumer.accept(CosmicRenderer.EXTENSIONS);
     }
 }
