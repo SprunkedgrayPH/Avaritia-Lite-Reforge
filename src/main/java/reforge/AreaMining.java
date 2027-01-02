@@ -30,6 +30,8 @@ import net.minecraft.block.BlockState;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockRayTraceResult;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.RayTraceContext;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.ForgeHooks;
 
 /** Mines many blocks at once and packs the drops into a Matter Cluster. */
@@ -69,9 +71,16 @@ final class AreaMining {
         return block instanceof CommandBlockBlock || block instanceof StructureBlock || block instanceof JigsawBlock;
     }
 
+    /** Players can only tell this themselves on the client. */
+    private static RayTraceResult lookingAt(PlayerEntity player) {
+        Vec3d eyes = player.getEyePosition(1.0F);
+        return player.level.clip(new RayTraceContext(eyes, eyes.add(player.getViewVector(1.0F).scale(10.0)),
+                RayTraceContext.BlockMode.OUTLINE, RayTraceContext.FluidMode.NONE, player));
+    }
+
     /** 16x16x16 around a floor or ceiling. Hitting a wall digs a tunnel instead: one block below to thirteen above. */
     static Iterable<BlockPos> area(BlockPos origin, PlayerEntity player) {
-        RayTraceResult looking = player.pick(10.0, 1.0F, false);
+        RayTraceResult looking = lookingAt(player);
         boolean wall = looking instanceof BlockRayTraceResult && ((BlockRayTraceResult) looking).getType() == RayTraceResult.Type.BLOCK && ((BlockRayTraceResult) looking).getDirection().getAxis() != Direction.Axis.Y;
         return BlockPos.betweenClosed(origin.offset(-RANGE, wall ? -1 : -RANGE, -RANGE), origin.offset(RANGE - 1, wall ? 13 : RANGE - 1, RANGE - 1));
     }
