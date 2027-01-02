@@ -1,5 +1,7 @@
 package reforge.client;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -7,7 +9,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -16,31 +17,24 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.core.registries.BuiltInRegistries;
 import reforge.InfinityBowItem;
 import reforge.MatterClusterItem;
 import reforge.Reforge;
+import reforge.Registered;
 
 /**
  * Draws an item in layers: a halo behind some when they are in a slot, then the normal picture ("name_base"), then for
  * cosmic items the starfield wherever the mask ("name_mask") is white.
  */
-public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
-    public static final IClientItemExtensions EXTENSIONS = new IClientItemExtensions() {
-        @Override
-        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-            return instance();
-        }
-    };
-
+final class CosmicRenderer {
     /** Size is in pixels past each edge of the slot. A pulsing item also has a jittering ghost of itself behind it. */
     private record Halo(String texture, int argb, int size, boolean pulses) {
     }
@@ -53,37 +47,39 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
             "infinity_catalyst", new Halo("halo", 0xFF000000, 10, true),
             "infinity_ingot", new Halo("halo", 0xFF000000, 10, true),
             "endest_pearl", new Halo("halo", 0xFF000000, 4, true));
-    static final Set<String> COSMIC_MODELS = Set.of("infinity_sword", "infinity_bow", "infinity_bow_pulling_0", "infinity_bow_pulling_1",
+    private static final Set<String> COSMIC_MODELS = Set.of("infinity_sword", "infinity_bow", "infinity_bow_pulling_0", "infinity_bow_pulling_1",
             "infinity_bow_pulling_2", "infinity_helmet", "infinity_breastplate", "infinity_leggings", "infinity_boots", "matter_cluster",
             "matter_cluster_full");
-    static final Set<String> PLAIN_MODELS = Set.of("singularity", "neutron_pile", "neutronium_nugget", "neutronium_ingot", "infinity_catalyst",
+    private static final Set<String> PLAIN_MODELS = Set.of("singularity", "neutron_pile", "neutronium_nugget", "neutronium_ingot", "infinity_catalyst",
             "infinity_ingot", "endest_pearl");
 
     private static final RandomSource RANDOM = RandomSource.create();
     static ShaderInstance shader;
-    private static CosmicRenderer instance;
 
     private CosmicRenderer() {
-        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
     }
 
-    static CosmicRenderer instance() {
-        if (instance == null) {
-            instance = new CosmicRenderer();
-        }
-        return instance;
+    /** Every item drawn by this class. */
+    static List<Item> items() {
+        return Reforge.ITEMS.getEntries().stream().filter(item -> {
+            String name = item.getId().getPath();
+            return PLAIN_MODELS.contains(name) || COSMIC_MODELS.contains(name) || name.endsWith("_singularity");
+        }).map(Registered::get).toList();
     }
 
-    static ModelResourceLocation model(String name) {
-        return ModelResourceLocation.standalone(sprite(name));
+    static List<ResourceLocation> models() {
+        List<ResourceLocation> models = new ArrayList<>();
+        PLAIN_MODELS.forEach(name -> models.add(location(name + "_base")));
+        COSMIC_MODELS.forEach(name -> models.add(location(name + "_base")));
+        COSMIC_MODELS.forEach(name -> models.add(location(name + "_mask")));
+        return models;
     }
 
-    private static ResourceLocation sprite(String name) {
+    private static ResourceLocation location(String name) {
         return ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "item/" + name);
     }
 
-    @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    static void render(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         String name = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         boolean inGui = context == ItemDisplayContext.GUI;
         boolean isSingularity = name.endsWith("_singularity");
@@ -141,14 +137,14 @@ public class CosmicRenderer extends BlockEntityWithoutLevelRenderer {
 
     private static void drawModel(String name, RenderType type, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
-        BakedModel model = minecraft.getModelManager().getModel(model(name));
+        BakedModel model = minecraft.getModelManager().getModel(location(name));
         minecraft.getItemRenderer().renderModelLists(model, stack, light, overlay, pose, buffers.getBuffer(type));
         finish(buffers, type);
     }
 
     /** Draws a flat item texture over the slot, growing it by the given share of the slot on every side. */
     private static void drawSprite(String texture, int argb, float growth, float depth, PoseStack pose, MultiBufferSource buffers) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(sprite(texture));
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(location(texture));
         RenderType type = RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS);
         VertexConsumer consumer = buffers.getBuffer(type);
         float low = -growth;

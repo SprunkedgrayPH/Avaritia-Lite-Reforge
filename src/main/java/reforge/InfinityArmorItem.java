@@ -1,16 +1,17 @@
 package reforge;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.Holder;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,16 +20,10 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Each piece has a power of its own, and the full set stops all damage. Only the Sword of the Cosmos still hurts a little. */
-@EventBusSubscriber(modid = Reforge.MOD_ID)
 public class InfinityArmorItem extends ArmorItem {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/models/armor/infinity_armor.png");
+    /** These are saved with the player, so that leaving the game with the armor on and coming back without it works too. */
     private static final String FLIGHT_GRANTED = Reforge.MOD_ID + ".flight";
     private static final String NIGHT_VISION_GRANTED = Reforge.MOD_ID + ".night_vision";
     private static final int NIGHT_VISION_TICKS = 400;
@@ -38,7 +33,7 @@ public class InfinityArmorItem extends ArmorItem {
     private static final double JUMP_BOOST = 0.4;
 
     public InfinityArmorItem(Type type, Properties properties) {
-        super(Reforge.INFINITY_ARMOR, type, properties.stacksTo(1));
+        super(BuiltInRegistries.ARMOR_MATERIAL.wrapAsHolder(Reforge.INFINITY_ARMOR.get()), type, properties.stacksTo(1));
     }
 
     private static boolean isWearing(LivingEntity wearer, EquipmentSlot slot) {
@@ -69,13 +64,13 @@ public class InfinityArmorItem extends ArmorItem {
         MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
         if (current == null || current.endsWithin(NIGHT_VISION_RENEW)) {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_TICKS, 0, true, false, false));
-            player.getPersistentData().putBoolean(NIGHT_VISION_GRANTED, true);
+            player.addTag(NIGHT_VISION_GRANTED);
         }
     }
 
     private static void takeNightVision(Player player) {
-        if (player.getPersistentData().getBoolean(NIGHT_VISION_GRANTED)) {
-            player.getPersistentData().remove(NIGHT_VISION_GRANTED);
+        if (player.getTags().contains(NIGHT_VISION_GRANTED)) {
+            player.removeTag(NIGHT_VISION_GRANTED);
             MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
             if (current != null && current.endsWithin(NIGHT_VISION_TICKS) && !current.isVisible()) {
                 player.removeEffect(MobEffects.NIGHT_VISION);
@@ -98,9 +93,7 @@ public class InfinityArmorItem extends ArmorItem {
     }
 
     /** Runs without the armor too, because flight and night vision have to be taken away again. */
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        Player player = event.getEntity();
+    public static void onPlayerTick(Player player) {
         if (isWearing(player, EquipmentSlot.HEAD)) {
             tickHelmet(player);
         }
@@ -120,15 +113,15 @@ public class InfinityArmorItem extends ArmorItem {
         if (!isWearing(player, EquipmentSlot.HEAD)) {
             takeNightVision(player);
         }
-        boolean granted = player.getPersistentData().getBoolean(FLIGHT_GRANTED);
+        boolean granted = player.getTags().contains(FLIGHT_GRANTED);
         if (isWearing(player, EquipmentSlot.CHEST)) {
             if (!granted || !player.getAbilities().mayfly) {
-                player.getPersistentData().putBoolean(FLIGHT_GRANTED, true);
+                player.addTag(FLIGHT_GRANTED);
                 player.getAbilities().mayfly = true;
                 player.onUpdateAbilities();
             }
         } else if (granted) {
-            player.getPersistentData().remove(FLIGHT_GRANTED);
+            player.removeTag(FLIGHT_GRANTED);
             if (!player.isCreative() && !player.isSpectator()) {
                 player.getAbilities().mayfly = false;
                 player.getAbilities().flying = false;
@@ -137,23 +130,14 @@ public class InfinityArmorItem extends ArmorItem {
         }
     }
 
-    @SubscribeEvent
-    public static void onJump(LivingEvent.LivingJumpEvent event) {
-        if (event.getEntity() instanceof Player player && isWearing(player, EquipmentSlot.FEET)) {
-            player.setDeltaMovement(player.getDeltaMovement().add(0.0, JUMP_BOOST, 0.0));
+    public static void onJump(LivingEntity jumper) {
+        if (jumper instanceof Player && isWearing(jumper, EquipmentSlot.FEET)) {
+            jumper.setDeltaMovement(jumper.getDeltaMovement().add(0.0, JUMP_BOOST, 0.0));
         }
     }
 
-    @SubscribeEvent
-    public static void onAttacked(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof Player player && hasFullSet(player) && !event.getSource().is(InfinitySwordItem.DAMAGE_TYPE)) {
-            event.setCanceled(true);
-        }
-    }
-
-    @Override
-    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
-        return TEXTURE;
+    static boolean allowDamage(LivingEntity victim, DamageSource source, float amount) {
+        return !(victim instanceof Player && hasFullSet(victim) && !source.is(InfinitySwordItem.DAMAGE_TYPE));
     }
 
     /** The glint would draw the whole model, stars and all, a second time. */
@@ -161,7 +145,6 @@ public class InfinityArmorItem extends ArmorItem {
     public boolean isFoil(ItemStack stack) {
         return false;
     }
-
 
     static ArmorMaterial createMaterial() {
         return new ArmorMaterial(Map.of(Type.HELMET, 6, Type.CHESTPLATE, 16, Type.LEGGINGS, 12, Type.BOOTS, 6), 1000, SoundEvents.ARMOR_EQUIP_NETHERITE,

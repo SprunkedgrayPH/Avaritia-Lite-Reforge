@@ -1,10 +1,10 @@
 package reforge;
 
-import net.minecraft.world.level.block.Block;
-import net.minecraft.tags.TagKey;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Block;
 
 /** Has no uses to count, because the tools are marked unbreakable. */
 public enum InfinityTier implements Tier {
