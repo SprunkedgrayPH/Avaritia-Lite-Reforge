@@ -1,17 +1,18 @@
 package reforge;
 
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** Thrown like an ender pearl, but opens a black hole where it lands. */
-public class EndestPearlItem extends CosmicItem {
+public class EndestPearlItem extends Item {
     public EndestPearlItem(Properties properties) {
         super(properties);
     }

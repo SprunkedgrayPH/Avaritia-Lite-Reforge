@@ -1,11 +1,5 @@
 package reforge;
 
-import net.minecraft.world.item.crafting.RecipeBookCategories;
-import net.minecraft.world.item.crafting.RecipeBookCategory;
-import net.minecraft.world.item.crafting.PlacementInfo;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,27 +7,46 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 
 /** So many of one ingredient make one result. */
-@EventBusSubscriber(modid = Reforge.MOD_ID)
 public record CompressorRecipe(Ingredient ingredient, int count, ItemStack result) implements Recipe<SingleRecipeInput> {
     /** Players' games are only told about recipes on request. The machine's screen needs these to know what fits. */
     public static List<CompressorRecipe> onClient = List.of();
 
-    @SubscribeEvent
-    public static void sendToClients(OnDatapackSyncEvent event) {
-        event.sendRecipes(Reforge.COMPRESSING.get());
+    /** All of them, on their way to a player's game. */
+    public record Sync(List<CompressorRecipe> recipes) implements CustomPacketPayload {
+        public static final Type<Sync> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Reforge.MOD_ID, "compressor_recipes"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Sync> CODEC = Serializer.STREAM_CODEC.apply(ByteBufCodecs.list()).map(Sync::new, Sync::recipes);
+
+        @Override
+        public Type<Sync> type() {
+            return TYPE;
+        }
+    }
+
+    /** When a player joins, and again after every /reload. */
+    static void sendToClient(ServerPlayer player, boolean joined) {
+        ServerPlayNetworking.send(player, new Sync(player.level().recipeAccess().getRecipes().stream().map(RecipeHolder::value)
+                .filter(CompressorRecipe.class::isInstance).map(CompressorRecipe.class::cast).toList()));
     }
 
     private static CompressorRecipe forCurrentGrind(Ingredient ingredient, int count, Optional<Integer> liteCount, ItemStack result) {

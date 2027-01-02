@@ -6,12 +6,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
 /** The second mode of the World Breaker and Planet Eater, switched with sneak + right-click. */
-@EventBusSubscriber(modid = Reforge.MOD_ID)
 public final class AreaMode {
     /** Digging a whole area takes a moment, as in the original. */
     static final float DIG_SPEED = 12.5F;
@@ -24,11 +20,8 @@ public final class AreaMode {
     }
 
     /** Flying or falling doesn't slow these tools down. */
-    @SubscribeEvent
-    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (!event.getEntity().onGround() && isOn(event.getEntity().getMainHandItem())) {
-            event.setNewSpeed(event.getNewSpeed() * 5.0F);
-        }
+    public static float digSpeed(Player player, float speed) {
+        return !player.onGround() && isOn(player.getMainHandItem()) ? speed * 5.0F : speed;
     }
 
     static InteractionResult use(Level level, Player player, InteractionHand hand) {
