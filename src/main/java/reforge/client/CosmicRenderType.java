@@ -1,14 +1,12 @@
 package reforge.client;
 
-import com.mojang.blaze3d.platform.CompareOp;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
 import java.util.function.Function;
 
-import org.joml.Matrix4f;
-
 import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -20,7 +18,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.TextureTransform;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
-import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import org.joml.Matrix4f;
 import reforge.Reforge;
 
 /** Our own ways to draw: the starfield, light added on top, and the plain colour of a black hole. */
@@ -65,10 +63,10 @@ final class CosmicRenderType {
     private CosmicRenderType() {
     }
 
-    static void register(RegisterRenderPipelinesEvent event) {
-        event.registerPipeline(STARFIELD);
-        event.registerPipeline(LIGHT);
-        event.registerPipeline(COLOR);
+    static void register() {
+        RenderPipelines.register(STARFIELD);
+        RenderPipelines.register(LIGHT);
+        RenderPipelines.register(COLOR);
     }
 
     private static RenderType starfield(String name, Identifier mask, boolean inGui) {
