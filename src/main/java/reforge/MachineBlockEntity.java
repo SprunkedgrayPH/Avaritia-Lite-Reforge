@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 import net.minecraft.util.Direction;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.inventory.container.INamedContainerProvider;
 import net.minecraft.util.IIntArray;
@@ -85,7 +86,8 @@ public abstract class MachineBlockEntity extends TileEntity implements INamedCon
 
     @Override
     public ITextComponent getDisplayName() {
-        return getBlockState().getBlock().getName();
+        // Blocks can only tell their own name on the client.
+        return new TranslationTextComponent(getBlockState().getBlock().getDescriptionId());
     }
 
     @Override
