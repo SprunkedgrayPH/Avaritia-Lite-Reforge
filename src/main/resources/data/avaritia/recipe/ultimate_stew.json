@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "avaritia:neutron_pile",
+    "minecraft:wheat",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:apple",
+    "minecraft:melon_slice",
+    "minecraft:pumpkin",
+    "minecraft:cactus",
+    "minecraft:red_mushroom",
+    "minecraft:brown_mushroom",
+    "minecraft:beetroot"
+  ],
+  "result": {
+    "id": "avaritia:ultimate_stew",
+    "count": 1
+  }
+}

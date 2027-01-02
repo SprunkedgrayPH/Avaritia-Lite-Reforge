@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "fabric:load_conditions": [
+    {
+      "condition": "avaritia:grind",
+      "mode": "LITE"
+    }
+  ],
+  "pattern": [
+    "NNNNNNN",
+    "NCXXXCN",
+    "NNNNNNN"
+  ],
+  "key": {
+    "N": "avaritia:neutronium_ingot",
+    "C": "avaritia:crystal_matrix_ingot",
+    "X": "avaritia:infinity_catalyst"
+  },
+  "result": {
+    "id": "avaritia:infinity_ingot",
+    "count": 1
+  }
+}

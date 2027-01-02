@@ -6,6 +6,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -69,8 +70,9 @@ public class HeavenArrow extends AbstractArrow {
     }
 
     @Override
-    protected ItemStack getPickupItem() {
-        return ItemStack.EMPTY;
+    protected ItemStack getDefaultPickupItem() {
+        // Nobody can pick it up, but the game can't save an arrow without one.
+        return new ItemStack(Items.ARROW);
     }
 
     @Override

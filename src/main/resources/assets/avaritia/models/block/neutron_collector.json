@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "avaritia:block/neutron_collector_top",
+    "side": "avaritia:block/neutron_collector_side",
+    "front": "avaritia:block/neutron_collector_front"
+  }
+}

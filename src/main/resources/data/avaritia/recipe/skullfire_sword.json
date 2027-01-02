@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "       IX",
+    "      IXI",
+    "     IXI ",
+    "    IXI  ",
+    " B IXI   ",
+    "  BXI    ",
+    "  WB     ",
+    " W  B    ",
+    "D        "
+  ],
+  "key": {
+    "I": "avaritia:crystal_matrix_ingot",
+    "X": "minecraft:blaze_powder",
+    "B": "minecraft:bone",
+    "W": "#minecraft:logs",
+    "D": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "avaritia:skullfire_sword",
+    "count": 1
+  }
+}

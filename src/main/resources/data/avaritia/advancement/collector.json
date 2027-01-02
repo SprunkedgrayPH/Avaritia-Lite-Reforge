@@ -1,0 +1,29 @@
+{
+  "parent": "avaritia:dire_crafting",
+  "display": {
+    "icon": {
+      "id": "avaritia:neutron_collector"
+    },
+    "title": {
+      "translate": "advancements.avaritia.collector.title"
+    },
+    "description": {
+      "translate": "advancements.avaritia.collector.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "got_it": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "avaritia:neutron_collector"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

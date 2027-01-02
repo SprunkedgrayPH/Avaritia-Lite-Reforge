@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NON",
+    "OEO",
+    "NON"
+  ],
+  "key": {
+    "N": "avaritia:neutronium_ingot",
+    "O": "minecraft:crying_obsidian",
+    "E": "avaritia:endest_pearl"
+  },
+  "result": {
+    "id": "avaritia:pet_black_hole",
+    "count": 1
+  }
+}

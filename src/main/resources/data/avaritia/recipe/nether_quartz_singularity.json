@@ -1,0 +1,9 @@
+{
+  "type": "avaritia:compressing",
+  "ingredient": "minecraft:quartz_block",
+  "count": 300,
+  "lite_count": 64,
+  "result": {
+    "id": "avaritia:nether_quartz_singularity"
+  }
+}

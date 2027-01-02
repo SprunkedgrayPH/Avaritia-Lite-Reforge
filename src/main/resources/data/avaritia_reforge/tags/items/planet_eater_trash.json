@@ -1,9 +1,0 @@
-{
-  "values": [
-    "minecraft:dirt",
-    "#forge:sand",
-    "#forge:gravel",
-    "#forge:cobblestone",
-    "#forge:netherrack"
-  ]
-}

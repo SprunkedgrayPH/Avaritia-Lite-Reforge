@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:emerald_block",
+    "avaritia:iron_singularity",
+    "avaritia:copper_singularity",
+    "avaritia:golden_singularity",
+    "avaritia:lapis_singularity",
+    "avaritia:redstone_singularity",
+    "avaritia:nether_quartz_singularity",
+    "avaritia:amethyst_singularity",
+    "avaritia:diamond_singularity",
+    "avaritia:emerald_singularity",
+    "avaritia:netherite_singularity",
+    "avaritia:ultimate_stew",
+    "avaritia:cosmic_meatballs",
+    "avaritia:endest_pearl",
+    "avaritia:record_fragment"
+  ],
+  "result": {
+    "id": "avaritia:infinity_catalyst",
+    "count": 1
+  }
+}

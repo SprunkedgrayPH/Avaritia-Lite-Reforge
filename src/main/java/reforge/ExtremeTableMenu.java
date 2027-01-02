@@ -1,8 +1,7 @@
 package reforge;
 
-import javax.annotation.Nullable;
-
 import net.minecraft.core.NonNullList;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -16,7 +15,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 public class ExtremeTableMenu extends AbstractContainerMenu {
     public static final int GRID_SIZE = 9;
@@ -65,10 +64,10 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         }
         // Not slotsChanged: the client doesn't know this screen yet, so the result can't be sent on its own.
         if (table != null && player instanceof ServerPlayer serverPlayer) {
-            Level level = player.level();
-            level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level)
-                    .filter(recipe -> result.setRecipeUsed(level, serverPlayer, recipe))
-                    .map(recipe -> recipe.assemble(grid, level.registryAccess()))
+            ServerLevel level = serverPlayer.serverLevel();
+            level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), level)
+                    .filter(recipe -> result.setRecipeUsed(serverPlayer, recipe))
+                    .map(recipe -> recipe.value().assemble(grid.asCraftInput(), level.registryAccess()))
                     .filter(stack -> stack.isItemEnabled(level.enabledFeatures()))
                     .ifPresent(stack -> result.setItem(0, stack));
         }
@@ -136,7 +135,9 @@ public class ExtremeTableMenu extends AbstractContainerMenu {
         }
 
         static void update(AbstractContainerMenu menu, Player player, CraftingContainer grid, ResultContainer result) {
-            slotChangedCraftingGrid(menu, player.level(), player, grid, result);
+            if (player.level() instanceof ServerLevel level) {
+                slotChangedCraftingGrid(menu, level, player, grid, result, null);
+            }
         }
     }
 }

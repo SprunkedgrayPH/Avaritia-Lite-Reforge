@@ -3,8 +3,8 @@ package reforge;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-import javax.annotation.Nullable;
-
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -14,27 +14,25 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
 
 public class MachineMenu extends AbstractContainerMenu {
     private final int machineSlots;
     private final ContainerData progress;
-    @Nullable private final MachineBlockEntity machine;
+    private final Container machine;
 
     public MachineMenu(MenuType<?> type, int id, Inventory inventory, MachineBlockEntity machine) {
-        this(type, id, inventory, machine, machine.items, machine.progress());
+        this(type, id, inventory, machine, machine.progress());
     }
 
-    private MachineMenu(MenuType<?> type, int id, Inventory inventory, @Nullable MachineBlockEntity machine, ItemStackHandler items, ContainerData progress) {
+    private MachineMenu(MenuType<?> type, int id, Inventory inventory, Container machine, ContainerData progress) {
         super(type, id);
         this.machine = machine;
-        this.machineSlots = items.getSlots();
+        this.machineSlots = machine.getContainerSize();
         this.progress = progress;
 
-        addSlot(new SlotItemHandler(items, MachineBlockEntity.OUTPUT, hasInput() ? 116 : 80, hasInput() ? 27 : 35));
+        addSlot(new MachineSlot(machine, MachineBlockEntity.OUTPUT, hasInput() ? 116 : 80, hasInput() ? 27 : 35));
         if (hasInput()) {
-            addSlot(new SlotItemHandler(items, MachineBlockEntity.INPUT, 56, 27));
+            addSlot(new MachineSlot(machine, MachineBlockEntity.INPUT, 56, 27));
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
@@ -49,9 +47,9 @@ public class MachineMenu extends AbstractContainerMenu {
 
     /** Client side: the server fills in the slots. */
     static MachineMenu onClient(MenuType<?> type, int id, Inventory inventory, int slots) {
-        return new MachineMenu(type, id, inventory, null, new ItemStackHandler(slots) {
+        return new MachineMenu(type, id, inventory, new SimpleContainer(slots) {
             @Override
-            public boolean isItemValid(int slot, ItemStack stack) {
+            public boolean canPlaceItem(int slot, ItemStack stack) {
                 return slot == MachineBlockEntity.INPUT && CompressorBlockEntity.findRecipe(inventory.player.level(), stack).isPresent();
             }
         }, new SimpleContainerData(3));
@@ -76,7 +74,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return machine == null || !machine.isRemoved() && player.distanceToSqr(machine.getBlockPos().getCenter()) <= 64.0;
+        return machine.stillValid(player);
     }
 
     @Override
@@ -96,6 +94,18 @@ public class MachineMenu extends AbstractContainerMenu {
         slot.set(stack);
         slot.onTake(player, stack);
         return original;
+    }
+
+    /** Takes only what the machine accepts. */
+    private static class MachineSlot extends Slot {
+        MachineSlot(Container machine, int index, int x, int y) {
+            super(machine, index, x, y);
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return container.canPlaceItem(getContainerSlot(), stack);
+        }
     }
 
     /** Reads straight from the machine. The client never writes to it. */

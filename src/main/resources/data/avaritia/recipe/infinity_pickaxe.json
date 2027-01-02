@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "fabric:load_conditions": [
+    {
+      "condition": "avaritia:grind",
+      "mode": "ORIGINAL"
+    }
+  ],
+  "pattern": [
+    " IIIIIII ",
+    "IIIICIIII",
+    "II  N  II",
+    "    N    ",
+    "    N    ",
+    "    N    ",
+    "    N    ",
+    "    N    ",
+    "    N    "
+  ],
+  "key": {
+    "I": "avaritia:infinity_ingot",
+    "C": "avaritia:crystal_matrix",
+    "N": "avaritia:neutronium_ingot"
+  },
+  "result": {
+    "id": "avaritia:infinity_pickaxe",
+    "count": 1,
+    "components": {
+      "minecraft:enchantments": {
+        "levels": {
+          "minecraft:fortune": 10
+        }
+      }
+    }
+  }
+}

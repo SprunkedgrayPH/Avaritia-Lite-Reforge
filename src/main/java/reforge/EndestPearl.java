@@ -4,6 +4,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
@@ -12,8 +13,8 @@ public class EndestPearl extends ThrowableItemProjectile {
         super(type, level);
     }
 
-    public EndestPearl(Level level, LivingEntity thrower) {
-        super(Reforge.ENDEST_PEARL_ENTITY.get(), thrower, level);
+    public EndestPearl(Level level, LivingEntity thrower, ItemStack stack) {
+        super(Reforge.ENDEST_PEARL_ENTITY.get(), thrower, level, stack);
     }
 
     @Override

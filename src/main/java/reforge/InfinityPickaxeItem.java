@@ -1,39 +1,39 @@
 package reforge;
 
-import java.util.Map;
-
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
-public class InfinityPickaxeItem extends PickaxeItem {
+public class InfinityPickaxeItem extends PickaxeItem implements AreaMining.Tool {
     private static final int FORTUNE = 10;
     private static final double LAUNCH_SPEED = 5.0;
 
     public InfinityPickaxeItem(Properties properties) {
-        super(InfinityTier.INSTANCE, 1, -2.8F, properties);
+        super(InfinityTier.MATERIAL, 1, -2.8F, properties.component(DataComponents.UNBREAKABLE, new Unbreakable(false)));
     }
 
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
-        return AreaMode.isOn(stack) ? AreaMode.DIG_SPEED : InfinityTier.INSTANCE.getSpeed();
+        return AreaMode.isOn(stack) ? AreaMode.DIG_SPEED : InfinityTier.SPEED;
     }
 
     @Override
@@ -42,27 +42,24 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player.isShiftKeyDown() && !level.isClientSide) {
-            addFortune(player.getItemInHand(hand));
+            addFortune(player.getItemInHand(hand), level.registryAccess());
         }
         return AreaMode.use(level, player, hand);
     }
 
-    @Override
-    public ItemStack getDefaultInstance() {
-        ItemStack stack = super.getDefaultInstance();
-        addFortune(stack);
+    /** As it comes out of the crafting table. */
+    public static ItemStack lucky(HolderLookup.Provider registries) {
+        ItemStack stack = new ItemStack(Reforge.INFINITY_PICKAXE.get());
+        addFortune(stack, registries);
         return stack;
     }
 
     /** Crafted ones come with it. Switching modes adds it to any other. */
-    private static void addFortune(ItemStack stack) {
-        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(stack);
-        if (enchantments.getOrDefault(Enchantments.BLOCK_FORTUNE, 0) < FORTUNE) {
-            enchantments.put(Enchantments.BLOCK_FORTUNE, FORTUNE);
-            EnchantmentHelper.setEnchantments(enchantments, stack);
-        }
+    private static void addFortune(ItemStack stack, HolderLookup.Provider registries) {
+        Holder<Enchantment> fortune = registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE);
+        EnchantmentHelper.updateEnchantments(stack, enchantments -> enchantments.upgrade(fortune, FORTUNE));
     }
 
     @Override
@@ -82,34 +79,28 @@ public class InfinityPickaxeItem extends PickaxeItem {
     }
 
     /** The game never lets a survival player break bedrock and similar blocks, so those are handled here. */
-    @SubscribeEvent
-    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)
-                || !(event.getItemStack().getItem() instanceof InfinityPickaxeItem)
-                || event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START
-                || player.isCreative()) {
-            return;
+    static InteractionResult onLeftClickBlock(Player attacker, Level world, InteractionHand hand, BlockPos pos, Direction side) {
+        if (!(attacker instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()
+                || !(player.getItemInHand(hand).getItem() instanceof InfinityPickaxeItem)) {
+            return InteractionResult.PASS;
         }
         ServerLevel level = player.serverLevel();
-        BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
-        if (!AreaMining.isUnbreakable(level, pos, state) || !player.canReach(pos, 1.5) || !level.mayInteract(player, pos)) {
-            return;
+        if (!AreaMining.isUnbreakable(level, pos, state) || !player.canInteractWithBlock(pos, 1.0) || !level.mayInteract(player, pos)) {
+            return InteractionResult.PASS;
         }
-        event.setCanceled(true);
         if (player.gameMode.destroyBlock(pos)) {
             Block.popResource(level, pos, new ItemStack(state.getBlock()));
         }
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
+    public boolean mineArea(ItemStack stack, BlockPos pos, ServerPlayer player) {
         if (!AreaMode.isOn(stack) || !player.level().getBlockState(pos).is(AreaMining.AREA_MINEABLE)) {
             return false;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
-            AreaMining.mine(stack, pos, AreaMining.area(pos, player), serverPlayer, state -> state.is(AreaMining.AREA_MINEABLE), drop -> false);
-        }
+        AreaMining.mine(stack, pos, AreaMining.area(pos, player), player, state -> state.is(AreaMining.AREA_MINEABLE), drop -> false);
         return true;
     }
 }

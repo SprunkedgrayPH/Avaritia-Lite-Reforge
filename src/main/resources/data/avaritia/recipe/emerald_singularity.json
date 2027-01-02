@@ -1,0 +1,9 @@
+{
+  "type": "avaritia:compressing",
+  "ingredient": "minecraft:emerald_block",
+  "count": 100,
+  "lite_count": 16,
+  "result": {
+    "id": "avaritia:emerald_singularity"
+  }
+}

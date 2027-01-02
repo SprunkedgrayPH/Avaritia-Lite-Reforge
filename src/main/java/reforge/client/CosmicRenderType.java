@@ -8,17 +8,18 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.Util;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.TriState;
 import reforge.Reforge;
 
 /** Extends RenderType only to reach its protected building blocks. */
 abstract class CosmicRenderType extends RenderType {
-    private static final ResourceLocation STARS = new ResourceLocation(Reforge.MOD_ID, "textures/misc/stars.png");
+    private static final ResourceLocation STARS = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/misc/stars.png");
 
     /** Draws the starfield where the given mask texture is white. */
     static final Function<ResourceLocation, RenderType> COSMIC = Util.memoize(mask ->
             create(Reforge.MOD_ID + ":cosmic", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 256, false, false,
                     CompositeState.builder()
-                            .setShaderState(new ShaderStateShard(() -> CosmicRenderer.shader))
+                            .setShaderState(new ShaderStateShard(Cosmic.SHADER))
                             .setTextureState(MultiTextureStateShard.builder().add(mask, false, false).add(STARS, false, false).build())
                             .setCullState(NO_CULL)
                             .setDepthTestState(LEQUAL_DEPTH_TEST)
@@ -32,7 +33,7 @@ abstract class CosmicRenderType extends RenderType {
             create(Reforge.MOD_ID + ":glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true,
                     CompositeState.builder()
                             .setShaderState(RENDERTYPE_EYES_SHADER)
-                            .setTextureState(new TextureStateShard(texture, false, false))
+                            .setTextureState(new TextureStateShard(texture, TriState.FALSE, false))
                             .setCullState(NO_CULL)
                             .setTransparencyState(LIGHTNING_TRANSPARENCY)
                             .setWriteMaskState(COLOR_WRITE)

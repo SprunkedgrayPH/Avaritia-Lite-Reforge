@@ -1,0 +1,3 @@
+accessWidener	v2	named
+# Lets the Extreme Crafting Table keep its items in the block.
+accessible	method	net/minecraft/world/inventory/TransientCraftingContainer	<init>	(Lnet/minecraft/world/inventory/AbstractContainerMenu;IILnet/minecraft/core/NonNullList;)V

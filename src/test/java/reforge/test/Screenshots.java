@@ -1,8 +1,14 @@
 package reforge.test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -22,46 +28,47 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.RegistryObject;
 import reforge.ExtremeTableBlockEntity;
 import reforge.GapingVoid;
 import reforge.MachineBlockEntity;
+import reforge.MatterClusterItem;
 import reforge.PetBlackHole;
 import reforge.Reforge;
 
 /** With SCREENSHOTS=1, runTestClient makes a flat world, saves pictures to run/screenshots and quits. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
-public class Screenshots {
+public class Screenshots implements ClientModInitializer {
     private static boolean started;
     private static int ticks;
 
-    @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (System.getenv("SCREENSHOTS") == null || event.phase != TickEvent.Phase.END) {
-            return;
+    @Override
+    public void onInitializeClient() {
+        if (System.getenv("SCREENSHOTS") != null) {
+            ClientTickEvents.END_CLIENT_TICK.register(Screenshots::onTick);
         }
+    }
+
+    private static void onTick(Minecraft minecraft) {
         if (!started && minecraft.screen instanceof TitleScreen) {
             started = true;
             minecraft.options.pauseOnLostFocus = false;
-            LevelSettings settings = new LevelSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+            LevelSettings settings = new LevelSettings("screenshots", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
             minecraft.createWorldOpenFlows().createFreshLevel("screenshots-" + System.currentTimeMillis(), settings, new WorldOptions(1L, false, false),
-                    registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+                    registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), minecraft.screen);
         }
         if (minecraft.player == null || minecraft.getSingleplayerServer() == null) {
             return;
         }
+        // So that nothing covers the pictures.
+        minecraft.getToastManager().clear();
+        minecraft.gui.getChat().clearMessages(true);
         switch (ticks++) {
             case 40 -> onServer(player -> {
-                List<RegistryObject<Item>> items = List.copyOf(Reforge.ITEMS.getEntries());
+                List<Supplier<? extends Item>> items = List.copyOf(Reforge.ITEMS.getEntries());
                 for (int slot = 0; slot < items.size(); slot++) {
                     player.getInventory().items.set((slot + 9) % 36, new ItemStack(items.get(slot).get()));
                 }
                 player.getInventory().items.set(0, new ItemStack(Reforge.INFINITY_SWORD.get()));
+                player.getInventory().items.set(8, MatterClusterItem.bundle(Stream.generate(() -> new ItemStack(Items.COBBLESTONE, 64)).limit(32).collect(Collectors.toList()), player.level().registryAccess()).get(0));
                 // The mouse rests on this slot, so the inventory picture shows the rainbow name.
                 player.getInventory().items.set(13, new ItemStack(Reforge.INFINITY_SWORD.get()));
                 player.getInventory().selected = 0;
@@ -72,7 +79,7 @@ public class Screenshots {
                 player.level().setBlockAndUpdate(pos.west(2), Reforge.INFINITY_BLOCK.get().defaultBlockState());
                 player.level().setBlockAndUpdate(pos.above(), Reforge.COMPRESSOR.get().defaultBlockState());
                 player.level().setBlockAndUpdate(pos.east().above(), Reforge.NEUTRON_COLLECTOR.get().defaultBlockState());
-                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 25.0F);
+                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), Set.of(), 0.0F, 25.0F, true);
             });
             case 100 -> save(minecraft, "1-hand.png");
             case 105 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -107,12 +114,12 @@ public class Screenshots {
                     player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Reforge.INFINITY_LEGGINGS.get()));
                     player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Reforge.INFINITY_BOOTS.get()));
                     player.serverLevel().setDayTime(14000L);
-                    player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
+                    player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), Set.of(), 0.0F, 0.0F, true);
                 });
             }
             case 250 -> save(minecraft, "7-armor.png");
             case 252 -> {
-                onServer(player -> player.teleportTo(player.serverLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, 180.0F, 0.0F));
+                onServer(player -> player.teleportTo(player.serverLevel(), player.getX(), player.getY() + 3.0, player.getZ() - 8.0, Set.of(), 180.0F, 0.0F, true));
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
             case 256 -> {
@@ -133,7 +140,7 @@ public class Screenshots {
             case 316 -> minecraft.options.keyUse.setDown(false);
             case 320 -> onServer(player -> {
                 player.serverLevel().getEntitiesOfClass(GapingVoid.class, player.getBoundingBox().inflate(40.0)).forEach(GapingVoid::discard);
-                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ() - 40.0, 180.0F, 5.0F);
+                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ() - 40.0, Set.of(), 180.0F, 5.0F, true);
                 PetBlackHole pet = new PetBlackHole(player);
                 pet.feed(300);
                 player.level().addFreshEntity(pet);

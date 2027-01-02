@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/neutron_pile",
+    "picture": "avaritia:item/neutron_pile_base",
+    "halo": {
+      "texture": "avaritia:item/halonoise",
+      "color": 872415231,
+      "size": 8
+    }
+  }
+}
