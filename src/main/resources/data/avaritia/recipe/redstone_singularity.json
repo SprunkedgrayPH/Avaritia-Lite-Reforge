@@ -1,0 +1,9 @@
+{
+  "type": "avaritia:compressing",
+  "ingredient": "minecraft:redstone_block",
+  "count": 500,
+  "lite_count": 64,
+  "result": {
+    "id": "avaritia:redstone_singularity"
+  }
+}

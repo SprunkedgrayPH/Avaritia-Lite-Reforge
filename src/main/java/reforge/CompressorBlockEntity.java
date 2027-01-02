@@ -3,15 +3,18 @@ package reforge;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /** Swallows one kind of block until it has enough to make a singularity. */
 public class CompressorBlockEntity extends MachineBlockEntity {
@@ -24,19 +27,22 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     }
 
     static Optional<CompressorRecipe> findRecipe(Level level, ItemStack stack) {
-        return level.getRecipeManager().getRecipeFor(Reforge.COMPRESSING.get(), new SimpleContainer(stack), level);
+        SingleRecipeInput input = new SingleRecipeInput(stack);
+        return level instanceof ServerLevel serverLevel
+                ? serverLevel.recipeAccess().getRecipeFor(Reforge.COMPRESSING.get(), input, level).map(RecipeHolder::value)
+                : CompressorRecipe.onClient.stream().filter(recipe -> recipe.matches(input, level)).findFirst();
     }
 
     @Override
     protected void tick() {
-        ItemStack input = items.getStackInSlot(INPUT);
+        ItemStack input = getItem(INPUT);
         ItemStack wanted = material.isEmpty() ? input : material;
         if (wanted.isEmpty()) {
             return;
         }
         findRecipe(level, wanted).ifPresent(recipe -> {
-            if (amount < recipe.count() && ItemStack.isSameItemSameTags(input, wanted)) {
-                ItemStack swallowed = items.extractItem(INPUT, recipe.count() - amount, false);
+            if (amount < recipe.count() && ItemStack.isSameItemSameComponents(input, wanted)) {
+                ItemStack swallowed = removeItem(INPUT, recipe.count() - amount);
                 amount += swallowed.getCount();
                 material = swallowed.copyWithCount(1);
             }
@@ -51,7 +57,7 @@ public class CompressorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected boolean accepts(ItemStack stack) {
-        return material.isEmpty() ? findRecipe(level, stack).isPresent() : ItemStack.isSameItemSameTags(stack, material);
+        return material.isEmpty() ? findRecipe(level, stack).isPresent() : ItemStack.isSameItemSameComponents(stack, material);
     }
 
     @Override
@@ -74,16 +80,16 @@ public class CompressorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Material", material.save(new CompoundTag()));
-        tag.putInt("Amount", amount);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.store("Material", ItemStack.OPTIONAL_CODEC, material);
+        output.putInt("Amount", amount);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        material = ItemStack.of(tag.getCompound("Material"));
-        amount = material.isEmpty() ? 0 : tag.getInt("Amount");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        material = input.read("Material", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        amount = material.isEmpty() ? 0 : input.getIntOr("Amount", 0);
     }
 }

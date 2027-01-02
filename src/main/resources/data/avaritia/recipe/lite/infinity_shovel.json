@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "fabric:load_conditions": [
+    {
+      "condition": "avaritia:grind",
+      "mode": "LITE"
+    }
+  ],
+  "pattern": [
+    "      III",
+    "     IIXI",
+    "      III",
+    "     N I ",
+    "    N    ",
+    "   N     ",
+    "  N      ",
+    " N       ",
+    "N        "
+  ],
+  "key": {
+    "I": "avaritia:infinity_ingot",
+    "N": "avaritia:neutronium_ingot",
+    "X": "avaritia:infinity_catalyst"
+  },
+  "result": {
+    "id": "avaritia:infinity_shovel",
+    "count": 1
+  }
+}

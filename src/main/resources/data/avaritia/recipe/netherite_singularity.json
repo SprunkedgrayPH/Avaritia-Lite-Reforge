@@ -1,0 +1,9 @@
+{
+  "type": "avaritia:compressing",
+  "ingredient": "minecraft:netherite_block",
+  "count": 12,
+  "lite_count": 2,
+  "result": {
+    "id": "avaritia:netherite_singularity"
+  }
+}

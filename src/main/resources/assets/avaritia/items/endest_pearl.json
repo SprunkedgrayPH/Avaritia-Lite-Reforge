@@ -1,0 +1,14 @@
+{
+  "model": {
+    "type": "avaritia:cosmic",
+    "base": "avaritia:item/endest_pearl",
+    "picture": "avaritia:item/endest_pearl_base",
+    "halo": {
+      "texture": "avaritia:item/halo",
+      "color": -16777216,
+      "size": 4,
+      "pulses": true
+    }
+  },
+  "oversized_in_gui": true
+}

@@ -1,28 +1,35 @@
 package reforge;
 
-import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.common.crafting.conditions.ICondition;
-import net.minecraftforge.common.crafting.conditions.IConditionSerializer;
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import org.jetbrains.annotations.Nullable;
 
 /** How much work everything takes: as much as in the original Avaritia, or this mod's own lighter balance. */
 public enum Grind {
     ORIGINAL(7111),
     LITE(100);
 
-    private static final ForgeConfigSpec.EnumValue<Grind> SETTING;
-    static final ForgeConfigSpec CONFIG;
-
-    static {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
-        SETTING = builder.comment("ORIGINAL: recipes, singularity costs and Neutron Collector speed of the original Avaritia.",
-                "LITE: cheaper recipes, small singularities and a fast Neutron Collector.",
-                "Restart the game or server after changing this.").worldRestart().defineEnum("grind", ORIGINAL);
-        CONFIG = builder.build();
-    }
+    private static final String DEFAULT_FILE = """
+            #ORIGINAL: recipes, singularity costs and Neutron Collector speed of the original Avaritia.
+            #LITE: cheaper recipes, small singularities and a fast Neutron Collector.
+            #Restart the game or server after changing this.
+            #Allowed Values: ORIGINAL, LITE
+            grind = "ORIGINAL"
+            """;
+    private static final Pattern SETTING = Pattern.compile("^\\s*grind\\s*=\\s*[\"']?(\\w+)", Pattern.MULTILINE);
+    private static final Grind CURRENT = load(FabricLoader.getInstance().getConfigDir().resolve(Reforge.MOD_ID + "-common.toml"));
 
     /** How long a Neutron Collector takes to make one pile. */
     public final int ticksPerPile;
@@ -32,38 +39,43 @@ public enum Grind {
     }
 
     public static Grind current() {
-        return SETTING.get();
+        return CURRENT;
+    }
+
+    private static Grind load(Path file) {
+        try {
+            if (Files.notExists(file)) {
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, DEFAULT_FILE);
+            }
+            Matcher setting = SETTING.matcher(Files.readString(file));
+            if (setting.find()) {
+                for (Grind grind : values()) {
+                    if (grind.name().equalsIgnoreCase(setting.group(1))) {
+                        return grind;
+                    }
+                }
+            }
+            LogUtils.getLogger().warn("{} should say grind = \"ORIGINAL\" or grind = \"LITE\". Using ORIGINAL.", file);
+        } catch (IOException exception) {
+            LogUtils.getLogger().warn("Could not read {}. Using the ORIGINAL grind.", file, exception);
+        }
+        return ORIGINAL;
     }
 
     /** Lets a recipe file exist in only one of the two modes. */
-    record Condition(Grind grind) implements ICondition {
-        private static final ResourceLocation ID = new ResourceLocation(Reforge.MOD_ID, "grind");
+    record Condition(Grind grind) implements ResourceCondition {
+        static final ResourceConditionType<Condition> TYPE = ResourceConditionType.create(Identifier.fromNamespaceAndPath(Reforge.MOD_ID, "grind"),
+                Codec.STRING.xmap(Grind::valueOf, Grind::name).fieldOf("mode").xmap(Condition::new, Condition::grind));
 
         @Override
-        public ResourceLocation getID() {
-            return ID;
+        public ResourceConditionType<?> getType() {
+            return TYPE;
         }
 
         @Override
-        public boolean test(IContext context) {
+        public boolean test(@Nullable RegistryOps.RegistryInfoLookup registries) {
             return grind == current();
-        }
-
-        static class Serializer implements IConditionSerializer<Condition> {
-            @Override
-            public void write(JsonObject json, Condition condition) {
-                json.addProperty("mode", condition.grind.name());
-            }
-
-            @Override
-            public Condition read(JsonObject json) {
-                return new Condition(Grind.valueOf(GsonHelper.getAsString(json, "mode")));
-            }
-
-            @Override
-            public ResourceLocation getID() {
-                return ID;
-            }
         }
     }
 }

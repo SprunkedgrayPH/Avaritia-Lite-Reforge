@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "top": "avaritia_reforge:block/neutronium_compressor_top",
-    "side": "avaritia_reforge:block/neutronium_compressor_side",
-    "front": "avaritia_reforge:block/neutronium_compressor_front"
-  }
-}

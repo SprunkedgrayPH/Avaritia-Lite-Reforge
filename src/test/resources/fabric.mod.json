@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "avaritia-tests",
+  "version": "1",
+  "entrypoints": {
+    "main": ["reforge.test.GameTests"],
+    "client": ["reforge.test.Screenshots"]
+  },
+  "depends": { "avaritia": "*" }
+}

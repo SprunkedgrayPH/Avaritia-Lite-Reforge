@@ -1,0 +1,9 @@
+{
+  "type": "avaritia:compressing",
+  "ingredient": "minecraft:lapis_block",
+  "count": 400,
+  "lite_count": 48,
+  "result": {
+    "id": "avaritia:lapis_singularity"
+  }
+}

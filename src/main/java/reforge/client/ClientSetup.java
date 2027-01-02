@@ -1,104 +1,77 @@
 package reforge.client;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.entity.state.ArrowRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.item.ItemModels;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
-import net.minecraftforge.client.event.RegisterShadersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.registries.RegistryObject;
-import reforge.AreaMode;
+import net.minecraft.resources.Identifier;
+import reforge.CompressorRecipe;
 import reforge.HeavenArrow;
 import reforge.Reforge;
 
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-public class ClientSetup {
-    private record SingularityColors(int inner, int outer) {
-    }
+public class ClientSetup implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
+        MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
+        MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
 
-    private static final Map<String, SingularityColors> SINGULARITY_COLORS = Map.of(
-            "iron", new SingularityColors(0xBFBFBF, 0x7F7F7F),
-            "copper", new SingularityColors(0xE47200, 0x89511A),
-            "golden", new SingularityColors(0xE8EF23, 0xDBA213),
-            "lapis", new SingularityColors(0x5A82E2, 0x224BAF),
-            "redstone", new SingularityColors(0xDF0000, 0x900000),
-            "nether_quartz", new SingularityColors(0xEEEBE6, 0x94867D),
-            "amethyst", new SingularityColors(0xC890F0, 0x6B3FA0),
-            "diamond", new SingularityColors(0x8FF5EC, 0x2A9D96),
-            "emerald", new SingularityColors(0x3FE07A, 0x0F7A3A),
-            "netherite", new SingularityColors(0x6B5F63, 0x2F282B));
+        EntityRendererRegistry.register(Reforge.HEAVEN_ARROW.get(), HeavenArrowRenderer::new);
+        EntityRendererRegistry.register(Reforge.ENDEST_PEARL_ENTITY.get(), ThrownItemRenderer::new);
+        EntityRendererRegistry.register(Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
+        EntityRendererRegistry.register(Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
 
-    @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            MenuScreens.register(Reforge.EXTREME_TABLE_MENU.get(), ExtremeTableScreen::new);
-            MenuScreens.register(Reforge.NEUTRON_COLLECTOR_MENU.get(), MachineScreen::new);
-            MenuScreens.register(Reforge.COMPRESSOR_MENU.get(), MachineScreen::new);
-            for (RegistryObject<Item> tool : List.of(Reforge.INFINITY_PICKAXE, Reforge.INFINITY_SHOVEL)) {
-                ItemProperties.register(tool.get(), new ResourceLocation(Reforge.MOD_ID, "area_mode"),
-                        (stack, level, entity, seed) -> AreaMode.isOn(stack) ? 1.0F : 0.0F);
-            }
-        });
-    }
-
-    @SubscribeEvent
-    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(Reforge.HEAVEN_ARROW.get(), HeavenArrowRenderer::new);
-        event.registerEntityRenderer(Reforge.ENDEST_PEARL_ENTITY.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(Reforge.GAPING_VOID.get(), BlackHoleRenderer::new);
-        event.registerEntityRenderer(Reforge.PET_BLACK_HOLE_ENTITY.get(), BlackHoleRenderer::new);
-    }
-
-    @SubscribeEvent
-    public static void registerModels(ModelEvent.RegisterAdditional event) {
-        for (String name : CosmicRenderer.PLAIN_MODELS) {
-            event.register(CosmicRenderer.model(name + "_base"));
+        CosmicRenderType.register();
+        ItemModels.ID_MAPPER.put(id("cosmic"), CosmicItemModel.Unbaked.CODEC);
+        for (ItemLook look : ItemLook.values()) {
+            ConditionalItemModelProperties.ID_MAPPER.put(id(look.name().toLowerCase(Locale.ROOT)), look.type());
         }
-        for (String name : CosmicRenderer.COSMIC_MODELS) {
-            event.register(CosmicRenderer.model(name + "_base"));
-            event.register(CosmicRenderer.model(name + "_mask"));
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, layers, context) -> addArmor(renderer, layers));
+        ClientPlayNetworking.registerGlobalReceiver(CompressorRecipe.Sync.TYPE, (sync, context) -> CompressorRecipe.onClient = sync.recipes());
+        ItemTooltipCallback.EVENT.register(Tooltips::add);
+    }
+
+    /** For players, and every other creature that is shaped like one. The checks make sure that the types fit, which Java can't see here. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void addArmor(LivingEntityRenderer renderer, LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper layers) {
+        if (renderer.getModel() instanceof HumanoidModel && renderer.createRenderState() instanceof HumanoidRenderState) {
+            layers.register(new InfinityArmorLayer(renderer));
         }
     }
 
-    @SubscribeEvent
-    public static void registerColors(RegisterColorHandlersEvent.Item event) {
-        SINGULARITY_COLORS.forEach((material, colors) ->
-                event.register((stack, layer) -> layer == 0 ? colors.outer() : colors.inner(), Reforge.SINGULARITIES.get(material).get()));
+    private static Identifier id(String name) {
+        return Identifier.fromNamespaceAndPath(Reforge.MOD_ID, name);
     }
 
-    @SubscribeEvent
-    public static void registerShaders(RegisterShadersEvent event) throws IOException {
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation(Reforge.MOD_ID, "cosmic"), DefaultVertexFormat.BLOCK),
-                shader -> CosmicRenderer.shader = shader);
-    }
-
-    private static class HeavenArrowRenderer extends ArrowRenderer<HeavenArrow> {
-        private static final ResourceLocation TEXTURE = new ResourceLocation(Reforge.MOD_ID, "textures/entity/heaven_arrow.png");
+    private static class HeavenArrowRenderer extends ArrowRenderer<HeavenArrow, ArrowRenderState> {
+        private static final Identifier TEXTURE = id("textures/entity/heaven_arrow.png");
 
         HeavenArrowRenderer(EntityRendererProvider.Context context) {
             super(context);
         }
 
         @Override
-        public ResourceLocation getTextureLocation(HeavenArrow arrow) {
+        protected Identifier getTextureLocation(ArrowRenderState arrow) {
             return TEXTURE;
+        }
+
+        @Override
+        public ArrowRenderState createRenderState() {
+            return new ArrowRenderState();
         }
 
         /** It glows in the dark. */

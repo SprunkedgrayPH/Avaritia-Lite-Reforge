@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "avaritia:neutron_pile",
+    "minecraft:beef",
+    "minecraft:beef",
+    "minecraft:chicken",
+    "minecraft:chicken",
+    "minecraft:porkchop",
+    "minecraft:porkchop",
+    "minecraft:mutton",
+    "minecraft:mutton",
+    "minecraft:rabbit",
+    "minecraft:rabbit",
+    "minecraft:cod",
+    "minecraft:cod"
+  ],
+  "result": {
+    "id": "avaritia:cosmic_meatballs",
+    "count": 1
+  }
+}

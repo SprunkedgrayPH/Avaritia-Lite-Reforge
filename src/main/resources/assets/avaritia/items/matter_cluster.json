@@ -1,0 +1,18 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "avaritia:full_cluster",
+    "on_false": {
+      "type": "avaritia:cosmic",
+      "base": "avaritia:item/matter_cluster",
+      "picture": "avaritia:item/matter_cluster_base",
+      "stars": "avaritia:item/matter_cluster_mask"
+    },
+    "on_true": {
+      "type": "avaritia:cosmic",
+      "base": "avaritia:item/matter_cluster",
+      "picture": "avaritia:item/matter_cluster_full_base",
+      "stars": "avaritia:item/matter_cluster_full_mask"
+    }
+  }
+}

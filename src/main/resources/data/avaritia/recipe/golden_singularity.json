@@ -1,0 +1,9 @@
+{
+  "type": "avaritia:compressing",
+  "ingredient": "minecraft:gold_block",
+  "count": 200,
+  "lite_count": 48,
+  "result": {
+    "id": "avaritia:golden_singularity"
+  }
+}
