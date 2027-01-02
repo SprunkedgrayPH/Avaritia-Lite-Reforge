@@ -1,32 +1,27 @@
 package reforge;
 
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-public class ExtremeTableBlock extends Block {
+public class ExtremeTableBlock extends Block implements EntityBlock {
     public ExtremeTableBlock(Properties properties) {
         super(properties);
     }
 
     @Override
-    public boolean hasTileEntity(BlockState state) {
-        return true;
-    }
-
-    @Override
-    public BlockEntity createTileEntity(BlockState state, BlockGetter level) {
+    public BlockEntity newBlockEntity(BlockGetter level) {
         return new ExtremeTableBlockEntity();
     }
 

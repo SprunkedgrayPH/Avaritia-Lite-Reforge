@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "avaritia-tests",
+  "version": "1",
+  "entrypoints": {
+    "preLaunch": ["reforge.test.TestWorld"],
+    "server": ["reforge.test.TestServer"],
+    "client": ["reforge.test.Screenshots"]
+  },
+  "depends": { "avaritia": "*" }
+}

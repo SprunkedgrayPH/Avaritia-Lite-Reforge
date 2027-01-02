@@ -1,16 +1,16 @@
 package reforge;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.world.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 /** The two advancements that data files can't describe. */
-@Mod.EventBusSubscriber(modid = Reforge.MOD_ID)
 final class Advancements {
     private Advancements() {
     }
@@ -25,10 +25,9 @@ final class Advancements {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onBreak(BlockEvent.BreakEvent event) {
-        if (event.getState().getBlock() == Reforge.EXTREME_CRAFTING_TABLE.get()) {
-            award(event.getPlayer(), "dire_uncrafting");
+    static void onBreak(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity) {
+        if (state.getBlock() == Reforge.EXTREME_CRAFTING_TABLE.get()) {
+            award(player, "dire_uncrafting");
         }
     }
 }

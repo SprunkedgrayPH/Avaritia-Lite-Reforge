@@ -1,6 +1,5 @@
 package reforge;
 
-import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.Optional;
 
 import net.minecraft.nbt.CompoundTag;
@@ -28,16 +27,16 @@ public class CompressorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected void work() {
-        ItemStack input = items.getStackInSlot(INPUT);
+        ItemStack input = getItem(INPUT);
         ItemStack wanted = material.isEmpty() ? input : material;
         if (wanted.isEmpty()) {
             return;
         }
         findRecipe(level, wanted).ifPresent(recipe -> {
-            if (amount < recipe.count() && ItemHandlerHelper.canItemStacksStack(input, wanted)) {
-                ItemStack swallowed = items.extractItem(INPUT, recipe.count() - amount, false);
+            if (amount < recipe.count() && Reforge.isSame(input, wanted)) {
+                ItemStack swallowed = removeItem(INPUT, recipe.count() - amount);
                 amount += swallowed.getCount();
-                material = ItemHandlerHelper.copyStackWithSize(swallowed, 1);
+                material = Reforge.copyWithCount(swallowed, 1);
             }
             if (amount >= recipe.count() && output(recipe.result())) {
                 amount -= recipe.count();
@@ -50,7 +49,7 @@ public class CompressorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected boolean accepts(ItemStack stack) {
-        return material.isEmpty() ? findRecipe(level, stack).isPresent() : ItemHandlerHelper.canItemStacksStack(stack, material);
+        return material.isEmpty() ? findRecipe(level, stack).isPresent() : Reforge.isSame(stack, material);
     }
 
     @Override
@@ -63,7 +62,7 @@ public class CompressorBlockEntity extends MachineBlockEntity {
         super.dropContents();
         // One loose stack may not hold more than the game allows.
         for (int left = amount; left > 0; left -= material.getMaxStackSize()) {
-            drop(ItemHandlerHelper.copyStackWithSize(material, Math.min(left, material.getMaxStackSize())));
+            drop(Reforge.copyWithCount(material, Math.min(left, material.getMaxStackSize())));
         }
     }
 

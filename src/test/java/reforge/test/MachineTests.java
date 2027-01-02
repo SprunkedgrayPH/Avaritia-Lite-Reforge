@@ -1,15 +1,15 @@
 package reforge.test;
 
-import java.util.stream.Collectors;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.netty.buffer.Unpooled;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,14 +21,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.TickableBlockEntity;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.fml.RegistryObject;
 import reforge.CompressorBlockEntity;
 import reforge.CompressorRecipe;
 import reforge.Grind;
+import reforge.MachineBlockEntity;
 import reforge.Reforge;
+import reforge.Registered;
 
 public class MachineTests {
     private static final BlockPos CENTER = new BlockPos(8, 4, 8);
@@ -41,8 +39,8 @@ public class MachineTests {
     }
 
     /** What a hopper sees. */
-    private static IItemHandler automation(BlockEntity machine) {
-        return machine.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY).orElseThrow(AssertionError::new);
+    private static Automation automation(BlockEntity machine) {
+        return new Automation((MachineBlockEntity) machine);
     }
 
     /** Runs the machine now instead of waiting for real ticks. */
@@ -55,7 +53,7 @@ public class MachineTests {
     /** Puts blocks in a stack at a time, like a hopper, and lets the machine swallow them. */
     private static void feed(BlockEntity compressor, ItemStack block, int amount) {
         for (int left = amount; left > 0; left -= 64) {
-            ItemStack rest = automation(compressor).insertItem(INPUT, ItemHandlerHelper.copyStackWithSize(block, Math.min(left, 64)), false);
+            ItemStack rest = automation(compressor).insert(Reforge.copyWithCount(block, Math.min(left, 64)));
             if (!rest.isEmpty()) {
                 throw new AssertionError("compressor refused " + rest);
             }
@@ -66,7 +64,7 @@ public class MachineTests {
     @GameTest
     public static void collectorMakesPilesUntilFull(TestHelper helper) {
         BlockEntity collector = place(helper, Reforge.NEUTRON_COLLECTOR.get());
-        IItemHandler slots = automation(collector);
+        Automation slots = automation(collector);
         int ticksPerPile = Grind.current().ticksPerPile;
         run(collector, ticksPerPile - 1);
         Check.that(slots.getStackInSlot(OUTPUT).isEmpty(), "made a pile too early");
@@ -84,8 +82,8 @@ public class MachineTests {
         for (CompressorRecipe recipe : recipes) {
             helper.setBlock(CENTER, Blocks.AIR);
             BlockEntity compressor = place(helper, Reforge.COMPRESSOR.get());
-            IItemHandler slots = automation(compressor);
-            ItemStack input = recipe.ingredient().getItems()[0];
+            Automation slots = automation(compressor);
+            ItemStack input = Check.options(recipe.ingredient())[0];
             feed(compressor, input, recipe.count() - 1);
             Check.that(slots.getStackInSlot(OUTPUT).isEmpty(), recipe.id() + " finished early");
             feed(compressor, input, 1);
@@ -97,13 +95,13 @@ public class MachineTests {
     @GameTest
     public static void compressorKeepsToOneMaterialAndLosesNothing(TestHelper helper) {
         BlockEntity compressor = place(helper, Reforge.COMPRESSOR.get());
-        IItemHandler slots = automation(compressor);
-        Check.that(!(slots.insertItem(INPUT, new ItemStack(Items.DIRT), false).isEmpty()), "took dirt");
-        Check.that(!(slots.insertItem(OUTPUT, new ItemStack(Items.IRON_BLOCK), false).isEmpty()), "filled the output");
-        slots.insertItem(INPUT, new ItemStack(Items.IRON_BLOCK, 40), false);
-        Check.that(slots.extractItem(INPUT, 1, false).isEmpty(), "a hopper can steal the input");
+        Automation slots = automation(compressor);
+        Check.that(!(slots.insert(new ItemStack(Items.DIRT)).isEmpty()), "took dirt");
+        slots.insert(new ItemStack(Items.IRON_BLOCK, 40));
+        Check.that(slots.getStackInSlot(OUTPUT).isEmpty(), "filled the output");
+        Check.that(slots.mayTake(OUTPUT) && !slots.mayTake(INPUT), "a hopper can steal the input");
         run(compressor, 1);
-        Check.that(!(slots.insertItem(INPUT, new ItemStack(Items.GOLD_BLOCK), false).isEmpty()), "mixed materials");
+        Check.that(!(slots.insert(new ItemStack(Items.GOLD_BLOCK)).isEmpty()), "mixed materials");
 
         CompressorBlockEntity reloaded = new CompressorBlockEntity();
         reloaded.load(compressor.save(new CompoundTag()));
@@ -145,7 +143,7 @@ public class MachineTests {
         Reforge.COMPRESSING_SERIALIZER.get().toNetwork(buffer, recipe);
         CompressorRecipe received = Reforge.COMPRESSING_SERIALIZER.get().fromNetwork(recipe.id(), buffer);
         Check.that(received.count() == recipe.count() && ItemStack.matches(received.result(), recipe.result())
-                && received.ingredient().test(recipe.ingredient().getItems()[0]) && buffer.readableBytes() == 0, "recipe changed on the way");
+                && received.ingredient().test(Check.options(recipe.ingredient())[0]) && buffer.readableBytes() == 0, "recipe changed on the way");
         helper.succeed();
     }
 
@@ -162,7 +160,7 @@ public class MachineTests {
                 Stream<Ingredient> ingredients = recipe instanceof CompressorRecipe
                         ? Stream.of(((CompressorRecipe) recipe).ingredient()) : recipe.getIngredients().stream().filter(ingredient -> !ingredient.isEmpty());
                 boolean compressorMissing = recipe instanceof CompressorRecipe && !obtainable.contains(Reforge.COMPRESSOR.get().asItem());
-                if (!compressorMissing && ingredients.allMatch(ingredient -> Stream.of(ingredient.getItems())
+                if (!compressorMissing && ingredients.allMatch(ingredient -> Stream.of(Check.options(ingredient))
                         .anyMatch(stack -> isVanilla(stack.getItem()) || obtainable.contains(stack.getItem())))) {
                     foundMore |= obtainable.add(recipe.getResultItem().getItem());
                 }
@@ -171,13 +169,13 @@ public class MachineTests {
                 foundMore |= obtainable.add(Reforge.NEUTRON_PILE.get());
             }
         }
-        for (RegistryObject<Item> item : Reforge.ITEMS.getEntries()) {
+        for (Registered<Item> item : Reforge.ITEMS.getEntries()) {
             Check.that(item == Reforge.MATTER_CLUSTER || obtainable.contains(item.get()), item.getId() + " cannot be made");
         }
         helper.succeed();
     }
 
     private static boolean isVanilla(Item item) {
-        return ForgeRegistries.ITEMS.getKey(item).getNamespace().equals("minecraft");
+        return Registry.ITEM.getKey(item).getNamespace().equals("minecraft");
     }
 }

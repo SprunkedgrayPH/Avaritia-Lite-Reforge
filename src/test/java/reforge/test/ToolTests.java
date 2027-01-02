@@ -1,36 +1,32 @@
 package reforge.test;
 
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.resources.ResourceLocation;
-import java.util.Map;
-import com.google.common.collect.ImmutableMap;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 
+import com.google.common.collect.ImmutableMap;
 import com.mojang.authlib.GameProfile;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.SharedMonsterAttributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.SharedMonsterAttributes;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
@@ -45,23 +41,20 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.player.BonemealEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
+import reforge.AreaMode;
 import reforge.ExtremeTableBlockEntity;
 import reforge.ExtremeTableMenu;
-import reforge.AreaMode;
 import reforge.HeavenArrow;
 import reforge.InfinityBowItem;
+import reforge.InfinityPickaxeItem;
 import reforge.MatterClusterItem;
 import reforge.Reforge;
 
@@ -69,8 +62,8 @@ public class ToolTests {
     private static final BlockPos CENTER = new BlockPos(8, 8, 8);
 
     private static ServerPlayer playerHolding(TestHelper helper, Item item, Vec3 relativePosition) {
-        StandIn player = new StandIn(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester"));
-        player.gameMode.setGameModeForPlayer(GameType.SURVIVAL);
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester"));
+        player.setGameMode(GameType.SURVIVAL);
         Vec3 position = helper.absoluteVec(relativePosition);
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
@@ -140,8 +133,8 @@ public class ToolTests {
     @GameTest
     public static void infinitySwordKillsEvenCreativePlayers(TestHelper helper) {
         // An ordinary mock player, because fake players can never hurt other players.
-        Player attacker = survivalPlayer(helper);
-        attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
+        helper.getLevel().getServer().setPvpAllowed(true);
+        Player attacker = playerHolding(helper, Reforge.INFINITY_SWORD.get());
         for (Player victim : Arrays.asList(helper.makeMockPlayer(), survivalPlayer(helper))) {
             attacker.attack(victim);
             Check.that(victim.getHealth() <= 0.0F, (victim.isCreative() ? "creative" : "survival") + " player lived");
@@ -151,8 +144,7 @@ public class ToolTests {
 
     @GameTest
     public static void infinitySwordBarelyHurtsInfinityArmorAndIsBlocked(TestHelper helper) {
-        Player attacker = survivalPlayer(helper);
-        attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Reforge.INFINITY_SWORD.get()));
+        Player attacker = playerHolding(helper, Reforge.INFINITY_SWORD.get());
         Player armored = survivalPlayer(helper);
         armored.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Reforge.INFINITY_HELMET.get()));
         armored.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Reforge.INFINITY_BREASTPLATE.get()));
@@ -296,7 +288,7 @@ public class ToolTests {
     public static void infinityPickaxeIsLuckyAndHammers(TestHelper helper) {
         helper.setBlock(CENTER, Blocks.DIAMOND_ORE);
         ServerPlayer player = playerHolding(helper, Items.AIR);
-        player.setItemInHand(InteractionHand.MAIN_HAND, Reforge.INFINITY_PICKAXE.get().getDefaultInstance());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ((InfinityPickaxeItem) Reforge.INFINITY_PICKAXE.get()).getDefaultInstance());
         Check.that(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, player.getMainHandItem()) == 10, "no Fortune X");
         player.gameMode.destroyBlock(helper.absolutePos(CENTER));
         int diamonds = itemsAround(helper).stream().map(ItemEntity::getItem).filter(stack -> stack.getItem() == Items.DIAMOND).mapToInt(ItemStack::getCount).sum();
@@ -334,14 +326,9 @@ public class ToolTests {
     @GameTest
     public static void infinitySwordRespectsProtectionMods(TestHelper helper) {
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, CENTER);
-        Consumer<LivingAttackEvent> protection = event -> {
-            if (event.getEntity() == zombie) {
-                event.setCanceled(true);
-            }
-        };
-        MinecraftForge.EVENT_BUS.addListener(protection);
+        Claims.safeFromHarm = victim -> victim == zombie;
         playerHolding(helper, Reforge.INFINITY_SWORD.get()).attack(zombie);
-        MinecraftForge.EVENT_BUS.unregister(protection);
+        Claims.clear();
         Check.that(zombie.isAlive(), "protected zombie died");
         helper.succeed();
     }
@@ -560,10 +547,10 @@ public class ToolTests {
             player.inventory.clearContent();
             ExtremeTableMenu menu = (ExtremeTableMenu) table.createMenu(1, player.inventory, player);
             for (int index = 0; index < shaped.getIngredients().size(); index++) {
-                ItemStack[] options = shaped.getIngredients().get(index).getItems();
+                ItemStack[] options = Check.options(shaped.getIngredients().get(index));
                 if (options.length > 0) {
                     int slot = 1 + index % shaped.getWidth() + index / shaped.getWidth() * ExtremeTableMenu.GRID_SIZE;
-                    menu.getSlot(slot).set(ItemHandlerHelper.copyStackWithSize(options[0], 1));
+                    menu.getSlot(slot).set(Reforge.copyWithCount(options[0], 1));
                 }
             }
             ItemStack expected = shaped.getResultItem();
@@ -605,10 +592,7 @@ public class ToolTests {
         for (BlockPos pos : Arrays.asList(CENTER, claimed, claimedPlant.below())) {
             helper.setBlock(pos, Blocks.DIRT);
         }
-        Consumer<PlayerInteractEvent.RightClickBlock> denyClick = event -> event.setCanceled(event.getPos().equals(helper.absolutePos(claimed)));
-        Consumer<BonemealEvent> denyGrowth = event -> event.setCanceled(event.getPos().equals(helper.absolutePos(claimedPlant)));
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerInteractEvent.RightClickBlock.class, denyClick);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BonemealEvent.class, denyGrowth);
+        Claims.safeFromClicks = pos -> pos.equals(helper.absolutePos(claimed)) || pos.equals(helper.absolutePos(claimedPlant));
         try {
             ServerPlayer player = playerHolding(helper, Reforge.INFINITY_HOE.get());
             useOn(helper, player, CENTER);
@@ -621,8 +605,7 @@ public class ToolTests {
             Check.that(helper.getBlockState(CENTER.above()).getValue(CropBlock.AGE) > 0, "wheat did not grow");
             Check.that(helper.getBlockState(claimedPlant).getValue(CropBlock.AGE) == 0, "protected wheat grew");
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(denyClick);
-            MinecraftForge.EVENT_BUS.unregister(denyGrowth);
+            Claims.clear();
         }
         helper.succeed();
     }

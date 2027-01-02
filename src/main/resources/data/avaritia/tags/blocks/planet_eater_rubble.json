@@ -5,6 +5,8 @@
     "minecraft:diorite",
     "minecraft:andesite",
     "minecraft:netherrack",
-    "#forge:cobblestone"
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:infested_cobblestone"
   ]
 }
