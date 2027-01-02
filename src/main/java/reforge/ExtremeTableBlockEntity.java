@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.util.NonNullList;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.inventory.ItemStackHelper;
 import net.minecraft.inventory.container.INamedContainerProvider;
 import net.minecraft.entity.player.PlayerInventory;
@@ -29,7 +30,8 @@ public class ExtremeTableBlockEntity extends TileEntity implements INamedContain
 
     @Override
     public ITextComponent getDisplayName() {
-        return getBlockState().getBlock().getName();
+        // Blocks can only tell their own name on the client.
+        return new TranslationTextComponent(getBlockState().getBlock().getDescriptionId());
     }
 
     @Override
