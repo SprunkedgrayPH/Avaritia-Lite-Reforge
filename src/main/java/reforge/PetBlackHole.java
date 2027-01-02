@@ -1,12 +1,9 @@
 package reforge;
 
-import net.minecraft.world.item.component.CustomData;
-import java.util.function.Supplier;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
-
-import javax.annotation.Nullable;
+import java.util.function.Supplier;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -32,14 +29,12 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import org.jetbrains.annotations.Nullable;
 
 /** A black hole that follows its owner, grows on what the owner throws to it, and collapses if overfed and not calmed. */
-@EventBusSubscriber(modid = Reforge.MOD_ID)
 public class PetBlackHole extends Entity implements BlackHole {
     public static final int MAX_MASS = 4096;
     /** From this mass on it also hunts monsters. */
@@ -236,15 +231,10 @@ public class PetBlackHole extends Entity implements BlackHole {
     }
 
     /** Portals leave the pet behind, so bring it along. */
-    @SubscribeEvent
-    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-        ServerLevel oldLevel = player.server.getLevel(event.getFrom());
+    static void onChangedDimension(ServerPlayer player, ServerLevel oldLevel, ServerLevel newLevel) {
         for (PetBlackHole pet : oldLevel.getEntities(Reforge.PET_BLACK_HOLE_ENTITY.get(), pet -> player.getUUID().equals(pet.owner))) {
             Vec3 place = pet.restingPlace(player);
-            pet.teleportTo(player.serverLevel(), place.x, place.y, place.z, Relative.ALL, 0.0F, 0.0F, false);
+            pet.teleportTo(newLevel, place.x, place.y, place.z, Relative.ALL, 0.0F, 0.0F, false);
         }
     }
 

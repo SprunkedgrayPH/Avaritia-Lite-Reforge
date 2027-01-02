@@ -1,21 +1,14 @@
 package reforge.client;
 
-import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.api.distmarker.Dist;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import reforge.CompressorRecipe;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import reforge.MachineMenu;
 import reforge.Reforge;
 
-@EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final ResourceLocation COMPRESSOR = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/gui/neutronium_compressor.png");
     private static final ResourceLocation COLLECTOR = ResourceLocation.fromNamespaceAndPath(Reforge.MOD_ID, "textures/gui/neutron_collector.png");
@@ -24,11 +17,6 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-    }
-
-    @SubscribeEvent
-    public static void onRecipes(RecipesReceivedEvent event) {
-        CompressorRecipe.onClient = event.getRecipeMap().byType(Reforge.COMPRESSING.get()).stream().map(RecipeHolder::value).toList();
     }
 
     @Override

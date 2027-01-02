@@ -1,33 +1,29 @@
 package reforge;
 
-import net.neoforged.neoforge.common.util.TriState;
-import net.minecraft.util.ExtraCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.core.HolderLookup;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Holds everything a tool's area mode dug up. Right-click moves it into the inventory. */
-@EventBusSubscriber(modid = Reforge.MOD_ID)
-public class MatterClusterItem extends CosmicItem {
+public class MatterClusterItem extends Item {
     private static final int MAX_KINDS = 64;
     private static final int MAX_BYTES = 64 * 1024;
     private static final int TOOLTIP_LINES = 8;
@@ -119,21 +115,18 @@ public class MatterClusterItem extends CosmicItem {
         merged.add(new Entry(drop.copyWithCount(1), drop.getCount()));
     }
 
-    /** Picked-up clusters top up the ones already carried. */
-    @SubscribeEvent
-    public static void onPickup(ItemEntityPickupEvent.Pre event) {
-        ItemStack donor = event.getItemEntity().getItem();
+    /** Picked-up clusters top up the ones already carried. Returns whether nothing is left to pick up. */
+    public static boolean topUp(Inventory inventory, ItemStack donor) {
         if (!(donor.getItem() instanceof MatterClusterItem) || read(donor).isEmpty()) {
-            return;
+            return false;
         }
-        for (ItemStack carried : event.getPlayer().getInventory().items) {
-            if (carried.getItem() instanceof MatterClusterItem && !read(carried).isEmpty() && pour(donor, carried, event.getPlayer().registryAccess())) {
-                event.getPlayer().take(event.getItemEntity(), 1);
-                event.getItemEntity().discard();
-                event.setCanPickup(TriState.FALSE);
-                return;
+        for (ItemStack carried : inventory.items) {
+            if (carried.getItem() instanceof MatterClusterItem && !read(carried).isEmpty() && pour(donor, carried, inventory.player.registryAccess())) {
+                donor.setCount(0);
+                return true;
             }
         }
+        return false;
     }
 
     /** Moves what fits from one cluster to another, and tells whether that was everything. */

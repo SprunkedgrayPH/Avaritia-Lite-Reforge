@@ -1,69 +1,80 @@
 plugins {
-    id 'java-library'
-    id 'idea'
-    id 'net.neoforged.moddev' version '2.0.152'
+    id 'java'
+    id 'net.fabricmc.fabric-loom-remap' version '1.20.2'
 }
 
 version = mod_version
-group = mod_group_id
-base.archivesName = "$mod_id-neoforge-$minecraft_version"
+group = 'reforge'
+base.archivesName = "avaritia-fabric-$minecraft_version"
 
-// Minecraft 1.21 runs on Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
 
-neoForge {
-    version = neo_version
+loom {
+    accessWidenerPath = file('src/main/resources/avaritia.accesswidener')
 
     mods {
-        register(mod_id) {
-            sourceSet sourceSets.main
-            sourceSet sourceSets.test
-        }
+        avaritia { sourceSet sourceSets.main }
+        'avaritia-tests' { sourceSet sourceSets.test }
     }
 
-    // The tests use the game's own classes.
-    addModdingDependenciesTo(sourceSets.test)
-
     runs {
-        client {
-            client()
-            // So that Screenshots can take its pictures.
-            sourceSet = sourceSets.test
-        }
-        server {
+        configureEach { runDir = 'run' }
+        // The tests in src/test run inside the game.
+        gametest {
             server()
-            programArgument '--nogui'
-        }
-        gameTestServer {
-            type = 'gameTestServer'
-            sourceSet = sourceSets.test
-        }
-        configureEach {
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            source sourceSets.test
+            vmArg '-Dfabric-api.gametest'
+            vmArg '-Dfabric-api.gametest.command=false'
         }
     }
 }
 
-tasks.named('processResources', ProcessResources) {
-    var replaceProperties = [
-            minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
-            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-            mod_authors: mod_authors, mod_description: mod_description,
-    ]
-    inputs.properties replaceProperties
-    filesMatching('META-INF/neoforge.mods.toml') {
-        expand replaceProperties
-    }
+dependencies {
+    minecraft "com.mojang:minecraft:$minecraft_version"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:$loader_version"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:$fabric_api_version"
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:$fabric_api_version"
+}
+
+processResources {
+    var values = [version: mod_version, minecraft_version: minecraft_version]
+    inputs.properties values
+    filesMatching('fabric.mod.json') { expand values }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// The tests in src/test run inside the game (runGameTestServer), so there are no unit tests to find.
 tasks.named('test', Test) { failOnNoDiscoveredTests = false }
 
-// The shader's license has to travel with it.
-tasks.named('jar', Jar) {
-    from('THIRD_PARTY.md')
+// Runs the same tests against the finished jar on a real server, the way players use it.
+def testJar = tasks.register('testJar', Jar) {
+    from sourceSets.test.output
+    archiveClassifier = 'tests-dev'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
 }
+def remapTestJar = tasks.register('remapTestJar', net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = testJar.flatMap { it.archiveFile }
+    classpath.from sourceSets.test.compileClasspath
+    archiveClassifier = 'tests'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+tasks.register('runJarGametest', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    mods.from remapTestJar
+    runDir = file('run')
+    jvmArgs.add '-Dfabric-api.gametest'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+// The same for the game itself: with SCREENSHOTS=1 it saves pictures to run/screenshots and quits.
+tasks.register('runJarClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from remapTestJar
+    runDir = file('run')
+    useXVFB = false
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+// The shader's license has to travel with it.
+jar { from 'THIRD_PARTY.md' }

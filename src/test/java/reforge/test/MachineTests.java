@@ -1,7 +1,5 @@
 package reforge.test;
 
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.CraftingInput;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -9,37 +7,34 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import io.netty.buffer.Unpooled;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.EntityBlock;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.neoforge.registries.DeferredHolder;
 import reforge.CompressorBlockEntity;
 import reforge.CompressorRecipe;
 import reforge.Grind;
+import reforge.MachineBlockEntity;
 import reforge.Reforge;
+import reforge.Registered;
 
-@GameTestHolder(Reforge.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class MachineTests {
     private static final BlockPos CENTER = new BlockPos(8, 4, 8);
     private static final int OUTPUT = 0;
@@ -51,8 +46,8 @@ public class MachineTests {
     }
 
     /** What a hopper sees. */
-    private static IItemHandler automation(BlockEntity machine) {
-        return machine.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, machine.getBlockPos(), machine.getBlockState(), machine, null);
+    private static Automation automation(BlockEntity machine) {
+        return new Automation((MachineBlockEntity) machine);
     }
 
     /** Runs the machine now instead of waiting for real ticks. */
@@ -68,7 +63,7 @@ public class MachineTests {
     /** Puts blocks in a stack at a time, like a hopper, and lets the machine swallow them. */
     private static void feed(BlockEntity compressor, ItemStack block, int amount) {
         for (int left = amount; left > 0; left -= 64) {
-            ItemStack rest = automation(compressor).insertItem(INPUT, block.copyWithCount(Math.min(left, 64)), false);
+            ItemStack rest = automation(compressor).insert(block.copyWithCount(Math.min(left, 64)));
             if (!rest.isEmpty()) {
                 throw new AssertionError("compressor refused " + rest);
             }
@@ -76,10 +71,15 @@ public class MachineTests {
         }
     }
 
-    @GameTest(template = "empty")
+    @SuppressWarnings("unchecked")
+    static <R extends Recipe<?>> List<RecipeHolder<R>> recipes(GameTestHelper helper, RecipeType<R> type) {
+        return helper.getLevel().recipeAccess().getRecipes().stream().filter(recipe -> recipe.value().getType() == type).map(recipe -> (RecipeHolder<R>) recipe).toList();
+    }
+
+    @GameTest(template = "avaritia:empty")
     public static void collectorMakesPilesUntilFull(GameTestHelper helper) {
         BlockEntity collector = place(helper, Reforge.NEUTRON_COLLECTOR.get());
-        IItemHandler slots = automation(collector);
+        Automation slots = automation(collector);
         int ticksPerPile = Grind.current().ticksPerPile;
         run(collector, ticksPerPile - 1);
         helper.assertTrue(slots.getStackInSlot(OUTPUT).isEmpty(), "made a pile too early");
@@ -90,15 +90,15 @@ public class MachineTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void compressorMakesEverySingularity(GameTestHelper helper) {
-        Collection<RecipeHolder<CompressorRecipe>> recipes = helper.getLevel().recipeAccess().recipeMap().byType(Reforge.COMPRESSING.get());
+        Collection<RecipeHolder<CompressorRecipe>> recipes = recipes(helper, Reforge.COMPRESSING.get());
         helper.assertTrue(recipes.size() == Reforge.SINGULARITIES.size(), recipes.size() + " recipes");
         for (RecipeHolder<CompressorRecipe> holder : recipes) {
             CompressorRecipe recipe = holder.value();
             helper.setBlock(CENTER, Blocks.AIR);
             BlockEntity compressor = place(helper, Reforge.COMPRESSOR.get());
-            IItemHandler slots = automation(compressor);
+            Automation slots = automation(compressor);
             ItemStack input = new ItemStack(recipe.ingredient().items().findFirst().orElseThrow());
             feed(compressor, input, recipe.count() - 1);
             helper.assertTrue(slots.getStackInSlot(OUTPUT).isEmpty(), holder.id() + " finished early");
@@ -108,16 +108,16 @@ public class MachineTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void compressorKeepsToOneMaterialAndLosesNothing(GameTestHelper helper) {
         BlockEntity compressor = place(helper, Reforge.COMPRESSOR.get());
-        IItemHandler slots = automation(compressor);
-        helper.assertFalse(slots.insertItem(INPUT, new ItemStack(Items.DIRT), false).isEmpty(), "took dirt");
-        helper.assertFalse(slots.insertItem(OUTPUT, new ItemStack(Items.IRON_BLOCK), false).isEmpty(), "filled the output");
-        slots.insertItem(INPUT, new ItemStack(Items.IRON_BLOCK, 40), false);
-        helper.assertTrue(slots.extractItem(INPUT, 1, false).isEmpty(), "a hopper can steal the input");
+        Automation slots = automation(compressor);
+        helper.assertFalse(slots.insert(new ItemStack(Items.DIRT)).isEmpty(), "took dirt");
+        slots.insert(new ItemStack(Items.IRON_BLOCK, 40));
+        helper.assertTrue(slots.getStackInSlot(OUTPUT).isEmpty(), "filled the output");
+        helper.assertTrue(slots.mayTake(OUTPUT) && !slots.mayTake(INPUT), "a hopper can steal the input");
         run(compressor, 1);
-        helper.assertFalse(slots.insertItem(INPUT, new ItemStack(Items.GOLD_BLOCK), false).isEmpty(), "mixed materials");
+        helper.assertFalse(slots.insert(new ItemStack(Items.GOLD_BLOCK)).isEmpty(), "mixed materials");
 
         CompressorBlockEntity reloaded = new CompressorBlockEntity(compressor.getBlockPos(), compressor.getBlockState());
         reloaded.loadWithComponents(compressor.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
@@ -132,7 +132,7 @@ public class MachineTests {
     }
 
     /** In whichever mode is configured, the numbers match that mode. */
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void costsFollowTheGrindSetting(GameTestHelper helper) {
         boolean original = Grind.current() == Grind.ORIGINAL;
         int iron = ironBlocksNeeded(helper);
@@ -149,23 +149,23 @@ public class MachineTests {
     }
 
     private static int ironBlocksNeeded(GameTestHelper helper) {
-        return helper.getLevel().recipeAccess().recipeMap().byType(Reforge.COMPRESSING.get()).stream()
+        return recipes(helper, Reforge.COMPRESSING.get()).stream()
                 .map(RecipeHolder::value).filter(recipe -> recipe.ingredient().test(new ItemStack(Items.IRON_BLOCK))).findFirst().orElseThrow().count();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void compressorRecipeReachesClients(GameTestHelper helper) {
-        CompressorRecipe recipe = helper.getLevel().recipeAccess().recipeMap().byType(Reforge.COMPRESSING.get()).iterator().next().value();
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
-        Reforge.COMPRESSING_SERIALIZER.get().streamCodec().encode(buffer, recipe);
-        CompressorRecipe received = Reforge.COMPRESSING_SERIALIZER.get().streamCodec().decode(buffer);
+        CompressorRecipe recipe = recipes(helper, Reforge.COMPRESSING.get()).iterator().next().value();
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        CompressorRecipe.Sync.CODEC.encode(buffer, new CompressorRecipe.Sync(List.of(recipe)));
+        CompressorRecipe received = CompressorRecipe.Sync.CODEC.decode(buffer).recipes().get(0);
         helper.assertTrue(received.count() == recipe.count() && ItemStack.matches(received.result(), recipe.result())
                 && received.ingredient().test(new ItemStack(recipe.ingredient().items().findFirst().orElseThrow())) && buffer.readableBytes() == 0, "recipe changed on the way");
         helper.succeed();
     }
 
     /** Starting from vanilla items, every item of ours can be made, and nothing needs itself. */
-    @GameTest(template = "empty")
+    @GameTest(template = "avaritia:empty")
     public static void everythingCanBeMadeInSurvival(GameTestHelper helper) {
         List<Recipe<?>> recipes = helper.getLevel().recipeAccess().getRecipes().stream()
                 .filter(recipe -> recipe.id().location().getNamespace().equals(Reforge.MOD_ID)).<Recipe<?>>map(RecipeHolder::value).toList();
@@ -186,7 +186,7 @@ public class MachineTests {
                 foundMore |= obtainable.add(Reforge.NEUTRON_PILE.get());
             }
         }
-        for (DeferredHolder<Item, ? extends Item> item : Reforge.ITEMS.getEntries()) {
+        for (Registered<Item> item : Reforge.ITEMS.getEntries()) {
             helper.assertTrue(item == Reforge.MATTER_CLUSTER || obtainable.contains(item.get()), item.getId() + " cannot be made");
         }
         helper.succeed();

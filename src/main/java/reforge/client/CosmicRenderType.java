@@ -1,6 +1,5 @@
 package reforge.client;
 
-import net.minecraft.util.TriState;
 import java.util.function.Function;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -9,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.Util;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.TriState;
 import reforge.Reforge;
 
 /** Extends RenderType only to reach its protected building blocks. */

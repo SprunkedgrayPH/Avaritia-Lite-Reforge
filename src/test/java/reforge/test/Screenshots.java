@@ -1,12 +1,14 @@
 package reforge.test;
 
-import reforge.MatterClusterItem;
-import java.util.stream.Stream;
-import java.util.stream.Collectors;
-import java.util.Set;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -26,30 +28,26 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.api.distmarker.Dist;
-
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import java.util.function.Supplier;
 import reforge.ExtremeTableBlockEntity;
 import reforge.GapingVoid;
 import reforge.MachineBlockEntity;
+import reforge.MatterClusterItem;
 import reforge.PetBlackHole;
 import reforge.Reforge;
 
 /** With SCREENSHOTS=1, runTestClient makes a flat world, saves pictures to run/screenshots and quits. */
-@EventBusSubscriber(modid = Reforge.MOD_ID, value = Dist.CLIENT)
-public class Screenshots {
+public class Screenshots implements ClientModInitializer {
     private static boolean started;
     private static int ticks;
 
-    @SubscribeEvent
-    public static void onTick(ClientTickEvent.Post event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (System.getenv("SCREENSHOTS") == null) {
-            return;
+    @Override
+    public void onInitializeClient() {
+        if (System.getenv("SCREENSHOTS") != null) {
+            ClientTickEvents.END_CLIENT_TICK.register(Screenshots::onTick);
         }
+    }
+
+    private static void onTick(Minecraft minecraft) {
         if (!started && minecraft.screen instanceof TitleScreen) {
             started = true;
             minecraft.options.pauseOnLostFocus = false;

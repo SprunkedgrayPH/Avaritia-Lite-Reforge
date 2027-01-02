@@ -1,8 +1,7 @@
 package reforge;
 
+import java.util.List;
 import java.util.UUID;
-
-import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,17 +17,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.level.ExplosionEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import org.jetbrains.annotations.Nullable;
 
 /** A black hole that grows to ten blocks wide, eats what it touches, then snaps shut and explodes. */
-@EventBusSubscriber(modid = Reforge.MOD_ID)
 public class GapingVoid extends Entity implements BlackHole {
     public static final int LIFETIME = 186;
     private static final double COLLAPSE = 0.95;
@@ -106,8 +102,7 @@ public class GapingVoid extends Entity implements BlackHole {
     /** Asks land-claim mods too. */
     private boolean mayBreak(ServerLevel level, BlockPos pos) {
         ServerPlayer player = ownerPlayer(level);
-        return player != null && level.mayInteract(player, pos)
-                && AreaMining.isBreakAllowed(level, player, pos);
+        return player != null && AreaMining.mayMine(level, player, pos) && AreaMining.isBreakAllowed(level, player, pos);
     }
 
     /** Follows the server's PvP setting and teams. The owner is never safe from their own black hole. */
@@ -119,11 +114,16 @@ public class GapingVoid extends Entity implements BlackHole {
         return attacker != null && attacker.canHarmPlayer(player);
     }
 
-    @SubscribeEvent
-    public static void onExplosion(ExplosionEvent.Detonate event) {
-        if (event.getExplosion().getDirectSourceEntity() instanceof GapingVoid gapingVoid && event.getLevel() instanceof ServerLevel level) {
-            event.getAffectedBlocks().removeIf(pos -> !gapingVoid.mayBreak(level, pos));
-            event.getAffectedEntities().removeIf(entity -> !gapingVoid.mayHurt(level, entity));
+    /** Its last explosion spares the same things. */
+    public void spareBlocks(List<BlockPos> blocks) {
+        if (level() instanceof ServerLevel serverLevel) {
+            blocks.removeIf(pos -> !mayBreak(serverLevel, pos));
+        }
+    }
+
+    public void spareVictims(List<Entity> victims) {
+        if (level() instanceof ServerLevel serverLevel) {
+            victims.removeIf(victim -> !mayHurt(serverLevel, victim));
         }
     }
 
@@ -137,7 +137,7 @@ public class GapingVoid extends Entity implements BlackHole {
     }
 
     private void eatBlocks(ServerLevel level, double range) {
-        if (!EventHooks.canEntityGrief(level, this)) {
+        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
             return;
         }
         int reach = (int) Math.round(range);

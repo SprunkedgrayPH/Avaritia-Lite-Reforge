@@ -1,18 +1,18 @@
 package reforge;
 
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.core.HolderLookup;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,14 +35,14 @@ public class CompressorBlockEntity extends MachineBlockEntity {
 
     @Override
     protected void tick() {
-        ItemStack input = items.getStackInSlot(INPUT);
+        ItemStack input = getItem(INPUT);
         ItemStack wanted = material.isEmpty() ? input : material;
         if (wanted.isEmpty()) {
             return;
         }
         findRecipe(level, wanted).ifPresent(recipe -> {
             if (amount < recipe.count() && ItemStack.isSameItemSameComponents(input, wanted)) {
-                ItemStack swallowed = items.extractItem(INPUT, recipe.count() - amount, false);
+                ItemStack swallowed = removeItem(INPUT, recipe.count() - amount);
                 amount += swallowed.getCount();
                 material = swallowed.copyWithCount(1);
             }
